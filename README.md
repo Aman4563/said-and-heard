@@ -19,7 +19,7 @@ Run it from a copy of this repository. The locked answers stay shut until the pl
 
 ## Limits on use
 
-It is for practice. It does not predict an interview and is not for judging, ranking or comparing other people. It gives no marks for accent, grammar, fluency, emotion or personality.
+It is for practice. It does not predict an interview and is not for judging another person. It does not rank, compare or export people. It gives no marks for accent, grammar, fluency, emotion or personality.
 
 ## Licence
 
