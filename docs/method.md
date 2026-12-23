@@ -3,7 +3,7 @@
 ## Marking schemes
 
 Every question has a marking scheme in [schemes](../schemes): a list of points that an answer can
-cover. The schemes are reviewed and frozen. Nothing marks an answer yet.
+cover. The schemes are reviewed and frozen.
 
 ### Who wrote them, and from what
 
@@ -81,3 +81,52 @@ multiplied by the lead's value.
 - **Something the question asks for and the reference answer leaves out.** `duplicate-methods` asks for
   an advantage of each method, but the reference answer names none. Both AI readers, which
   share a maker, said so, and the question was [left out](questions.md#questions-left-out).
+
+## Marking an answer
+
+Two simple baselines and two small entailment models can mark an answer. How well each agrees with the
+people who graded the answers is not reported yet.
+
+**Windows.** An answer is cut into overlapping windows: 16 words at every 8th word, and 32 words at
+every 16th. The last one ends with the answer. An answer of up to 16 words is one window. A word is a
+run of letters and digits, and an apostrophe inside it belongs to it. All other punctuation only
+separates words, and capitals don't matter, so typed and heard answers are cut the same way.
+
+**Looking for a point.** Every window is compared with the point's statement, and the best window
+counts. Its place in the answer is kept, so the words behind a mark are always cut from the answer
+itself. The point is covered if its value reaches a cut-off.
+
+| Scorer | Value of a window |
+|---|---|
+| Length | None. It is the number of words in the answer, and says nothing about single points |
+| Overlap | The share of the statement's content words that are in the window |
+| `nli-xsmall`, `nli-small` | The chance that the statement follows from the window, from an [entailment model](DATA_TERMS.md#models) |
+
+The models see the window as it was written, capitals and punctuation included. They are used as
+published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
+can depend on what else is in the batch.
+
+**Cut-offs.** A scorer has one cut-off for all points, from 0.01 to 0.99. The questions are in six folds.
+For each fold, the cut-off is the one with the highest weighted kappa between marks and grades on the
+answers of the other five. If several tie, the middle one is used. A fold's own grades never set its
+cut-off. Kappa uses squared differences between the marks and grades themselves, so neither is rounded.
+
+**Comparing with people.** The mark is what is compared, not the values behind it. Rank agreement is
+Spearman's correlation within each ranked question, averaged over questions. The two TCP questions
+count as one. If all answers to a question get the same mark, its agreement counts as 0.
+
+**Before any of this existed,** 200 pairs of an answer and a point were [drawn](../src/saidheard/pairs.py)
+for two AI readers from the same maker to label: 16 or 17 for each question, each with another answer.
+A reader sees the question, the point and the answer, without a grade.
+
+To repeat it, on a commit without changes:
+
+```sh
+uv run python -m saidheard.marks fetch
+uv run python -m saidheard.marks evidence overlap
+uv run python -m saidheard.marks evidence nli-xsmall
+uv run python -m saidheard.marks evidence nli-small
+uv run python -m saidheard.marks save some-folder
+```
+
+A long run stops after 40 minutes and goes on when it is started again.

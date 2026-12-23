@@ -1,0 +1,151 @@
+"""Small entailment models: how likely does a window of an answer say what a point states?
+
+models.lock pins every file by revision and SHA-256. Nothing from a model's page is run as code.
+"""
+
+import hashlib
+import json
+import math
+import urllib.request
+from collections.abc import Callable, Sequence
+from functools import cache as cached
+from importlib.resources import files
+from pathlib import Path
+from typing import Any
+
+from saidheard import data
+
+SMALL = "onnx/model_qint8_arm64.onnx"
+"""The 8-bit file, which the scorers use."""
+FULL = "model.safetensors"
+"""The 32-bit weights, only for checking the 8-bit file."""
+MAX_TOKENS = 512
+THREADS = 4
+
+Logits = Callable[[Sequence[int]], Sequence[float]]
+
+
+class ModelError(Exception):
+    """A model file is missing or is not the pinned one, or the model has no entailment label."""
+
+
+@cached
+def models() -> dict[str, Any]:
+    text = files("saidheard").joinpath("models.lock").read_text(encoding="utf-8")
+    return dict(json.loads(text))
+
+
+def folder(name: str) -> Path:
+    return data.ROOT / ".cache" / "models" / name / str(models()[name]["revision"])
+
+
+def fetch(name: str, weights: str) -> None:
+    """Download the files that are missing. A file with the wrong hash is not kept."""
+    model = models()[name]
+    for file in ("config.json", "tokenizer.json", weights):
+        path = folder(name) / file
+        if path.is_file() and _digest(path) == model["files"][file]["sha256"]:
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        part = path.with_name(path.name + ".part")
+        _download(
+            f"https://huggingface.co/{model['repo']}/resolve/{model['revision']}/{file}",
+            part,
+            model["files"][file]["bytes"],
+        )
+        if _digest(part) != model["files"][file]["sha256"]:
+            part.unlink()
+            raise ModelError(f"{name}: {file} doesn't have the hash in models.lock")
+        part.replace(path)
+
+
+def load(name: str, weights: str = SMALL) -> "Entailment":
+    """Open a downloaded model after checking the hash of every file it reads."""
+    for file in ("config.json", "tokenizer.json", weights):
+        path = folder(name) / file
+        if not path.is_file():
+            raise ModelError(f"{name}: {file} is not here")
+        if _digest(path) != models()[name]["files"][file]["sha256"]:
+            raise ModelError(f"{name}: {file} doesn't have the hash in models.lock")
+    logits = onnx_logits if weights == SMALL else torch_logits
+    return Entailment(folder(name), logits(folder(name) / weights))
+
+
+class Entailment:
+    """Gives the chance that a statement follows from a text.
+
+    Each pair is run alone. The 8-bit file scales its numbers to whatever is in the batch, so in a
+    larger batch a pair's result would depend on its neighbours.
+    """
+
+    def __init__(self, home: Path, logits: Logits) -> None:
+        from tokenizers import Tokenizer
+
+        labels = json.loads((home / "config.json").read_text(encoding="utf-8")).get("id2label", {})
+        places = [int(i) for i, label in labels.items() if str(label).casefold() == "entailment"]
+        if len(places) != 1:
+            raise ModelError("config.json names no single entailment label")
+        self._place = places[0]
+        self._logits = logits
+        self._tokenizer = Tokenizer.from_file(str(home / "tokenizer.json"))
+        self._tokenizer.no_padding()
+        self._tokenizer.enable_truncation(MAX_TOKENS, strategy="only_first")
+
+    def __call__(self, window: str, statement: str) -> float:
+        values = self._logits(self._tokenizer.encode(window, statement).ids)
+        top = max(values)
+        powers = [math.exp(value - top) for value in values]
+        return powers[self._place] / sum(powers)
+
+
+def onnx_logits(path: Path) -> Logits:
+    import numpy
+    import onnxruntime
+
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = THREADS
+    session = onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+    def run(ids: Sequence[int]) -> list[float]:
+        tokens = numpy.array([ids], dtype=numpy.int64)
+        inputs = {"input_ids": tokens, "attention_mask": numpy.ones_like(tokens)}
+        return [float(value) for value in session.run(["logits"], inputs)[0][0]]
+
+    return run
+
+
+def torch_logits(path: Path) -> Logits:
+    import torch
+    from transformers import AutoModelForSequenceClassification
+
+    torch.set_num_threads(THREADS)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        path.parent, use_safetensors=True, local_files_only=True, trust_remote_code=False
+    )
+    model = model.float().eval()
+
+    def run(ids: Sequence[int]) -> list[float]:
+        tokens = torch.tensor([list(ids)])
+        with torch.inference_mode():
+            result = model(input_ids=tokens, attention_mask=torch.ones_like(tokens)).logits[0]
+        return [float(value) for value in result]
+
+    return run
+
+
+def _digest(path: Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def _download(url: str, path: Path, size: int) -> None:
+    """Save at most the pinned number of bytes and one more, which then fails the hash check."""
+    left = size + 1
+    try:
+        with urllib.request.urlopen(url, timeout=60) as reply, path.open("wb") as file:  # noqa: S310
+            while left > 0 and (chunk := reply.read(min(left, 1 << 20))):
+                file.write(chunk)
+                left -= len(chunk)
+    except OSError as error:
+        path.unlink(missing_ok=True)
+        raise ModelError(f"could not download {url}: {error}") from None

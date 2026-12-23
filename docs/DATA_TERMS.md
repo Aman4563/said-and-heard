@@ -21,3 +21,13 @@ The code is under the [MIT licence](../LICENSE). The data below has its own term
   [question list](questions.md).
 
 The authors do not endorse this project.
+
+## Models
+
+Two models are downloaded to `.cache/` when they are needed. They are not in this repository.
+[models.lock](../src/saidheard/models.lock) gives the full revision and each file's SHA-256.
+
+| Name here | Source | Licence on its page |
+|---|---|---|
+| `nli-xsmall` | [cross-encoder/nli-deberta-v3-xsmall](https://huggingface.co/cross-encoder/nli-deberta-v3-xsmall) | Apache-2.0 |
+| `nli-small` | [cross-encoder/nli-deberta-v3-small](https://huggingface.co/cross-encoder/nli-deberta-v3-small) | Apache-2.0 |
