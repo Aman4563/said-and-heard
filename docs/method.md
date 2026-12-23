@@ -93,8 +93,8 @@ run of letters and digits, and an apostrophe inside it belongs to it. All other 
 separates words, and capitals don't matter, so typed and heard answers are cut the same way.
 
 **Looking for a point.** Every window is compared with the point's statement, and the window with
-the highest value counts. Its place in the answer is kept, so the words behind a mark are always cut from the answer
-itself. The point is covered if its value reaches a cut-off.
+the highest value counts. Its place in the answer is kept, so the words behind a mark are always cut
+from the answer itself. The point is covered if its value reaches a cut-off.
 
 | Scorer | Value of a window |
 |---|---|

@@ -53,7 +53,7 @@ class Scorer(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class WindowScorer:
-    """Takes each point's likeliest window. The point is covered if its chance reaches the cut-off."""
+    """Takes each point's likeliest window. Covered means its chance reaches the cut-off."""
 
     chance: Chance
     cutoff: float
@@ -63,7 +63,7 @@ class WindowScorer:
 
 
 def find(scheme: Scheme, answer: str, chance: Chance) -> list[Found]:
-    """Every point's window with the highest chance. Of equal ones, a short one, then the earliest."""
+    """Every point's likeliest window. Of equal ones, a short one, then the earliest."""
     places = windows(answer)
     texts = [quote(answer, place.start, place.end) for place in places]
     found = []
