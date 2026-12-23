@@ -1,0 +1,113 @@
+{
+  "question_id": "ipv6-goals",
+  "spoken": "What are the objectives of IPv6? Name at least four.",
+  "max_units": 4,
+  "note": "The reference answer has a line with only \"Flow label, traffic class.\" These are header fields that serve quality of service, the line above it, and not an objective of their own. So they are not a separate point.",
+  "groups": [
+    {
+      "about": "objectives",
+      "need": 4,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "more-systems",
+              "statement": "An objective of IPv6 is to support billions of end systems.",
+              "units": 1,
+              "reference": "To support billions of end-systems."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "smaller-tables",
+              "statement": "An objective of IPv6 is to make routing tables smaller.",
+              "units": 1,
+              "reference": "To reduce routing tables."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "simpler-header",
+              "statement": "An objective of IPv6 is to make protocol processing simpler with a simplified header.",
+              "units": 1,
+              "reference": "To simplify protocol processing with Simplified header."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "security",
+              "statement": "An objective of IPv6 is to increase security.",
+              "units": 1,
+              "reference": "To increase security."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "real-time",
+              "statement": "An objective of IPv6 is to support real-time traffic, or quality of service.",
+              "units": 1,
+              "reference": "To support real time data traffic (quality of service)."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "multicasting",
+              "statement": "An objective of IPv6 is to provide multicasting.",
+              "units": 1,
+              "reference": "To provide multicasting."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "mobility",
+              "statement": "An objective of IPv6 is to support mobility, or roaming.",
+              "units": 1,
+              "reference": "To support mobility (roaming)."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "future-change",
+              "statement": "An objective of IPv6 is to be open for future change, for example through extension headers.",
+              "units": 1,
+              "reference": "To be open for change (future)"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "coexistence",
+              "statement": "An objective of IPv6 is to coexist with existing protocols.",
+              "units": 1,
+              "reference": "To coexistence with existing protocols."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

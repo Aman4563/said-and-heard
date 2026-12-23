@@ -1,0 +1,108 @@
+{
+  "question_id": "sdn-tradeoffs",
+  "spoken": "What are the benefits and drawbacks of software-defined networking compared with traditional networking, where each switch or router has to manage forwarding and routing on its own? Describe two benefits and two drawbacks.",
+  "max_units": 4,
+  "note": "The reference answer prints 0.25 for each benefit and says that sound reasoning is enough without the name. So each benefit is one point, and drawbacks follow the same pattern. The three numbered lines under increased flexibility explain one benefit and count once. More control servers raise availability but can cause consistency problems. This is part of the drawback of central routing and not a point of its own, so an answer that gives only the consistency problem is not credited.",
+  "groups": [
+    {
+      "about": "benefits",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "simpler-switches",
+              "statement": "Switches become less complex, because they make no routing decisions of their own.",
+              "units": 1,
+              "reference": "Reduced complexity of the switches"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "faster-convergence",
+              "statement": "Centralized routing with a global view reaches a good overall solution faster than decentralized routing.",
+              "units": 1,
+              "reference": "the routing can converge way faster to a global optimum than with decentralized routing because of a global view"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "integration",
+              "statement": "Applications and the network are better integrated.",
+              "units": 1,
+              "reference": "Better Integration of application and network"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "flexibility",
+              "statement": "The network is more flexible, because its routing logic can be programmed and updated in software.",
+              "units": 1,
+              "reference": "We can update the routing logic on the fly"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "drawbacks",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "complex-controllers",
+              "statement": "The control servers are complex and can become a bottleneck, because they make all the routing decisions.",
+              "units": 1,
+              "reference": "They have to make all the routing decisions for the (sub)network and can therefore be a bottleneck."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "dependence",
+              "statement": "Routing depends completely on the central control servers.",
+              "units": 1,
+              "reference": "The routing completely depends on the control server(s)."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "adoption",
+              "statement": "Switching to software-defined networking costs effort or money, for example to train staff.",
+              "units": 1,
+              "reference": "New technology adoption challenges"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "security",
+              "statement": "Software-defined networking raises security concerns, such as losing the security that physical routers and switches bring.",
+              "units": 1,
+              "reference": "Security-related concerns"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

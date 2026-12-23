@@ -1,0 +1,98 @@
+{
+  "question_id": "link-service-classes",
+  "spoken": "Name the three service classes that the data link layer offers, and explain the differences between them.",
+  "max_units": 12,
+  "note": "No credits are printed. The three classes count the same, and in each class the name and the explanation count the same. The explanation of the connection-oriented class has three parts in the reference answer, and any two are enough. That the connectionless classes have no connect, disconnect or flow control is not marked again, because it is the other side of those parts. That confirmed service can cause duplicates and sequence errors is left out for the same reason.",
+  "groups": [
+    {
+      "about": "the classes, and what sets the connectionless ones apart",
+      "need": 3,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed",
+              "statement": "One class is the unconfirmed connectionless service.",
+              "units": 2,
+              "reference": "unconfirmed connectionless"
+            },
+            {
+              "id": "unconfirmed-loss",
+              "statement": "The unconfirmed connectionless service has no acknowledgements, so data can be lost.",
+              "units": 2,
+              "reference": "no ACK, loss of data possible"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed",
+              "statement": "One class is the confirmed connectionless service.",
+              "units": 2,
+              "reference": "2.confirmed connectionless"
+            },
+            {
+              "id": "confirmed-acknowledged",
+              "statement": "The confirmed connectionless service uses acknowledgements and sends lost data again.",
+              "units": 2,
+              "reference": "with ACK, no loss of data (timeout and retransmit instead"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "connection-oriented",
+              "statement": "One class is the connection-oriented service.",
+              "units": 2,
+              "reference": "connection-oriented"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "what sets the connection-oriented class apart",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "no-errors",
+              "statement": "The connection-oriented service has no loss, duplication or sequence errors.",
+              "units": 1,
+              "reference": "no data loss, duplication or sequencing errors"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "three-phases",
+              "statement": "The connection-oriented service sets up a connection before the data and ends it afterwards.",
+              "units": 1,
+              "reference": "a 3 phased communication with connect and disconnect"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "flow-control",
+              "statement": "The connection-oriented service has flow control.",
+              "units": 1,
+              "reference": "and flow control"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

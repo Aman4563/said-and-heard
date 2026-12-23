@@ -1,0 +1,31 @@
+{
+  "question_id": "collision-diameter",
+  "spoken": "What happens to the collision domain diameter if you use CSMA/CD and make the network ten times faster, for example going from 10 to 100 megabits per second, with everything else staying the same?",
+  "max_units": 2,
+  "note": "The reference answer is one phrase. It holds a direction and an amount, so the direction alone gets half. The amount counts only with the right direction.",
+  "groups": [
+    {
+      "about": "the change",
+      "need": 1,
+      "items": [
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "smaller",
+              "statement": "The collision domain diameter gets smaller.",
+              "units": 1,
+              "reference": "Diameter decreases"
+            },
+            {
+              "id": "tenth",
+              "statement": "The diameter shrinks by a factor of ten, for example from 300 to 30 metres.",
+              "units": 1,
+              "reference": "by a factor of 10, e.g 300m to 30m"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

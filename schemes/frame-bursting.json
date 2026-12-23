@@ -1,0 +1,70 @@
+{
+  "question_id": "frame-bursting",
+  "spoken": "What is frame bursting? Give one advantage and one disadvantage compared with carrier extension.",
+  "max_units": 6,
+  "note": "No credits are printed. The definition, the advantage and the disadvantage each count for a third. That bursting reduces the overhead for small frames is left out of the definition, because it is close to the advantage.",
+  "groups": [
+    {
+      "about": "what it is",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "several-frames",
+              "statement": "Frame bursting sends several frames one after another in a single transmission.",
+              "units": 1,
+              "reference": "concatenating a sequence of multiple frames in one single transmission"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "keeps-channel",
+              "statement": "During a burst, the sender does not release control of the channel.",
+              "units": 1,
+              "reference": "without ever releasing control of the channel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "an advantage",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "no-padding",
+              "statement": "Frame bursting is more efficient than carrier extension, because frames are not filled up with useless data.",
+              "units": 2,
+              "reference": "it is more efficient than carrier extension as single frames not filled up with garbage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "a disadvantage",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "waiting",
+              "statement": "Frames have to wait or be buffered for a burst, which delays them.",
+              "units": 2,
+              "reference": "need frames waiting for transmission or buffering and delay of frames"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

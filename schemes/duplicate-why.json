@@ -1,0 +1,25 @@
+{
+  "question_id": "duplicate-why",
+  "spoken": "Why can duplicate packets be a problem in a network?",
+  "max_units": 1,
+  "note": "The reference answer starts with a condition: that the receiver can't tell valid packets from duplicates. It is not a point of its own, because the question asks for the problem in one sentence. Other problems, such as wasted bandwidth, are not in the reference answer and can't earn marks.",
+  "groups": [
+    {
+      "about": "the problem",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "acts-twice",
+              "statement": "The receiver may act on the same information twice.",
+              "units": 1,
+              "reference": "it may act on the same information twice"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

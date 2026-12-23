@@ -1,0 +1,31 @@
+{
+  "question_id": "dqdb-problem",
+  "spoken": "What is the problem with Distributed Queue Dual Buses?",
+  "max_units": 2,
+  "note": "The reference answer is one sentence. It holds the problem and its cause, so the problem alone gets half. The cause counts only with the problem.",
+  "groups": [
+    {
+      "about": "the problem",
+      "need": 1,
+      "items": [
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "unfair",
+              "statement": "Stations do not have equal chances when reserving the right to send.",
+              "units": 1,
+              "reference": "station have a disadvantage/advantage when reserving transmission rights"
+            },
+            {
+              "id": "position",
+              "statement": "Whether a station has an advantage or a disadvantage depends on its position on the bus.",
+              "units": 1,
+              "reference": "Depending on your position in the bus"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

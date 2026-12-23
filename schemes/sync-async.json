@@ -1,0 +1,75 @@
+{
+  "question_id": "sync-async",
+  "spoken": "What is the difference between asynchronous and synchronous transmission in the data link layer?",
+  "max_units": 3,
+  "note": "The question asks for \"the difference\" and does not say how much is enough. How each mode sends is marked in full, and one of the further differences completes the answer. That frames are marked by a SYN character or a flag is left out, as a detail of the frames.",
+  "groups": [
+    {
+      "about": "how each mode sends",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "async-characters",
+              "statement": "Asynchronous transmission sends each character on its own, between a start bit and a stop bit.",
+              "units": 1,
+              "reference": "Every character a self-contained unit surrounded by a start bit and a stop bit"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "sync-frames",
+              "statement": "Synchronous transmission sends many characters together as a continuous stream, in frames.",
+              "units": 1,
+              "reference": "Several characters pooled to a continuous stream of data (frames)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "one further difference",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "rates",
+              "statement": "Synchronous transmission reaches higher transmission rates than asynchronous transmission.",
+              "units": 1,
+              "reference": "higher complexity, but higher transmission rates"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "complexity",
+              "statement": "Asynchronous transmission is easy and cheap, while synchronous transmission is more complex.",
+              "units": 1,
+              "reference": "which is an easy and cheap pattern"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "needs-synchronization",
+              "statement": "Synchronous transmission needs the sender and the receiver to be synchronized.",
+              "units": 1,
+              "reference": "Requires synchronization between sender and receiver."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

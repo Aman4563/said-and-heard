@@ -1,0 +1,136 @@
+{
+  "question_id": "control-plane-modes",
+  "spoken": "Name the two modes of control plane distribution, and one downside of each.",
+  "max_units": 4,
+  "note": "A downside should count only with its mode, but the form can't combine a lead point with any one of four others. So each downside names its mode in its own sentence. \"Knowledge about neighborhood\" is only a heading in the reference answer. It is read as something the parts need to have.",
+  "groups": [
+    {
+      "about": "the modes",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "replication",
+              "statement": "One mode is replication.",
+              "units": 1,
+              "reference": "Replication"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "partitioning",
+              "statement": "One mode is partitioning.",
+              "units": 1,
+              "reference": "Partitioning"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "a downside of replication",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "replication-scalability",
+              "statement": "Replication does not scale well.",
+              "units": 1,
+              "reference": "Issue of scalability"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "replication-cost",
+              "statement": "Replication needs more resources and costs more.",
+              "units": 1,
+              "reference": "More resources, more cost"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "replication-standby",
+              "statement": "With replication, resources are wasted, because the replicated node is on standby and takes no load.",
+              "units": 1,
+              "reference": "Wastage of resources as the replicated node is on standby and no actual load distribution occurs."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "replication-consistency",
+              "statement": "With replication, it is hard to keep the data in the replicated node consistent.",
+              "units": 1,
+              "reference": "The problem to keep the data consistent in the replicated node is hard and complex."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "a downside of partitioning",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "partitioning-peer-to-peer",
+              "statement": "Partitioning raises issues similar to those of peer-to-peer networks.",
+              "units": 1,
+              "reference": "Raises issues similar to P2P networks"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "partitioning-neighbourhood",
+              "statement": "With partitioning, the parts need knowledge about their neighbourhood.",
+              "units": 1,
+              "reference": "Knowledge about neighborhood"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "partitioning-coordination",
+              "statement": "With partitioning, the parts have to be coordinated and kept consistent.",
+              "units": 1,
+              "reference": "Coordination and consistency"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "partitioning-availability",
+              "statement": "Partitioning lowers availability.",
+              "units": 1,
+              "reference": "Lower availability"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
