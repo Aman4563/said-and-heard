@@ -18,8 +18,8 @@ answer, a grade, feedback from a grader or the output of a scoring model. It had
 10 of them are below full marks. The questions and graded answers are public, so the AI model may have
 seen them in training.
 
-The second reader wrote its own list of points from the questions and reference answers, without seeing
-the schemes. The writer then compared the two and settled every difference by the question and the
+The second reader, from the same maker, wrote its own list of points from the questions and reference
+answers, without seeing the schemes. The writer then compared the two and settled every difference by the question and the
 reference answer. [review.json](../schemes/review.json) gives both versions, the choice, the reason and
 whose reading won. It also lists the statements that were reworded because they asked for more than the
 reference answer says. The writer made these choices about its own work, so they are not neutral.
@@ -32,8 +32,8 @@ answer. `load_scheme` and a test refuse a file that has changed.
 - A **point** is one full statement, such as "The UDP header is shorter than the TCP header.", with
   whole units and the words of the reference answer that it comes from.
 - An **item** has one to three points and earns the units of the points that are covered. It may have a
-  lead point: the others then count only if the lead is covered. A disadvantage counts only with its
-  method.
+  lead point: the others then count only if the lead is covered. In `control-plane-modes`, a
+  downside counts only with its mode.
 - A **group** says how many of its items count, for example any 4 of 11. It takes the items that earn
   the most, so naming more never lowers a mark. If only one item counts, items may share a point. That is
   how a scheme says "any two of three reasons, but only with the right choice".
@@ -54,7 +54,8 @@ multiplied by the lead's value.
   left out. If the question asks for four, four are enough. If the reference answer accepts any one of
   several, one is enough.
 - **Units.** Only `sdn-tables` and `sdn-tradeoffs` have credits printed in the reference answer, and
-  their units follow them. Everywhere else the split is a choice between the two AI readers' versions.
+  their units follow them. Everywhere else the split is a choice between the versions of two AI readers
+  from the same maker.
   If the question asks for separate things, each usually counts the same, and so do the points within
   it. So a bare "no" earns half in a question that asks for an answer and an explanation. Units are a
   scale of their own and don't add up to the source's highest score.
@@ -78,5 +79,5 @@ multiplied by the lead's value.
 - **How good an explanation is.** A point is a statement that is covered or not. A clear account and a
   bare mention can earn the same.
 - **Something the question asks for and the reference answer leaves out.** `duplicate-methods` asks for
-  an advantage of each method, but the reference answer names none. Both readers found this, and the
-  question was [left out](questions.md#questions-left-out).
+  an advantage of each method, but the reference answer names none. Both AI readers, which
+  share a maker, said so, and the question was [left out](questions.md#questions-left-out).

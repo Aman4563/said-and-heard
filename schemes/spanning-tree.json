@@ -24,7 +24,7 @@
           "points": [
             {
               "id": "no-loops",
-              "statement": "A spanning tree connects the nodes without any loops.",
+              "statement": "A spanning tree has no loops.",
               "units": 3,
               "reference": "spanning trees are subnets of a network that do not contain loops but contain all nodes"
             }
