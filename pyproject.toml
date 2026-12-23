@@ -1,0 +1,57 @@
+[project]
+name = "said-and-heard"
+version = "0.1.0"
+description = "Mark spoken networking answers point by point, and measure what mishearing changes."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Aman Yadav" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pyarrow>=27.0.0",
+    "pyyaml>=6.0.5",
+]
+
+[project.scripts]
+saidheard = "saidheard.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Aman4563/said-and-heard"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/saidheard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607"]
+"scripts/**" = ["S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[[tool.mypy.overrides]]
+module = "pyarrow.*"
+ignore_missing_imports = true
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.0.2",
+    "ruff>=0.17.8",
+    "types-PyYAML>=6.0",
+]

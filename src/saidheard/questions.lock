@@ -1,0 +1,236 @@
+{
+  "dataset": "Short-Answer-Feedback/saf_communication_networks_english",
+  "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+  "files": {
+    "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+    "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+    "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+    "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+  },
+  "questions": {
+    "perfect-clock-encoding": {
+      "side": "dev",
+      "sha256": "c1e9985a7db0c6aac123206e58a13a125e321650297dd1713f31bb7b96f5b801",
+      "fold": 1,
+      "answers": 153,
+      "max_score": 2.5,
+      "ranked": true
+    },
+    "collision-diameter": {
+      "side": "dev",
+      "sha256": "9e52721c658fd0cc5604899a08fb6df0f9e271cef1f5b956ebce9d043074e507",
+      "fold": 1,
+      "answers": 92,
+      "max_score": 1.0,
+      "ranked": false
+    },
+    "duplicate-methods": {
+      "side": "dev",
+      "sha256": "29ddfe86c0cc3ac632aacff23247dbcb8b55693f5d62e1db963742181830f9ac",
+      "fold": 2,
+      "group": "duplicates",
+      "answers": 104,
+      "max_score": 1.5,
+      "ranked": true
+    },
+    "duplicate-why": {
+      "side": "dev",
+      "sha256": "ae8fd0d4ff36dfbd04003e90241e6420d50e16e2696ce0f427834a513983245f",
+      "fold": 2,
+      "group": "duplicates",
+      "answers": 114,
+      "max_score": 0.5,
+      "ranked": false
+    },
+    "dqdb-problem": {
+      "side": "dev",
+      "sha256": "2efc637a2118ed268153aee907e366fb508f9d3d6f7b785941ed7efec7057383",
+      "fold": 2,
+      "answers": 92,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "tcp-phases-a": {
+      "side": "dev",
+      "sha256": "5f893cf94493bb18df8564d9d7791fdac1874320aaea9581b1c9ca4998670c54",
+      "fold": 3,
+      "group": "tcp-phases",
+      "answers": 80,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "tcp-phases-b": {
+      "side": "dev",
+      "sha256": "01704552300624b3fb055e426edcedd554fc0f46bebd5e0355541cdb9558c59c",
+      "fold": 3,
+      "group": "tcp-phases",
+      "answers": 111,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "mobile-routing": {
+      "side": "dev",
+      "sha256": "4beb6b0faf572640410c7f16780e944bd38ca839a08e84d19020009548e78aa3",
+      "fold": 4,
+      "answers": 82,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "link-service-classes": {
+      "side": "dev",
+      "sha256": "ac1b136629893e71bb3381a42b40192a52aefc90de40f86240da94c17cff48da",
+      "fold": 4,
+      "answers": 95,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "reverse-path": {
+      "side": "dev",
+      "sha256": "03bc241cf4c90d8db8f27056029a3819489b9d8721c8f1f4708e2e59303f8e82",
+      "fold": 5,
+      "group": "multicast-trees",
+      "answers": 82,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "spanning-tree": {
+      "side": "dev",
+      "sha256": "19fec092e616e08a3c6ceac3a7787c610477c6dbc78eec230cb03714a2b8f41e",
+      "fold": 5,
+      "group": "multicast-trees",
+      "answers": 82,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "bridge-table": {
+      "side": "dev",
+      "sha256": "77860f881c9cf5ad2cf1bd0f40be96b020ff0c058d978321cdf105fff09a57c9",
+      "fold": 6,
+      "answers": 80,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "frame-bursting": {
+      "side": "dev",
+      "sha256": "7075b13480c51d6e00177b74266962633e6fa361381d596ba27a5f4d1eb27cd8",
+      "fold": 6,
+      "answers": 92,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "udp-tcp": {
+      "side": "locked",
+      "sha256": "01f6b7a24363d6a4f893fbd19f45c89bd4502d9de4c19901554de0ce0018b88a",
+      "answers": 80,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "dhcp": {
+      "side": "locked",
+      "sha256": "b8d1527174d6b441de7a25bee248bbf7e5987e92e233e1ea3fe5588de2a21c88",
+      "answers": 88,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "piggybacking": {
+      "side": "locked",
+      "sha256": "c889718694b4385e57ac9ea3f97487ccc65cb0876e95a002b4977f16b07139a2",
+      "answers": 93,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "poisson-independence": {
+      "side": "locked",
+      "sha256": "9f38f4ef92938ee9613682abb76f4ab8c3e543aba61f4aa7c349f9036a722951",
+      "answers": 73,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "sync-async": {
+      "side": "locked",
+      "sha256": "a0d7e023770105b35efa71f75cefcb868d160960d4e1045031fa46165d59502e",
+      "answers": 95,
+      "max_score": 1.0,
+      "ranked": false
+    },
+    "ipv6-goals": {
+      "side": "locked",
+      "sha256": "6b0b674d41e9edbeeee6980b3f24b279ca029f8e3808880d0e54537e4ee3c0f2",
+      "group": "ipv6",
+      "answers": 85,
+      "max_score": 1.0,
+      "ranked": false
+    },
+    "ipv6-extension-headers": {
+      "side": "locked",
+      "sha256": "43a8194d83ade95d1b6f2c2317a03cf8d6ad1b0ab8914239712a7051e56d5011",
+      "group": "ipv6",
+      "answers": 88,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "control-plane-modes": {
+      "side": "locked",
+      "sha256": "8842b66c07c9f4c6c1a0eddae891b7b70bf9fdf13c677b11a082fba6202ae1f8",
+      "group": "sdn",
+      "answers": 78,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "sdn-tables": {
+      "side": "locked",
+      "sha256": "b564d3de4d62933ef6baef2202ddfd3aca1aecf2e66f9091833214b9e81b2363",
+      "group": "sdn",
+      "answers": 76,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "sdn-tradeoffs": {
+      "side": "locked",
+      "sha256": "871cde514dc2a303f86e1a2d63f4f2d467cbb69e239f8dbee55faa9613e3bb57",
+      "group": "sdn",
+      "answers": 75,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "sdn-planes": {
+      "side": "locked",
+      "sha256": "ea790481d644f917bfac082ab836937b872543587e46cd4465e13c0674f25b5d",
+      "group": "sdn",
+      "answers": 76,
+      "max_score": 1.0,
+      "ranked": true
+    },
+    "connection-choice": {
+      "side": "locked",
+      "sha256": "9e030632ba176f64221ea2b9209dd51660ae9ec8680a7501fe6cc4ebd1e1373d",
+      "answers": 159,
+      "max_score": 2.0,
+      "ranked": true
+    },
+    "coin-flip": {
+      "side": "left-out",
+      "sha256": "63770b0539f38fbae0ef4e40dd7af4a1599fdc8f36cb1c9a05755fbb6588adb6"
+    },
+    "queue-seconds": {
+      "side": "left-out",
+      "sha256": "8471e96a8c451d03f71ca68a17a948600f4da4c5138306b5ab0ce2e845a5f8a8"
+    },
+    "class-a-reserved": {
+      "side": "left-out",
+      "sha256": "13d9f0796f0d60b1eec05cd6cfc6086871c9983ad11e39e1bbd4d3ef42892790"
+    },
+    "load-metric-topology": {
+      "side": "left-out",
+      "sha256": "c57365d45bd1ca4c714d261240775e0a4774fc1f45c34664dc6b4dcd450abcb4"
+    },
+    "rpb-hop-table": {
+      "side": "left-out",
+      "sha256": "566cac326121813a7f5daf290208155cf1bf7349da0f319eec9fc110e1663b34"
+    },
+    "lan-access-choice": {
+      "side": "left-out",
+      "sha256": "5df6e9b17c05f12622e8f0565d5ad015d0993dda17437e99b67f1f94cd464ffd"
+    }
+  }
+}
