@@ -1,0 +1,19 @@
+# Downloaded documents and data: never committed
+.cache/
+# Local environment and secrets
+.env*
+.venv/
+.vercel/
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+dist/
+# Web dependencies and build output
+node_modules/
+web/dist/
+test-results/
+playwright-report/
