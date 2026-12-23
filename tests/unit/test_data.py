@@ -39,7 +39,10 @@ def rows() -> list[Row]:
 def parquet(table: list[Row]) -> bytes:
     names = ("question", "provided_answer", "score")
     out = io.BytesIO()
-    pq.write_table(pa.table({n: [r[i] for r in table] for i, n in enumerate(names)}), out)
+    columns: dict[str, list[object]] = {n: [r[i] for r in table] for i, n in enumerate(names)}
+    columns["reference_answer"] = [f"Reference to {r[0]}" for r in table]
+    columns["answer_feedback"] = [f"{MARKER} feedback" for _ in table]
+    pq.write_table(pa.table(columns), out)
     return out.getvalue()
 
 
@@ -72,6 +75,24 @@ def test_grades_are_shares_of_the_questions_maximum(use: Callable[[list[Row]], d
     use(rows())
     assert {a.text: a.grade for a in data.load("dev")}["open half"] == 0.5
     assert max(a.grade for a in data.load("dev")) == 1.0
+
+
+def test_references_read_two_columns_only(
+    use: Callable[[list[Row]], data.Lock], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use(rows())
+    read: list[list[str]] = []
+    real = pq.read_table
+
+    def spy(source: object, columns: list[str]) -> object:
+        read.append(columns)
+        return real(source, columns=columns)
+
+    monkeypatch.setattr(pq, "read_table", spy)
+    assert data.references() == {"open": "Reference to Open?", "shut": "Reference to Shut?"}
+    assert read == [["question", "reference_answer"]]
+    with pytest.raises(TypeError):
+        data.references("provided_answer")  # type: ignore[call-arg]
 
 
 def test_exact_repeats_are_removed(use: Callable[[list[Row]], data.Lock]) -> None:

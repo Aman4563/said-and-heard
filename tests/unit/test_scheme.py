@@ -37,6 +37,10 @@ MIXED = made(
     Group("rest", 1, (item("d"), item("e"))),
     max_units=2,
 )
+REASONS = made(
+    Group("any 2", 1, tuple(item("choice", *two, lead=True) for two in ("ab", "ac", "bc"))),
+    max_units=3,
+)
 
 
 # Combining
@@ -71,14 +75,23 @@ def test_the_sum_is_capped() -> None:
     assert marked(MIXED, "c", "d") == 1.0
 
 
-def test_covering_more_never_lowers_a_mark() -> None:
-    names = [point.id for point in MIXED.points()]
+def test_one_lead_for_any_two_of_three_reasons() -> None:
+    assert [point.id for point in REASONS.points()] == ["choice", "a", "b", "c"]
+    assert marked(REASONS, "a", "b", "c") == 0.0
+    assert marked(REASONS, "choice", "c") == pytest.approx(2 / 3)
+    assert marked(REASONS, "choice", "b", "c") == 1.0
+    assert marked(REASONS, "choice", "a", "b", "c") == 1.0
+
+
+@pytest.mark.parametrize("made_scheme", [MIXED, REASONS])
+def test_covering_more_never_lowers_a_mark(made_scheme: Scheme) -> None:
+    names = [point.id for point in made_scheme.points()]
     for values in itertools.product((0.0, 0.5, 1.0), repeat=len(names)):
         covered = dict(zip(names, values, strict=True))
-        mark = combine(MIXED, covered)
+        mark = combine(made_scheme, covered)
         assert 0 <= mark <= 1
         for name in names:
-            assert combine(MIXED, covered | {name: 1.0}) >= mark
+            assert combine(made_scheme, covered | {name: 1.0}) >= mark
 
 
 @pytest.mark.parametrize(
@@ -140,8 +153,15 @@ def broken(change: str) -> dict[str, Any]:
         group["need"] = 2
     elif change == "need of 0":
         group["need"] = 0
-    elif change == "repeated point":
+    elif change == "repeated point counted twice":
         group["items"] *= 2
+        group["need"] = 2
+    elif change == "repeated point in another group":
+        body["groups"] *= 2
+    elif change == "repeated point in one item":
+        points *= 2
+    elif change == "one ID for two points":
+        group["items"].append({"lead": False, "points": [points[0] | {"statement": "It is b."}]})
     elif change == "four points":
         points += [points[0] | {"id": name} for name in "bcd"]
     elif change == "no points":
@@ -170,7 +190,10 @@ def broken(change: str) -> dict[str, Any]:
     [
         "need above the items",
         "need of 0",
-        "repeated point",
+        "repeated point counted twice",
+        "repeated point in another group",
+        "repeated point in one item",
+        "one ID for two points",
         "four points",
         "no points",
         "lead alone",
@@ -253,11 +276,23 @@ def plain(text: str) -> str:
     return " ".join(text.split())
 
 
-@pytest.mark.skipif(not (FOLDER / "frozen.json").exists(), reason="the schemes aren't frozen yet")
-def test_frozen_schemes_are_reviewed_and_unchanged() -> None:
+def test_frozen_schemes_are_unchanged() -> None:
     frozen = json.loads((FOLDER / "frozen.json").read_text(encoding="utf-8"))
-    review = json.loads((FOLDER / "review.json").read_text(encoding="utf-8"))
-    assert frozen.keys() == set(IDS)
-    assert set(IDS) <= review.keys()
+    assert list(frozen) == IDS
     for name, digest in frozen.items():
         assert hashlib.sha256((FOLDER / f"{name}.json").read_bytes()).hexdigest() == digest
+
+
+def test_every_scheme_is_reviewed() -> None:
+    review = json.loads((FOLDER / "review.json").read_text(encoding="utf-8"))
+    assert list(review) == IDS
+    for name, entry in review.items():
+        assert entry.keys() == {"differences", "reworded"}, name
+        for difference in entry["differences"]:
+            assert difference.keys() == {"about", "writer", "reader", "chosen", "why", "won"}, name
+            assert difference["about"] in {"points", "need", "credits", "dependencies"}, name
+            assert difference["won"] in {"writer", "reader", "both", "neither"}, name
+            assert all(text.strip() for text in difference.values()), name
+        for change in entry["reworded"]:
+            assert change.keys() == {"point", "why"}, name
+            assert change["point"] in {point.id for point in load_scheme(name).points()}, name

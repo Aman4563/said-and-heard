@@ -16,7 +16,7 @@ The code is under the [MIT licence](../LICENSE). The data below has its own term
   reference answers, with points written from them. The student answers and grades are not in this
   repository. `saidheard data` downloads them to `.cache/`, which git ignores, and checks
   each file's SHA-256.
-- **Changes:** the four files are merged, exact repeats are removed, six questions are left out, scores
+- **Changes:** the four files are merged, exact repeats are removed, seven questions are left out, scores
   are divided by each question's highest score, and the questions are split in a new way. See the
   [question list](questions.md).
 

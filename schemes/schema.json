@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Marking scheme",
-  "description": "One question. An item earns the units of its covered points, a group takes the items that earn the most, up to need, and the sum is capped at max_units.",
+  "description": "One question. An item earns the units of its covered points, a group takes the items that earn the most, up to need, and the sum is capped at max_units. Items of one group may share a point only if need is 1, so that it never counts twice.",
   "type": "object",
   "additionalProperties": false,
   "required": ["question_id", "spoken", "max_units", "groups"],

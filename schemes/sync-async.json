@@ -2,7 +2,7 @@
   "question_id": "sync-async",
   "spoken": "What is the difference between asynchronous and synchronous transmission in the data link layer?",
   "max_units": 3,
-  "note": "The question asks for \"the difference\" and does not say how much is enough. How each mode sends is marked in full, and one of the further differences completes the answer. That frames are marked by a SYN character or a flag is left out, as a detail of the frames.",
+  "note": "The question asks for \"the difference\" and does not say how much is enough. How each mode sends is marked in full, and one of the further differences completes the answer. No credits are printed, so the three count the same.",
   "groups": [
     {
       "about": "how each mode sends",
@@ -52,7 +52,7 @@
           "points": [
             {
               "id": "complexity",
-              "statement": "Asynchronous transmission is easy and cheap, while synchronous transmission is more complex.",
+              "statement": "Asynchronous transmission is simpler or cheaper than synchronous transmission.",
               "units": 1,
               "reference": "which is an easy and cheap pattern"
             }
@@ -66,6 +66,17 @@
               "statement": "Synchronous transmission needs the sender and the receiver to be synchronized.",
               "units": 1,
               "reference": "Requires synchronization between sender and receiver."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "frame-markers",
+              "statement": "In synchronous transmission, frames are marked by a SYN character or a flag.",
+              "units": 1,
+              "reference": "Frames defined by SYN or flag"
             }
           ]
         }

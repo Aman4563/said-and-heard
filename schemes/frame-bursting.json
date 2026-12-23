@@ -2,7 +2,7 @@
   "question_id": "frame-bursting",
   "spoken": "What is frame bursting? Give one advantage and one disadvantage compared with carrier extension.",
   "max_units": 6,
-  "note": "No credits are printed. The definition, the advantage and the disadvantage each count for a third. That bursting reduces the overhead for small frames is left out of the definition, because it is close to the advantage.",
+  "note": "No credits are printed. The definition, the advantage and the disadvantage each count for a third. That bursting reduces the overhead for small frames is left out of the definition, because it is close to the advantage. The reference answer joins two disadvantages with \"or\", so either is enough.",
   "groups": [
     {
       "about": "what it is",
@@ -58,9 +58,20 @@
           "points": [
             {
               "id": "waiting",
-              "statement": "Frames have to wait or be buffered for a burst, which delays them.",
+              "statement": "Frame bursting needs several frames to be waiting for transmission.",
               "units": 2,
-              "reference": "need frames waiting for transmission or buffering and delay of frames"
+              "reference": "need frames waiting for transmission"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "delay",
+              "statement": "In frame bursting, frames are buffered and therefore delayed.",
+              "units": 2,
+              "reference": "buffering and delay of frames"
             }
           ]
         }

@@ -2,7 +2,7 @@
   "question_id": "tcp-phases-a",
   "spoken": "Name the two phases of congestion control in TCP. Explain how the congestion window and the slow start threshold change in each phase, after the start, where the congestion window is one and the threshold is the advertised window size.",
   "max_units": 6,
-  "note": "No credits are printed, so each name and each change counts the same. The condition for moving from one phase to the other is left out, because the question asks for the names and the changes. The growth in slow start can be given per segment or as doubling every round trip: the reference answer says that one results from the other. The other version of this question has a different reference answer, so its scheme is not the same.",
+  "note": "No credits are printed, and the question doesn't show whether a name is worth less than a change, so each counts the same. The condition for moving from one phase to the other is left out, because the question asks for the names and the changes. The growth in slow start can be given per segment or as doubling every round trip: the reference answer says that one results from the other. The other version of this question has a different reference answer, so its scheme is not the same.",
   "groups": [
     {
       "about": "the name of slow start",

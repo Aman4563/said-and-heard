@@ -13,7 +13,7 @@
           "points": [
             {
               "id": "two-way",
-              "statement": "Piggybacking needs two-way communication between sender and receiver, over a full-duplex or semi-duplex connection.",
+              "statement": "Piggybacking needs two-way communication between sender and receiver, such as a full-duplex or semi-duplex connection.",
               "units": 1,
               "reference": "Piggybacking only makes sense if there is a full-duplex or semi-duplex connection between sender and receiver i.e. two-way communication"
             }

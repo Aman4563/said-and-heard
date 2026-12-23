@@ -1,0 +1,418 @@
+{
+  "perfect-clock-encoding": {
+    "differences": [
+      {
+        "about": "credits",
+        "writer": "A third each for the choice and the two reasons.",
+        "reader": "A fifth for the choice and two fifths for each reason.",
+        "chosen": "A fifth and two fifths.",
+        "why": "The highest score of 2.5 can't be three equal parts of whole, half or quarter marks. The question asks for one choice but two reasons, which fits half a mark and one mark each better than the reverse.",
+        "won": "reader"
+      },
+      {
+        "about": "dependencies",
+        "writer": "A reason can count without the right choice, because the form could not say otherwise.",
+        "reader": "Every reason needs the choice.",
+        "chosen": "Every reason needs the choice.",
+        "why": "The question asks for reasons for the answer. The items may now share a lead point, so the form can say it.",
+        "won": "reader"
+      }
+    ],
+    "reworded": []
+  },
+  "collision-diameter": {
+    "differences": [],
+    "reworded": []
+  },
+  "duplicate-why": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "One point: the receiver may act on the same information twice.",
+        "reader": "A second point for half: the receiver can't tell duplicates from valid packets.",
+        "chosen": "One point.",
+        "why": "The question asks for the problem in one sentence. In the reference answer the second idea is a condition, introduced by \"if\", and not the problem.",
+        "won": "writer"
+      }
+    ],
+    "reworded": []
+  },
+  "dqdb-problem": {
+    "differences": [],
+    "reworded": []
+  },
+  "tcp-phases-a": {
+    "differences": [
+      {
+        "about": "credits",
+        "writer": "Every name and every change counts the same.",
+        "reader": "An eighth for each name and 0.15 for each change.",
+        "chosen": "Every name and every change counts the same.",
+        "why": "Neither the question nor the reference answer shows that a name is worth less than a change. Equal credits are the plainer choice.",
+        "won": "writer"
+      },
+      {
+        "about": "points",
+        "writer": "Moving to congestion avoidance at the threshold is not a point.",
+        "reader": "It is a required point.",
+        "chosen": "It is not a point.",
+        "why": "The question asks for the names and for how the window and the threshold change in each phase. The move from one phase to the other is neither.",
+        "won": "writer"
+      }
+    ],
+    "reworded": []
+  },
+  "tcp-phases-b": {
+    "differences": [
+      {
+        "about": "credits",
+        "writer": "Every name and every change counts the same.",
+        "reader": "An eighth for each name and 0.15 for each change.",
+        "chosen": "Every name and every change counts the same.",
+        "why": "Neither the question nor the reference answer shows that a name is worth less than a change. Equal credits are the plainer choice.",
+        "won": "writer"
+      }
+    ],
+    "reworded": []
+  },
+  "mobile-routing": {
+    "differences": [
+      {
+        "about": "dependencies",
+        "writer": "A description counts without the name.",
+        "reader": "A description needs the name.",
+        "chosen": "A description counts without the name.",
+        "why": "The question asks for naming and describing separately. A description shows which challenge is meant, so the missing label costs only the credit for the name.",
+        "won": "writer"
+      }
+    ],
+    "reworded": [
+      {
+        "point": "adaptation-described",
+        "why": "\"And\" became \"or\": one of moving, joining and leaving is enough to change the topology."
+      },
+      {
+        "point": "hidden-terminal-described",
+        "why": "The collision was placed between the two nodes. The reference answer only says at other nodes."
+      }
+    ]
+  },
+  "link-service-classes": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "One joined statement for each connectionless class: no acknowledgements and so possible loss, and acknowledgements with resending.",
+        "reader": "Four separate properties for the unconfirmed class, five for the confirmed class and three for the connection-oriented class.",
+        "chosen": "The separate properties.",
+        "why": "A point holds one idea, and the reference answer prints each property. The joined statements left out flow control, the missing connection and possible duplicates, which are differences too.",
+        "won": "reader"
+      },
+      {
+        "about": "need",
+        "writer": "The one joined statement for each connectionless class, and any two of three properties for the connection-oriented class.",
+        "reader": "Any two properties of each class.",
+        "chosen": "Any two properties of each class.",
+        "why": "The question gives no number. Two for every class treats the classes alike and keeps names and explanations at half each.",
+        "won": "reader"
+      },
+      {
+        "about": "dependencies",
+        "writer": "A property counts without the name of its class.",
+        "reader": "A property needs the name of its class.",
+        "chosen": "A property counts without the name of its class.",
+        "why": "The question asks for the names and for the differences separately, and each property says which class it belongs to.",
+        "won": "writer"
+      }
+    ],
+    "reworded": []
+  },
+  "reverse-path": {
+    "differences": [
+      {
+        "about": "credits",
+        "writer": "A third each for the purpose and the two methods.",
+        "reader": "A fifth for each of the five points.",
+        "chosen": "A third each.",
+        "why": "The question asks for one purpose and for how each of two methods works. Equal credits for five points would make the purpose worth less only because the methods take more words.",
+        "won": "writer"
+      },
+      {
+        "about": "dependencies",
+        "writer": "Sending on to all other neighbours counts without the check.",
+        "reader": "It needs the check.",
+        "chosen": "It needs the check.",
+        "why": "Without the check, sending a packet to every other neighbour is flooding, which the method is meant to improve on.",
+        "won": "reader"
+      }
+    ],
+    "reworded": [
+      {
+        "point": "forwarding-to-others",
+        "why": "It now says \"such a packet\", so that it is about packets that pass the check."
+      }
+    ]
+  },
+  "spanning-tree": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "Spreading the information and building the tree are one point.",
+        "reader": "They are two points.",
+        "chosen": "They are two points.",
+        "why": "They are two steps in the reference answer, and an answer can give one without the other.",
+        "won": "reader"
+      },
+      {
+        "about": "credits",
+        "writer": "The two points on link state routing share their half equally.",
+        "reader": "0.2 for the group information and 0.15 for each of the other two steps.",
+        "chosen": "The three points share their half equally.",
+        "why": "Nothing shows that one step is worth more. This is the writer's rule applied to the reader's points.",
+        "won": "writer"
+      }
+    ],
+    "reworded": [
+      {
+        "point": "no-loops",
+        "why": "\"Contains all nodes\" was joined to \"no loops\". The absence of loops is the property that the reference answer explains."
+      }
+    ]
+  },
+  "bridge-table": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "Removing old entries by their timestamps is a point.",
+        "reader": "It is not required.",
+        "chosen": "It is not a point.",
+        "why": "The question asks how the table changes in the learning phase, and the reference answer sums learning up as observing the traffic. Removing old entries is not learning.",
+        "won": "reader"
+      },
+      {
+        "about": "points",
+        "writer": "The benefit is fewer unnecessary copies. Less flooding is not mentioned, because it is close to the use of the table.",
+        "reader": "Fewer duplicates or less unnecessary flooding.",
+        "chosen": "Less duplication or less unnecessary flooding.",
+        "why": "The reference answer gives both as the benefit. The nearness to the use of the table is stated in the note instead.",
+        "won": "reader"
+      }
+    ],
+    "reworded": []
+  },
+  "frame-bursting": {
+    "differences": [
+      {
+        "about": "credits",
+        "writer": "A third each for the definition, the advantage and the disadvantage.",
+        "reader": "A quarter for each of two points of the definition, for the advantage and for the disadvantage.",
+        "chosen": "A third each.",
+        "why": "The question asks for three things. That the definition has two points does not make it worth twice as much.",
+        "won": "writer"
+      },
+      {
+        "about": "points",
+        "writer": "Waiting and delay are one disadvantage.",
+        "reader": "Waiting for enough frames and delay by buffering are two, and either is enough.",
+        "chosen": "Two, and either is enough.",
+        "why": "The reference answer joins them with \"or\".",
+        "won": "reader"
+      },
+      {
+        "about": "dependencies",
+        "writer": "The advantage and the disadvantage count without the definition.",
+        "reader": "They need the definition.",
+        "chosen": "They count without the definition.",
+        "why": "The question asks for them separately, and both statements are about frame bursting by name.",
+        "won": "writer"
+      }
+    ],
+    "reworded": []
+  },
+  "udp-tcp": {
+    "differences": [],
+    "reworded": []
+  },
+  "dhcp": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "Giving out other settings is part of the definition and required.",
+        "reader": "It is one of three uses.",
+        "chosen": "It is one of three uses.",
+        "why": "The reference answer lists it as a use. The question does not ask for a complete definition.",
+        "won": "reader"
+      },
+      {
+        "about": "credits",
+        "writer": "A third each for assigning addresses, for other settings and for one more use.",
+        "reader": "Half for assigning addresses and half for one of three uses.",
+        "chosen": "Half and half.",
+        "why": "The question has two parts: what it is and what it is used for.",
+        "won": "reader"
+      }
+    ],
+    "reworded": []
+  },
+  "piggybacking": {
+    "differences": [],
+    "reworded": [
+      {
+        "point": "two-way",
+        "why": "The kind of connection is now an example, because the reference answer explains it with \"i.e. two-way communication\"."
+      }
+    ]
+  },
+  "poisson-independence": {
+    "differences": [
+      {
+        "about": "credits",
+        "writer": "A third each for the answer and the two reasons.",
+        "reader": "Half for the answer and a quarter for each reason.",
+        "chosen": "Half and two quarters.",
+        "why": "The question has two parts: whether the assumption holds, and the explanation.",
+        "won": "reader"
+      },
+      {
+        "about": "points",
+        "writer": "The video streaming example is not a point.",
+        "reader": "It is a third way to explain, and any two of three are enough.",
+        "chosen": "It is not a point.",
+        "why": "The question asks for no example. The example illustrates bursts and the effect of earlier packets, so with one of them it would pay twice for the same idea.",
+        "won": "writer"
+      }
+    ],
+    "reworded": []
+  },
+  "sync-async": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "The marks around frames are left out.",
+        "reader": "That frames are marked by a SYN character or a flag is one of the further differences.",
+        "chosen": "It is one of the further differences.",
+        "why": "It is in the reference answer and is the counterpart of the start and stop bits, so it is a difference between the modes.",
+        "won": "reader"
+      },
+      {
+        "about": "need",
+        "writer": "One further difference.",
+        "reader": "Two further differences.",
+        "chosen": "One further difference.",
+        "why": "The question asks for \"the difference\" and gives no number. Asking for more than one beyond how each mode sends has no support in it.",
+        "won": "writer"
+      },
+      {
+        "about": "credits",
+        "writer": "A third each.",
+        "reader": "0.3 for how each mode sends and 0.2 for each further difference.",
+        "chosen": "A third each.",
+        "why": "Nothing in the question or the reference answer supports unequal credits.",
+        "won": "writer"
+      }
+    ],
+    "reworded": [
+      {
+        "point": "complexity",
+        "why": "\"Easy and cheap, while the other is more complex\" asked for three things. Simpler or cheaper is enough."
+      }
+    ]
+  },
+  "ipv6-goals": {
+    "differences": [],
+    "reworded": []
+  },
+  "ipv6-extension-headers": {
+    "differences": [],
+    "reworded": []
+  },
+  "control-plane-modes": {
+    "differences": [
+      {
+        "about": "dependencies",
+        "writer": "A downside can count without its mode, because the form could not say otherwise.",
+        "reader": "A downside needs its mode.",
+        "chosen": "A downside needs its mode.",
+        "why": "The question asks for a downside of each mode. The items may now share a lead point, so the form can say it.",
+        "won": "reader"
+      }
+    ],
+    "reworded": []
+  },
+  "sdn-tables": {
+    "differences": [],
+    "reworded": []
+  },
+  "sdn-tradeoffs": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "Flexibility and the adoption of new technology count once each.",
+        "reader": "Three benefits under flexibility and two drawbacks under adoption count separately.",
+        "chosen": "They count once each.",
+        "why": "They are lines under one heading, and the printed note calls increased flexibility a name for one benefit that its reasons can stand in for.",
+        "won": "writer"
+      },
+      {
+        "about": "points",
+        "writer": "Consistency problems between several control servers earn nothing.",
+        "reader": "They are a drawback of their own.",
+        "chosen": "They earn the point for central control, together with or instead of dependence on the control servers.",
+        "why": "The reference answer puts both under one drawback. Leaving one out was wrong, and counting both would pay twice for one drawback.",
+        "won": "both"
+      },
+      {
+        "about": "points",
+        "writer": "Security concerns, such as losing the security of physical routers and switches.",
+        "reader": "Only the loss of the security of physical routers and switches.",
+        "chosen": "Security concerns, with that loss as the example.",
+        "why": "The heading in the reference answer is security-related concerns in general.",
+        "won": "writer"
+      }
+    ],
+    "reworded": [
+      {
+        "point": "faster-convergence",
+        "why": "\"A good overall solution\" became \"the best overall routing\", as the reference answer says global optimum."
+      }
+    ]
+  },
+  "sdn-planes": {
+    "differences": [
+      {
+        "about": "points",
+        "writer": "\"Implements the control plane\" is left out, as nearly free for anyone who explains the control plane.",
+        "reader": "It is one of nine tasks.",
+        "chosen": "It is one of nine tasks.",
+        "why": "The reference answer lists it as a task. The overlap is stated in the note instead.",
+        "won": "reader"
+      },
+      {
+        "about": "points",
+        "writer": "The data plane forwards packets, following the flow tables set by the control plane.",
+        "reader": "The data plane forwards the packets.",
+        "chosen": "The data plane forwards packets.",
+        "why": "The source phrase says no more than that, and the longer statement asked for two ideas.",
+        "won": "reader"
+      }
+    ],
+    "reworded": [
+      {
+        "point": "unprocessed-packets",
+        "why": "\"Could not process\" became \"unprocessed\". The reference answer gives no reason why they are unprocessed."
+      }
+    ]
+  },
+  "connection-choice": {
+    "differences": [
+      {
+        "about": "credits",
+        "writer": "A third each for the choice and the two reasons.",
+        "reader": "Half for the choice and a quarter for each reason.",
+        "chosen": "Half and two quarters.",
+        "why": "The question has two parts, the choice and its explanation. With a highest score of 2, that gives whole and half marks, which thirds do not.",
+        "won": "reader"
+      }
+    ],
+    "reworded": []
+  }
+}

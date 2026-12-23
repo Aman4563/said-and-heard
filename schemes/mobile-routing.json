@@ -19,7 +19,7 @@
             },
             {
               "id": "adaptation-described",
-              "statement": "Nodes move, join and leave, so the network topology keeps changing.",
+              "statement": "Nodes move, join or leave, so the network topology keeps changing.",
               "units": 1,
               "reference": "The network has to handle the dynamic positioning of the nodes/topology changes."
             }
@@ -70,7 +70,7 @@
             },
             {
               "id": "hidden-terminal-described",
-              "statement": "Two nodes out of range of each other both sense a free medium, and their transmissions collide at a node between them.",
+              "statement": "Two nodes out of range of each other both sense a free medium, and their transmissions can collide at another node.",
               "units": 1,
               "reference": "Nodes’ transmissions may collide at other nodes without them noticing, because they are out of detection range of each other"
             }

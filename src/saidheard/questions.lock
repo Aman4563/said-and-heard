@@ -24,20 +24,10 @@
       "max_score": 1.0,
       "ranked": false
     },
-    "duplicate-methods": {
-      "side": "dev",
-      "sha256": "29ddfe86c0cc3ac632aacff23247dbcb8b55693f5d62e1db963742181830f9ac",
-      "fold": 2,
-      "group": "duplicates",
-      "answers": 104,
-      "max_score": 1.5,
-      "ranked": true
-    },
     "duplicate-why": {
       "side": "dev",
       "sha256": "ae8fd0d4ff36dfbd04003e90241e6420d50e16e2696ce0f427834a513983245f",
       "fold": 2,
-      "group": "duplicates",
       "answers": 114,
       "max_score": 0.5,
       "ranked": false
@@ -231,6 +221,10 @@
     "lan-access-choice": {
       "side": "left-out",
       "sha256": "5df6e9b17c05f12622e8f0565d5ad015d0993dda17437e99b67f1f94cd464ffd"
+    },
+    "duplicate-methods": {
+      "side": "left-out",
+      "sha256": "29ddfe86c0cc3ac632aacff23247dbcb8b55693f5d62e1db963742181830f9ac"
     }
   }
 }

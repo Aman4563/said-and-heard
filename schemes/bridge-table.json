@@ -1,8 +1,8 @@
 {
   "question_id": "bridge-table",
   "spoken": "Transparent bridges keep a bridge table for the forwarding process. What information does the table hold, and how is it changed during the backwards learning phase? How is the table used in the forwarding process, and what is one benefit of that?",
-  "max_units": 8,
-  "note": "The reference answer has four numbered parts, one for each thing the question asks, so each part counts for a quarter. That the table starts empty and that frames are flooded at that stage is left out: it describes the state before learning, not how the table is changed. The benefit of preventing unnecessary flooding is close to the use of the table, so an answer that explains selective forwarding may earn both.",
+  "max_units": 4,
+  "note": "The reference answer has four numbered parts, one for each thing the question asks, so each part counts for a quarter. That the table starts empty and that old entries are removed by their timestamps is left out: the question asks how the table changes in the learning phase, and learning is adding what was seen. Less unnecessary flooding is close to the use of the table, so an answer that explains selective forwarding may earn both.",
   "groups": [
     {
       "about": "what the table holds",
@@ -14,7 +14,7 @@
             {
               "id": "mapping",
               "statement": "The table maps each station's MAC address to the LAN interface through which it is reached.",
-              "units": 2,
+              "units": 1,
               "reference": "A mapping between destinations/stations (MACs) and outgoing LAN interfaces."
             }
           ]
@@ -23,7 +23,7 @@
     },
     {
       "about": "how the table changes",
-      "need": 2,
+      "need": 1,
       "items": [
         {
           "lead": false,
@@ -33,17 +33,6 @@
               "statement": "When a frame arrives, the bridge records that the frame's source address can be reached over the LAN it came from.",
               "units": 1,
               "reference": "with source address Q on LAN L, it adds the timestamped entry “Q can be reached over L” to the table"
-            }
-          ]
-        },
-        {
-          "lead": false,
-          "points": [
-            {
-              "id": "removes-old",
-              "statement": "Entries have a timestamp, which is used to update or remove old ones.",
-              "units": 1,
-              "reference": "The time-stamp is used to update or purge old entries."
             }
           ]
         }
@@ -59,7 +48,7 @@
             {
               "id": "selective-forwarding",
               "statement": "The bridge uses the table to forward a frame only towards its destination instead of flooding it.",
-              "units": 2,
+              "units": 1,
               "reference": "To do selective forwarding instead of flooding."
             }
           ]
@@ -75,8 +64,8 @@
           "points": [
             {
               "id": "less-duplication",
-              "statement": "A benefit is that fewer unnecessary copies of frames are sent.",
-              "units": 2,
+              "statement": "A benefit is that there is less duplication or less unnecessary flooding.",
+              "units": 1,
               "reference": "less duplication/unnecessary flooding is prevented."
             }
           ]
@@ -87,7 +76,7 @@
             {
               "id": "less-congestion",
               "statement": "A benefit is less congestion.",
-              "units": 2,
+              "units": 1,
               "reference": "less congestion."
             }
           ]
@@ -98,7 +87,7 @@
             {
               "id": "better-bandwidth",
               "statement": "A benefit is that bandwidth is used better.",
-              "units": 2,
+              "units": 1,
               "reference": "better bandwidth usage than flooding."
             }
           ]

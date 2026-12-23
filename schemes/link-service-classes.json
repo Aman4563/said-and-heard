@@ -2,10 +2,10 @@
   "question_id": "link-service-classes",
   "spoken": "Name the three service classes that the data link layer offers, and explain the differences between them.",
   "max_units": 12,
-  "note": "No credits are printed. The three classes count the same, and in each class the name and the explanation count the same. An explanation counts without the name. The explanation of the connection-oriented class has three parts in the reference answer, and any two are enough. That the connectionless classes have no connect, disconnect or flow control is not marked again, because it is the other side of those parts. That confirmed service can cause duplicates and sequence errors is left out for the same reason.",
+  "note": "No credits are printed. The three classes count the same, and in each class the name and the explanation count the same. The question does not say how many properties explain a class, so two of those in the reference answer are enough. A property counts without the name of the class, because the question asks for names and differences separately. The words connectionless and unconfirmed nearly say two of the properties, so a name alone may earn part of its explanation.",
   "groups": [
     {
-      "about": "the classes, and what sets the connectionless ones apart",
+      "about": "the names of the classes",
       "need": 3,
       "items": [
         {
@@ -16,12 +16,6 @@
               "statement": "One class is the unconfirmed connectionless service.",
               "units": 2,
               "reference": "unconfirmed connectionless"
-            },
-            {
-              "id": "unconfirmed-loss",
-              "statement": "The unconfirmed connectionless service has no acknowledgements, so data can be lost.",
-              "units": 2,
-              "reference": "no ACK, loss of data possible"
             }
           ]
         },
@@ -33,12 +27,6 @@
               "statement": "One class is the confirmed connectionless service.",
               "units": 2,
               "reference": "2.confirmed connectionless"
-            },
-            {
-              "id": "confirmed-acknowledged",
-              "statement": "The confirmed connectionless service uses acknowledgements and sends lost data again.",
-              "units": 2,
-              "reference": "with ACK, no loss of data (timeout and retransmit instead"
             }
           ]
         },
@@ -50,6 +38,117 @@
               "statement": "One class is the connection-oriented service.",
               "units": 2,
               "reference": "connection-oriented"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "what sets the unconfirmed connectionless class apart",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-no-acknowledgement",
+              "statement": "The unconfirmed connectionless service has no acknowledgements.",
+              "units": 1,
+              "reference": "no ACK"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-loss",
+              "statement": "In the unconfirmed connectionless service, data can be lost.",
+              "units": 1,
+              "reference": "loss of data possible"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-no-flow-control",
+              "statement": "The unconfirmed connectionless service has no flow control.",
+              "units": 1,
+              "reference": "no ACK, loss of data possible, no flow control"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-no-connection",
+              "statement": "The unconfirmed connectionless service does not set up or end a connection.",
+              "units": 1,
+              "reference": "no ACK, loss of data possible, no flow control, no connect or disconnect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "what sets the confirmed connectionless class apart",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-acknowledgement",
+              "statement": "The confirmed connectionless service uses acknowledgements.",
+              "units": 1,
+              "reference": "with ACK"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-resends",
+              "statement": "The confirmed connectionless service avoids losing data by sending it again after a timeout.",
+              "units": 1,
+              "reference": "no loss of data (timeout and retransmit instead"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-duplicates",
+              "statement": "In the confirmed connectionless service, duplicates or sequence errors can occur.",
+              "units": 1,
+              "reference": "duplicates and sequence errors possible"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-no-flow-control",
+              "statement": "The confirmed connectionless service has no flow control.",
+              "units": 1,
+              "reference": "duplicates and sequence errors possible), no flow control"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-no-connection",
+              "statement": "The confirmed connectionless service does not set up or end a connection.",
+              "units": 1,
+              "reference": "duplicates and sequence errors possible), no flow control, no connect or disconnect"
             }
           ]
         }

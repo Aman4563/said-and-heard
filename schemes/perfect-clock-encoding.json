@@ -1,59 +1,78 @@
 {
   "question_id": "perfect-clock-encoding",
   "spoken": "Assume you have a local network with three users who are all interconnected and have perfect clocks. The network is often congested, because the users generate more traffic than the links can carry. Which encoding technique should be used in this network to encode bitstreams? Give two reasons for your answer.",
-  "max_units": 3,
-  "note": "No credits are printed. The highest score of 2.5 does not say how it divides between the choice and the reasons, so each counts the same. The reasons should count only with the right choice, but the form can't make a choice the lead for any two of three reasons. A reason can therefore earn its unit beside a wrong choice.",
+  "max_units": 5,
+  "note": "No credits are printed. The highest score of 2.5 can't be divided into three equal parts of whole, half or quarter marks. The question asks for one choice and two reasons, so the choice counts as half a mark and each reason as one. One and a half for the choice and a half for each reason would also fit the 2.5. The reasons are reasons for the answer, so they count only with the choice. The three items are the three pairs of reasons, and only the pair that earns the most counts.",
   "groups": [
     {
-      "about": "the encoding",
+      "about": "the encoding with any two of three reasons",
       "need": 1,
       "items": [
         {
-          "lead": false,
+          "lead": true,
           "points": [
             {
               "id": "binary-encoding",
               "statement": "Binary encoding should be used.",
               "units": 1,
               "reference": "Binary Encoding"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "about": "two reasons",
-      "need": 2,
-      "items": [
-        {
-          "lead": false,
-          "points": [
+            },
             {
               "id": "bandwidth",
               "statement": "Binary encoding uses the bandwidth most efficiently.",
-              "units": 1,
+              "units": 2,
               "reference": "it is the most efficient in terms of bandwidth since you get a full bit per baud instead of only 0.5"
-            }
-          ]
-        },
-        {
-          "lead": false,
-          "points": [
+            },
             {
               "id": "no-clock-recovery",
               "statement": "Because the clocks are perfect, the encoding does not have to provide self-clocking or clock recovery.",
-              "units": 1,
+              "units": 2,
               "reference": "self-clocking / clock recovery is not as necessary"
             }
           ]
         },
         {
-          "lead": false,
+          "lead": true,
           "points": [
+            {
+              "id": "binary-encoding",
+              "statement": "Binary encoding should be used.",
+              "units": 1,
+              "reference": "Binary Encoding"
+            },
+            {
+              "id": "bandwidth",
+              "statement": "Binary encoding uses the bandwidth most efficiently.",
+              "units": 2,
+              "reference": "it is the most efficient in terms of bandwidth since you get a full bit per baud instead of only 0.5"
+            },
             {
               "id": "simple",
               "statement": "Binary encoding is simple and cheap.",
+              "units": 2,
+              "reference": "Simple and cheap is also acceptable as one of the reasons."
+            }
+          ]
+        },
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "binary-encoding",
+              "statement": "Binary encoding should be used.",
               "units": 1,
+              "reference": "Binary Encoding"
+            },
+            {
+              "id": "no-clock-recovery",
+              "statement": "Because the clocks are perfect, the encoding does not have to provide self-clocking or clock recovery.",
+              "units": 2,
+              "reference": "self-clocking / clock recovery is not as necessary"
+            },
+            {
+              "id": "simple",
+              "statement": "Binary encoding is simple and cheap.",
+              "units": 2,
               "reference": "Simple and cheap is also acceptable as one of the reasons."
             }
           ]

@@ -1,12 +1,12 @@
 {
   "question_id": "dhcp",
   "spoken": "What is the Dynamic Host Configuration Protocol, or DHCP, and what is it used for?",
-  "max_units": 3,
-  "note": "The question does not say how many uses it wants, and no credits are printed. Two of the three listed uses, assigning addresses and giving further settings, repeat the definition. They are marked once, as what DHCP is, and one more use is enough for full marks. That DHCP is a network management protocol and that it has largely replaced RARP and BOOTP is left out: the question's own words nearly say that it is a protocol, and nobody asked for its history.",
+  "max_units": 2,
+  "note": "No credits are printed. The question has two parts, so each counts for half. It does not say how many uses it wants, so one is enough. Giving out other settings is in the definition and in the list of uses. It counts as a use and is not required for the definition. That DHCP is a network management protocol and that it has largely replaced RARP and BOOTP is left out: the question's own words nearly say that it is a protocol, and nobody asked for its history.",
   "groups": [
     {
       "about": "what it is",
-      "need": 2,
+      "need": 1,
       "items": [
         {
           "lead": false,
@@ -18,7 +18,13 @@
               "reference": "a DHCP server dynamically assigns an IP address"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "about": "a further use",
+      "need": 1,
+      "items": [
         {
           "lead": false,
           "points": [
@@ -26,16 +32,10 @@
               "id": "other-parameters",
               "statement": "DHCP also gives devices other network settings, such as the DNS server, the netmask or the default router.",
               "units": 1,
-              "reference": "other network configuration parameters to each device on the network"
+              "reference": "May provide additional configuration information (DNS server, netmask, default router, etc.)"
             }
           ]
-        }
-      ]
-    },
-    {
-      "about": "a use beyond those",
-      "need": 1,
-      "items": [
+        },
         {
           "lead": false,
           "points": [

@@ -2,7 +2,7 @@
   "question_id": "sdn-planes",
   "spoken": "Software-defined networking has separate control and data planes to manage network flows. Explain what each plane is responsible for. Then name two tasks that the controller takes care of.",
   "max_units": 4,
-  "note": "No credits are printed. The two planes and the two tasks each count for a quarter. One responsibility of the control plane is enough, as the reference answer says. \"Implements the control plane\" is on its list of tasks but is left out: every answer that explains the control plane would earn it for free. Setting up tables and receiving events lie close to the two responsibilities of the control plane, so one sentence may earn both.",
+  "note": "No credits are printed. The two planes and the two tasks each count for a quarter. One responsibility of the control plane is enough, as the reference answer says. Three of the tasks lie close to the responsibilities of the control plane: setting up tables, receiving events and implementing the control plane. The reference answer lists them in both places, so one sentence may earn both.",
   "groups": [
     {
       "about": "the control plane",
@@ -24,7 +24,7 @@
           "points": [
             {
               "id": "unprocessed-packets",
-              "statement": "The control plane handles packets that the data plane could not process.",
+              "statement": "The control plane handles unprocessed packets that come in from the data plane.",
               "units": 1,
               "reference": "handles unprocessed packets coming in from the data plane"
             }
@@ -41,7 +41,7 @@
           "points": [
             {
               "id": "forwards",
-              "statement": "The data plane forwards packets, following the flow tables set by the control plane.",
+              "statement": "The data plane forwards packets.",
               "units": 1,
               "reference": "Responsible for packet forwarding."
             }
@@ -138,6 +138,17 @@
               "statement": "The controller provides a southbound interface to the data plane.",
               "units": 1,
               "reference": "Implements a southbound interface to interact with the data plane."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "implements-control-plane",
+              "statement": "The controller implements the control plane.",
+              "units": 1,
+              "reference": "Implements the control plane."
             }
           ]
         }

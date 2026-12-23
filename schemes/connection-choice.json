@@ -1,8 +1,8 @@
 {
   "question_id": "connection-choice",
   "spoken": "You are browsing the web for a very specific and important piece of information. You are not sure how to find it, so you refine your query after every search, depending on the results and a quick look at the first few websites. Is a connection-oriented or a connectionless service better for your communication here? Explain your answer.",
-  "max_units": 3,
-  "note": "The reference answer accepts only connectionless, so a well-argued case for a connection-oriented service gets nothing. No credits are printed, and the highest score of 2 does not say how it divides, so the choice and the two reasons count the same. The reasons count only with the choice, so they earn nothing if the answer never makes it.",
+  "max_units": 4,
+  "note": "The reference answer accepts only connectionless, so a well-argued case for a connection-oriented service gets nothing, although web browsing commonly runs over connections. A good reason for connectionless that is not one of the two here gets nothing either. No credits are printed. The question has two parts, the choice and its explanation, so each counts for half, which is one of the 2 marks. The reasons count only with the choice, so they earn nothing if the answer never makes it.",
   "groups": [
     {
       "about": "the choice and its explanation",
@@ -14,7 +14,7 @@
             {
               "id": "connectionless",
               "statement": "A connectionless service is better in this scenario.",
-              "units": 1,
+              "units": 2,
               "reference": "Connectionless"
             },
             {

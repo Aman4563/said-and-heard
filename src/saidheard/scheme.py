@@ -5,7 +5,7 @@ A scheme is one JSON file per question in schemes/. It holds groups of items, an
 
 import hashlib
 import json
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -52,10 +52,10 @@ class Scheme:
     groups: tuple[Group, ...]
     note: str = ""
 
-    def points(self) -> Iterator[Point]:
-        for group in self.groups:
-            for item in group.items:
-                yield from item.points
+    def points(self) -> list[Point]:
+        """Every point once, also if several items of a group share it."""
+        items = [item for group in self.groups for item in group.items]
+        return list(dict.fromkeys(point for item in items for point in item.points))
 
 
 def combine(scheme: Scheme, covered: Mapping[str, float]) -> float:
@@ -119,11 +119,11 @@ def _group(raw: Any) -> Group:
 
 def _check(scheme: Scheme, question_id: str) -> None:
     """The form in schemes/schema.json, and that covering every point gives full marks."""
-    points = list(scheme.points())
+    points = scheme.points()
     if scheme.question_id != question_id:
         raise ValueError("it is for another question")
     if len({point.id for point in points}) != len(points):
-        raise ValueError("a point ID is repeated")
+        raise ValueError("two points have the same ID")
     texts = [scheme.spoken, *(group.about for group in scheme.groups)]
     texts += [text for point in points for text in (point.id, point.statement, point.reference)]
     if not all(text.strip() for text in texts):
@@ -132,7 +132,13 @@ def _check(scheme: Scheme, question_id: str) -> None:
     numbers += [point.units for point in points]
     if not all(type(number) is int and number > 0 for number in numbers):
         raise ValueError("units and need must be whole numbers above 0")
+    seen: set[str] = set()
     for group in scheme.groups:
+        uses = [point.id for item in group.items for point in item.points]
+        within = any(len(set(item.points)) != len(item.points) for item in group.items)
+        if within or seen & set(uses) or (group.need > 1 and len(set(uses)) != len(uses)):
+            raise ValueError("a point could count twice")
+        seen.update(uses)
         if group.need > len(group.items):
             raise ValueError("a group needs more items than it has")
         for item in group.items:
