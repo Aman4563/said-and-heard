@@ -63,6 +63,7 @@ def test_the_cut_off_itself_counts_as_covered() -> None:
 
 def test_overlap() -> None:
     assert content_words("The windows of a class") == {"window", "class"}
+    assert content_words("It is on. This was how it has been, as does its") == set()
     assert overlap("a window that grows", "The windows double.") == 0.5
     assert overlap("anything", "It is on.") == 0
     assert overlap("window", "THE WINDOW") == 1

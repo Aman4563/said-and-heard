@@ -30,7 +30,7 @@ FUNCTION_WORDS = frozenset(_FUNCTION_WORDS.split())
 
 @dataclass(frozen=True, slots=True)
 class Found:
-    """The window that fits a point best, as word positions, and how well it fits."""
+    """The window that fits a point most closely, as word positions, and how well it fits."""
 
     point_id: str
     p: float
@@ -53,7 +53,7 @@ class Scorer(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class WindowScorer:
-    """Takes each point's best window. The point is covered if its chance reaches the cut-off."""
+    """Takes each point's likeliest window. The point is covered if its chance reaches the cut-off."""
 
     chance: Chance
     cutoff: float
@@ -63,7 +63,7 @@ class WindowScorer:
 
 
 def find(scheme: Scheme, answer: str, chance: Chance) -> list[Found]:
-    """Every point's best window. Of equal ones, the shorter kind and then the earlier one."""
+    """Every point's window with the highest chance. Of equal ones, a short one, then the earliest."""
     places = windows(answer)
     texts = [quote(answer, place.start, place.end) for place in places]
     found = []
@@ -96,8 +96,9 @@ def length(answer: str) -> int:
 
 def content_words(text: str) -> frozenset[str]:
     """The words that carry content, without a plural "s"."""
-    words = (word[:-1] if word[-1:] == "s" != word[-2:-1] else word for word in forms(text))
-    return frozenset(word for word in words if word and word not in FUNCTION_WORDS)
+    words = [word for word in forms(text) if word not in FUNCTION_WORDS]
+    bare = {word[:-1] if word.endswith("s") and not word.endswith("ss") else word for word in words}
+    return frozenset(bare - FUNCTION_WORDS - {""})
 
 
 def overlap(window: str, statement: str) -> float:
