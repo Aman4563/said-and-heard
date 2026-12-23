@@ -1,0 +1,197 @@
+{
+  "question_id": "link-service-classes",
+  "spoken": "Name the three service classes that the data link layer offers, and explain the differences between them.",
+  "max_units": 12,
+  "note": "No credits are printed. The three classes count the same, and in each class the name and the explanation count the same. The question does not say how many properties explain a class, so two of those in the reference answer are enough. A property counts without the name of the class, because the question asks for names and differences separately. The words connectionless and unconfirmed nearly say two of the properties, so a name alone may earn part of its explanation.",
+  "groups": [
+    {
+      "about": "the names of the classes",
+      "need": 3,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed",
+              "statement": "One class is the unconfirmed connectionless service.",
+              "units": 2,
+              "reference": "unconfirmed connectionless"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed",
+              "statement": "One class is the confirmed connectionless service.",
+              "units": 2,
+              "reference": "2.confirmed connectionless"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "connection-oriented",
+              "statement": "One class is the connection-oriented service.",
+              "units": 2,
+              "reference": "connection-oriented"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "what sets the unconfirmed connectionless class apart",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-no-acknowledgement",
+              "statement": "The unconfirmed connectionless service has no acknowledgements.",
+              "units": 1,
+              "reference": "no ACK"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-loss",
+              "statement": "In the unconfirmed connectionless service, data can be lost.",
+              "units": 1,
+              "reference": "loss of data possible"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-no-flow-control",
+              "statement": "The unconfirmed connectionless service has no flow control.",
+              "units": 1,
+              "reference": "no ACK, loss of data possible, no flow control"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unconfirmed-no-connection",
+              "statement": "The unconfirmed connectionless service does not set up or end a connection.",
+              "units": 1,
+              "reference": "no ACK, loss of data possible, no flow control, no connect or disconnect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "what sets the confirmed connectionless class apart",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-acknowledgement",
+              "statement": "The confirmed connectionless service uses acknowledgements.",
+              "units": 1,
+              "reference": "with ACK"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-resends",
+              "statement": "The confirmed connectionless service avoids losing data by sending it again after a timeout.",
+              "units": 1,
+              "reference": "no loss of data (timeout and retransmit instead"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-duplicates",
+              "statement": "In the confirmed connectionless service, duplicates or sequence errors can occur.",
+              "units": 1,
+              "reference": "duplicates and sequence errors possible"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-no-flow-control",
+              "statement": "The confirmed connectionless service has no flow control.",
+              "units": 1,
+              "reference": "duplicates and sequence errors possible), no flow control"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "confirmed-no-connection",
+              "statement": "The confirmed connectionless service does not set up or end a connection.",
+              "units": 1,
+              "reference": "duplicates and sequence errors possible), no flow control, no connect or disconnect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "what sets the connection-oriented class apart",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "no-errors",
+              "statement": "The connection-oriented service has no loss, duplication or sequence errors.",
+              "units": 1,
+              "reference": "no data loss, duplication or sequencing errors"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "three-phases",
+              "statement": "The connection-oriented service sets up a connection before the data and ends it afterwards.",
+              "units": 1,
+              "reference": "a 3 phased communication with connect and disconnect"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "flow-control",
+              "statement": "The connection-oriented service has flow control.",
+              "units": 1,
+              "reference": "and flow control"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

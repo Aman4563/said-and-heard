@@ -1,0 +1,64 @@
+{
+  "question_id": "dhcp",
+  "spoken": "What is the Dynamic Host Configuration Protocol, or DHCP, and what is it used for?",
+  "max_units": 2,
+  "note": "No credits are printed. The question has two parts, so each counts for half. It does not say how many uses it wants, so one is enough. Giving out other settings is in the definition and in the list of uses. It counts as a use and is not required for the definition. That DHCP is a network management protocol and that it has largely replaced RARP and BOOTP is left out: the question's own words nearly say that it is a protocol, and nobody asked for its history.",
+  "groups": [
+    {
+      "about": "what it is",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "assigns-addresses",
+              "statement": "A DHCP server dynamically assigns IP addresses to the devices on a network.",
+              "units": 1,
+              "reference": "a DHCP server dynamically assigns an IP address"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "a further use",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "other-parameters",
+              "statement": "DHCP also gives devices other network settings, such as the DNS server, the netmask or the default router.",
+              "units": 1,
+              "reference": "May provide additional configuration information (DNS server, netmask, default router, etc.)"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "simpler-setup",
+              "statement": "DHCP makes it simpler to install and configure end systems.",
+              "units": 1,
+              "reference": "Simplifies installation and configuration of end systems."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "manual-or-automatic",
+              "statement": "DHCP allows IP addresses to be assigned manually as well as automatically.",
+              "units": 1,
+              "reference": "Allows for manual and automatic IP address assignment."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

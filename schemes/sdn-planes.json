@@ -1,0 +1,158 @@
+{
+  "question_id": "sdn-planes",
+  "spoken": "Software-defined networking has separate control and data planes to manage network flows. Explain what each plane is responsible for. Then name two tasks that the controller takes care of.",
+  "max_units": 4,
+  "note": "No credits are printed. The two planes and the two tasks each count for a quarter. One responsibility of the control plane is enough, as the reference answer says. Three of the tasks lie close to the responsibilities of the control plane: setting up tables, receiving events and implementing the control plane. The reference answer lists them in both places, so one sentence may earn both.",
+  "groups": [
+    {
+      "about": "the control plane",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "decides-routes",
+              "statement": "The control plane decides the routes that packets take.",
+              "units": 1,
+              "reference": "decides the route for the packet/data"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unprocessed-packets",
+              "statement": "The control plane handles unprocessed packets that come in from the data plane.",
+              "units": 1,
+              "reference": "handles unprocessed packets coming in from the data plane"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "the data plane",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "forwards",
+              "statement": "The data plane forwards packets.",
+              "units": 1,
+              "reference": "Responsible for packet forwarding."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "two tasks of the controller",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "configures-tables",
+              "statement": "The controller configures the forwarding tables of the switches.",
+              "units": 1,
+              "reference": "Configuration of forwarding tables"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "injects-packets",
+              "statement": "The controller injects packets into the network.",
+              "units": 1,
+              "reference": "Injecting packets"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "switch-events",
+              "statement": "The controller receives events from the switches.",
+              "units": 1,
+              "reference": "Events from switch (packet-in)"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "statistics",
+              "statement": "The controller collects or monitors traffic statistics.",
+              "units": 1,
+              "reference": "Collection/Monitoring of traffic statistics"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "topology",
+              "statement": "The controller discovers the topology of the network.",
+              "units": 1,
+              "reference": "Discovery of topology"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "inventory",
+              "statement": "The controller keeps an inventory of the devices in the network and what they can do.",
+              "units": 1,
+              "reference": "Inventorying what devices are within the network and the capabilities of each device"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "northbound",
+              "statement": "The controller connects to control applications through a northbound interface.",
+              "units": 1,
+              "reference": "Interfaces with control logic (control “application”) via the northbound interface(s)"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "southbound",
+              "statement": "The controller provides a southbound interface to the data plane.",
+              "units": 1,
+              "reference": "Implements a southbound interface to interact with the data plane."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "implements-control-plane",
+              "statement": "The controller implements the control plane.",
+              "units": 1,
+              "reference": "Implements the control plane."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

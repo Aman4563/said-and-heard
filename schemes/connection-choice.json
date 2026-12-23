@@ -1,0 +1,37 @@
+{
+  "question_id": "connection-choice",
+  "spoken": "You are browsing the web for a very specific and important piece of information. You are not sure how to find it, so you refine your query after every search, depending on the results and a quick look at the first few websites. Is a connection-oriented or a connectionless service better for your communication here? Explain your answer.",
+  "max_units": 4,
+  "note": "The reference answer accepts only connectionless, so a well-argued case for a connection-oriented service gets nothing, although web browsing commonly runs over connections. A good reason for connectionless that is not one of the two here gets nothing either. No credits are printed. The question has two parts, the choice and its explanation, so each counts for half, which is one of the 2 marks. The reasons count only with the choice, so they earn nothing if the answer never makes it.",
+  "groups": [
+    {
+      "about": "the choice and its explanation",
+      "need": 1,
+      "items": [
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "connectionless",
+              "statement": "A connectionless service is better in this scenario.",
+              "units": 2,
+              "reference": "Connectionless"
+            },
+            {
+              "id": "many-short-contacts",
+              "statement": "You communicate with many different websites, each for only a short time.",
+              "units": 1,
+              "reference": "you will communicate with various partners (websites) for short periods of time"
+            },
+            {
+              "id": "overhead",
+              "statement": "Setting up and ending a connection with every website would cause a lot of overhead.",
+              "units": 1,
+              "reference": "If you would initiate a connection with every website you skim, that would incur a lot of overhead in the connecting and disconnecting phase"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

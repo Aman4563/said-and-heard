@@ -1,0 +1,109 @@
+{
+  "question_id": "tcp-phases-a",
+  "spoken": "Name the two phases of congestion control in TCP. Explain how the congestion window and the slow start threshold change in each phase, after the start, where the congestion window is one and the threshold is the advertised window size.",
+  "max_units": 6,
+  "note": "No credits are printed, and the question doesn't show whether a name is worth less than a change, so each counts the same. The condition for moving from one phase to the other is left out, because the question asks for the names and the changes. The growth in slow start can be given per segment or as doubling every round trip: the reference answer says that one results from the other. The other version of this question has a different reference answer, so its scheme is not the same.",
+  "groups": [
+    {
+      "about": "the name of slow start",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "slow-start",
+              "statement": "One phase is called slow start.",
+              "units": 1,
+              "reference": "Slow start (cwnd less than ss_thresh)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "the change in slow start",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "growth-per-segment",
+              "statement": "In slow start, the congestion window grows by one for every acknowledged segment.",
+              "units": 1,
+              "reference": "In the slow start phase, cwnd is incremented by one every time a segment is acknowledged."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "growth-exponential",
+              "statement": "In slow start, the congestion window grows exponentially, doubling every round trip.",
+              "units": 1,
+              "reference": "This results in an exponential growth as cwnd is essentially doubled after each Round Trip Time (RTT)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "congestion avoidance",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "congestion-avoidance",
+              "statement": "One phase is called congestion avoidance.",
+              "units": 1,
+              "reference": "Congestion Avoidance (cwnd >= ss_thresh)"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "congestion-avoidance-growth",
+              "statement": "In congestion avoidance, the congestion window grows more slowly, usually linearly.",
+              "units": 1,
+              "reference": "In the congestion avoidance phase, cwnd is incremented more slowly."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "after a loss, in both phases",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "threshold-halved",
+              "statement": "After a packet loss, the slow start threshold is set to half the congestion window.",
+              "units": 1,
+              "reference": "ss_thresh = cwnd / 2"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "window-reset",
+              "statement": "After a packet loss, the congestion window is reset to one.",
+              "units": 1,
+              "reference": "Then cwnd is reset to 1."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

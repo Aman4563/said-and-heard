@@ -1,0 +1,81 @@
+{
+  "question_id": "sdn-tables",
+  "spoken": "In software-defined networking, switches keep a pipeline of flow tables and a meter table. Summarize what each of them does.",
+  "max_units": 4,
+  "note": "The reference answer prints 0.25 three times, but the highest score is 1. The missing 0.25 is given to what the meter table is used for, the only part without a printed credit. Each table then counts for half.",
+  "groups": [
+    {
+      "about": "what the meter table holds",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "flow-statistics",
+              "statement": "The meter table collects statistics about flows.",
+              "units": 1,
+              "reference": "collects flow statistics"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "meter-entries",
+              "statement": "The meter table contains a meter entry for each flow.",
+              "units": 1,
+              "reference": "contains meter entry per flow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "what the meter table is for",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "manages-quality",
+              "statement": "The meter table is used to manage the network, for example to limit rates or provide quality of service.",
+              "units": 1,
+              "reference": "taken into account by the controller for management of the network like QoS operation(rate-limiting being one of them)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "the flow tables",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "rules",
+              "statement": "The flow tables contain rules or fields for packets.",
+              "units": 1,
+              "reference": "consists of flow tables that contain “rules” or fields"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "forwarding",
+              "statement": "The flow tables decide how packets are forwarded or what other actions are taken on them.",
+              "units": 1,
+              "reference": "for packet forwarding(0.25) /actions to be taken on the packets"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

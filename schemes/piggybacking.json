@@ -1,0 +1,36 @@
+{
+  "question_id": "piggybacking",
+  "spoken": "What requirement has to be met so that you can use the piggybacking extension to the sliding window protocol?",
+  "max_units": 1,
+  "note": "The reference answer joins two requirements with \"or\", and the question asks for one. So either one gives full marks.",
+  "groups": [
+    {
+      "about": "the requirement",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "two-way",
+              "statement": "Piggybacking needs two-way communication between sender and receiver, such as a full-duplex or semi-duplex connection.",
+              "units": 1,
+              "reference": "Piggybacking only makes sense if there is a full-duplex or semi-duplex connection between sender and receiver i.e. two-way communication"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "acknowledgement-field",
+              "statement": "Piggybacking needs an additional field for the acknowledgement in the frames.",
+              "units": 1,
+              "reference": "Frames must contain additional field for acknowledgement."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "question_id": "ipv6-extension-headers",
+  "spoken": "What are extension headers in IPv6, and where are they located in a packet? What is their main advantage compared with IPv4?",
+  "max_units": 3,
+  "note": "The reference answer says that either advantage alone is fully correct. No credits are printed, so the three parts of the question count the same.",
+  "groups": [
+    {
+      "about": "what they are",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "optional-information",
+              "statement": "Extension headers add optional network layer information to the fixed IPv6 header.",
+              "units": 1,
+              "reference": "Extension headers are used to extend the fixed IPv6 header with additional, optional network layer information."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "where they are",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "location",
+              "statement": "Extension headers are located between the fixed header and the payload or transport layer header.",
+              "units": 1,
+              "reference": "they are located between the fixed header/main header and payload/upper-layer header/ transport-layer header"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "the main advantage",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "new-options",
+              "statement": "New options can be added without changing the header.",
+              "units": 1,
+              "reference": "It allows the appending of new options without changing the header."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "faster-processing",
+              "statement": "Routers can process packets with optional headers faster or more simply than in IPv4.",
+              "units": 1,
+              "reference": "IPv6 packets with optional headers are typically processed faster/simpler by intermediate devices as most of the options are ignored"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

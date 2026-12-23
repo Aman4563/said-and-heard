@@ -32,15 +32,15 @@ def shared(one: str, other: str) -> float:
 def test_question_counts() -> None:
     folds = data.folds()
     assert sorted(folds) == [1, 2, 3, 4, 5, 6]
-    assert sum(len(ids) for ids in folds.values()) == 13
-    assert len(data.question_ids("dev")) == 13
+    assert sum(len(ids) for ids in folds.values()) == 12
+    assert len(data.question_ids("dev")) == 12
     assert len(data.question_ids("locked")) == 12
-    assert len(data.question_ids("left-out")) == 6
+    assert len(data.question_ids("left-out")) == 7
     assert set(data.question_ids("dev")) == {q for ids in folds.values() for q in ids}
 
 
 def test_ranked_counts() -> None:
-    assert len(data.ranked("dev")) == 11
+    assert len(data.ranked("dev")) == 10
     assert len(data.ranked("locked")) == 10
     assert {"collision-diameter", "duplicate-why"}.isdisjoint(data.ranked("dev"))
     assert {"sync-async", "ipv6-goals"}.isdisjoint(data.ranked("locked"))
@@ -53,22 +53,22 @@ def test_same_topic_questions_stay_together() -> None:
         if question.group:
             groups.setdefault(question.group, set()).add((question.side, question.fold))
             sizes[question.group] = sizes.get(question.group, 0) + 1
-    assert sizes == {"tcp-phases": 2, "duplicates": 2, "multicast-trees": 2, "ipv6": 2, "sdn": 4}
+    assert sizes == {"tcp-phases": 2, "multicast-trees": 2, "ipv6": 2, "sdn": 4}
     assert all(len(places) == 1 for places in groups.values())
 
 
 @pytest.mark.usefixtures("saf")
 def test_answer_counts() -> None:
     counts = data.build()
-    assert sum(counts[q] for q in data.question_ids("dev")) == 1259
+    assert sum(counts[q] for q in data.question_ids("dev")) == 1155
     assert sum(counts[q] for q in data.question_ids("locked")) == 1066
 
 
 @pytest.mark.usefixtures("saf")
 def test_development_answers_load() -> None:
     answers = data.load("dev")
-    assert len(answers) == 1259
-    assert len({answer.id for answer in answers}) == 1259
+    assert len(answers) == 1155
+    assert len({answer.id for answer in answers}) == 1155
     assert {answer.question_id for answer in answers} == set(data.question_ids("dev"))
     assert all(0 <= answer.grade <= 1 for answer in answers)
     assert data.load("dev") == answers
@@ -85,7 +85,7 @@ def test_no_question_has_a_near_copy_on_the_other_side() -> None:
     texts = data.questions()
     sides = {q: data.lock().questions[q].side for q in texts}
     pairs = [(a, b) for a, b in combinations(texts, 2) if sides[a] != sides[b]]
-    assert len(pairs) == 13 * 12
+    assert len(pairs) == 12 * 12
     close = {pair: shared(texts[pair[0]], texts[pair[1]]) for pair in pairs}
     assert {pair: share for pair, share in close.items() if share > 0.6} == {}
 

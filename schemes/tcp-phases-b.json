@@ -1,0 +1,97 @@
+{
+  "question_id": "tcp-phases-b",
+  "spoken": "Name the two phases of congestion control in TCP. Explain how the congestion window and the slow start threshold change in each phase, after the start, where the congestion window is one and the threshold is the advertised window size.",
+  "max_units": 7,
+  "note": "No credits are printed, and the question doesn't show whether a name is worth less than a change, so each counts the same. This reference answer is shorter than the one for the other version of the question. It adds that the threshold is constant, and it does not say that a packet loss causes the reset, so the points don't ask for the cause. It lists the slower growth under slow start, where most textbooks put it under congestion avoidance. The point names no phase, so either is accepted.",
+  "groups": [
+    {
+      "about": "slow start",
+      "need": 4,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "slow-start",
+              "statement": "One phase is called slow start.",
+              "units": 1,
+              "reference": "Slow start"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "threshold-constant",
+              "statement": "During slow start, the slow start threshold stays the same.",
+              "units": 1,
+              "reference": "ss_thresh is constant"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "slow-start-growth",
+              "statement": "In slow start, the congestion window grows by one for every acknowledged segment.",
+              "units": 1,
+              "reference": "increment cwnd by one every time a segment is acknowledged"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "slower-growth",
+              "statement": "Once the threshold is reached, the congestion window grows more slowly.",
+              "units": 1,
+              "reference": "until ss_tresh is reached, then slowed increase of cwnd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "congestion avoidance",
+      "need": 3,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "congestion-avoidance",
+              "statement": "One phase is called congestion avoidance.",
+              "units": 1,
+              "reference": "Congestion Avoidance"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "threshold-halved",
+              "statement": "The slow start threshold is set to half the congestion window.",
+              "units": 1,
+              "reference": "adjusting ss_tresh = cwnd / 2"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "window-reset",
+              "statement": "The congestion window is reset to one after the threshold is adjusted.",
+              "units": 1,
+              "reference": "cwnd is reset to 1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

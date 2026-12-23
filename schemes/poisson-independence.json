@@ -1,0 +1,37 @@
+{
+  "question_id": "poisson-independence",
+  "spoken": "To model packet arrivals as a Poisson process, we assumed that the arrivals in each time interval are independent. Does this assumption hold for real Internet traffic? Explain your answer.",
+  "max_units": 4,
+  "note": "No credits are printed. The question has two parts, the answer and its explanation, so each counts for half. The video streaming example is not a point: it illustrates the two reasons, so it would pay for the same idea twice. A good explanation that names neither bursts nor the effect of earlier packets earns only the half for the answer, even if a person would accept it. The two reasons count only with the right answer, so they earn nothing if the answer never says that the assumption fails.",
+  "groups": [
+    {
+      "about": "the answer and its explanation",
+      "need": 1,
+      "items": [
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "no",
+              "statement": "The independence assumption does not hold for real Internet traffic.",
+              "units": 2,
+              "reference": "No."
+            },
+            {
+              "id": "bursts",
+              "statement": "Real Internet traffic often comes in bursts.",
+              "units": 1,
+              "reference": "Real internet traffic often comes in bursts."
+            },
+            {
+              "id": "depends-on-earlier",
+              "statement": "How likely a packet is to arrive depends on the packets that arrived before it.",
+              "units": 1,
+              "reference": "the probability of an arrival happening at a node is influenced by previous arrivals at the node"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

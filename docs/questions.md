@@ -4,7 +4,7 @@ The questions and graded answers come from the Short Answer Feedback (SAF) set o
 networks. It has 31 questions and 2,981 answers, graded by people. See the
 [data terms](DATA_TERMS.md) for the source and its licence.
 
-25 questions are used. 13 are for development and 12 are locked: their answers stay unread by any
+24 questions are used. 12 are for development and 12 are locked: their answers stay unread by any
 model until the plan for the final test is committed. The names below are ours. The file
 [questions.lock](../src/saidheard/questions.lock) ties each name to the SHA-256 of the question's
 full text, so a changed question stops the program.
@@ -31,7 +31,6 @@ Whole questions are held out, never single answers. In each of 6 rounds one fold
 |---|---|---|---|---|
 | `perfect-clock-encoding` | An encoding for a congested network with perfect clocks, with two reasons | 1 | 153 | yes |
 | `collision-diameter` | What a tenfold speed does to the collision domain diameter | 1 | 92 | no |
-| `duplicate-methods` | Three ways to handle duplicate packets, with pros and cons | 2 | 104 | yes |
 | `duplicate-why` | Why duplicate packets can be a problem | 2 | 114 | no |
 | `dqdb-problem` | The problem with Distributed Queue Dual Buses | 2 | 92 | yes |
 | `tcp-phases-a` | The two phases of TCP congestion control | 3 | 80 | yes |
@@ -43,7 +42,7 @@ Whole questions are held out, never single answers. In each of 6 rounds one fold
 | `bridge-table` | What a bridge table holds, and how it is learned and used | 6 | 80 | yes |
 | `frame-bursting` | What frame bursting is, with one advantage and one disadvantage | 6 | 92 | yes |
 
-Total: 1,259 answers, 11 ranked questions.
+Total: 1,155 answers, 10 ranked questions.
 
 ## Locked questions
 
@@ -76,6 +75,10 @@ Total: 1,066 answers, 10 ranked questions.
 | `load-metric-topology` | Whether routing by load causes problems in a given network | It depends on a drawing that is not in the data |
 | `rpb-hop-table` | Every packet of a broadcast, hop by hop | It depends on a drawing and asks for a table |
 | `lan-access-choice` | A medium access procedure for a new network | Any sensible choice can earn marks, so there is no fixed list of points |
+| `duplicate-methods` | Three ways to handle duplicate packets, with pros and cons | It asks for an advantage of each method, but the reference answer names none, so a fixed list of points can't mark it |
+
+`duplicate-methods` was a development question at the start, with 104 answers in fold 2. It was dropped
+while the marking schemes were written, before any model marked an answer. No other question moved.
 
 ## Rules
 
@@ -83,12 +86,12 @@ Total: 1,066 answers, 10 ranked questions.
   Copies that differ only in capitals, spaces or punctuation stay: 5 on the development side and
   4 on the locked side. No answer is on both sides, even when those differences are ignored.
 - **Grades.** A grade is the score divided by the question's highest score. That is 2.5 for
-  `perfect-clock-encoding`, 2 for `connection-choice`, 1.5 for `duplicate-methods`, 0.5 for
-  `duplicate-why`, and 1 for the others.
+  `perfect-clock-encoding`, 2 for `connection-choice`, 0.5 for `duplicate-why`, and 1 for the
+  others.
 - **Ranked.** A question is ranked if at least 10 answers are below full marks. If almost everyone was
   right, there is no order to compare. The others are still used to test hearing.
-- **Similar questions.** Questions on one topic stay on one side: the two TCP questions, duplicate
-  packets, multicast trees, IPv6 and SDN. On the development side they also share a fold. The two TCP
+- **Similar questions.** Questions on one topic stay on one side: the two TCP questions,
+  multicast trees, IPv6 and SDN. On the development side they also share a fold. The two TCP
   questions are nearly the same, so they count as one when questions are resampled.
 - **Shared words.** Two questions on different sides may share at most 60% of the content words of the
   one with fewer. The closest pair is `link-service-classes` and `sync-async` at 57%. Both are about

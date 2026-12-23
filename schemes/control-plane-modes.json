@@ -1,0 +1,156 @@
+{
+  "question_id": "control-plane-modes",
+  "spoken": "Name the two modes of control plane distribution, and one downside of each.",
+  "max_units": 4,
+  "note": "The question asks for a downside of each mode, so a downside counts only with its mode. Each item is the mode with one of its downsides, and only the item that earns the most counts. \"Knowledge about neighborhood\" is only a heading in the reference answer. It is read as something the parts need to have.",
+  "groups": [
+    {
+      "about": "replication, with a downside",
+      "need": 1,
+      "items": [
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "replication",
+              "statement": "One mode is replication.",
+              "units": 1,
+              "reference": "Replication"
+            },
+            {
+              "id": "replication-scalability",
+              "statement": "Replication does not scale well.",
+              "units": 1,
+              "reference": "Issue of scalability"
+            }
+          ]
+        },
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "replication",
+              "statement": "One mode is replication.",
+              "units": 1,
+              "reference": "Replication"
+            },
+            {
+              "id": "replication-cost",
+              "statement": "Replication needs more resources and costs more.",
+              "units": 1,
+              "reference": "More resources, more cost"
+            }
+          ]
+        },
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "replication",
+              "statement": "One mode is replication.",
+              "units": 1,
+              "reference": "Replication"
+            },
+            {
+              "id": "replication-standby",
+              "statement": "With replication, resources are wasted, because the replicated node is on standby and takes no load.",
+              "units": 1,
+              "reference": "Wastage of resources as the replicated node is on standby and no actual load distribution occurs."
+            }
+          ]
+        },
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "replication",
+              "statement": "One mode is replication.",
+              "units": 1,
+              "reference": "Replication"
+            },
+            {
+              "id": "replication-consistency",
+              "statement": "With replication, it is hard to keep the data in the replicated node consistent.",
+              "units": 1,
+              "reference": "The problem to keep the data consistent in the replicated node is hard and complex."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "partitioning, with a downside",
+      "need": 1,
+      "items": [
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "partitioning",
+              "statement": "One mode is partitioning.",
+              "units": 1,
+              "reference": "Partitioning"
+            },
+            {
+              "id": "partitioning-peer-to-peer",
+              "statement": "Partitioning raises issues similar to those of peer-to-peer networks.",
+              "units": 1,
+              "reference": "Raises issues similar to P2P networks"
+            }
+          ]
+        },
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "partitioning",
+              "statement": "One mode is partitioning.",
+              "units": 1,
+              "reference": "Partitioning"
+            },
+            {
+              "id": "partitioning-neighbourhood",
+              "statement": "With partitioning, the parts need knowledge about their neighbourhood.",
+              "units": 1,
+              "reference": "Knowledge about neighborhood"
+            }
+          ]
+        },
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "partitioning",
+              "statement": "One mode is partitioning.",
+              "units": 1,
+              "reference": "Partitioning"
+            },
+            {
+              "id": "partitioning-coordination",
+              "statement": "With partitioning, the parts have to be coordinated and kept consistent.",
+              "units": 1,
+              "reference": "Coordination and consistency"
+            }
+          ]
+        },
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "partitioning",
+              "statement": "One mode is partitioning.",
+              "units": 1,
+              "reference": "Partitioning"
+            },
+            {
+              "id": "partitioning-availability",
+              "statement": "Partitioning lowers availability.",
+              "units": 1,
+              "reference": "Lower availability"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

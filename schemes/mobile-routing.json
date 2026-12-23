@@ -1,0 +1,201 @@
+{
+  "question_id": "mobile-routing",
+  "spoken": "What are the challenges of mobile routing compared with routing in fixed, wired networks? Name and describe two of them.",
+  "max_units": 4,
+  "note": "The reference answer puts the hidden, exposed and near and far terminal problems under medium access control, but calls them correct example challenges. So each can count as one of the two challenges, and so can medium access control in general. The form can't stop an answer that gives medium access control with one of these as its example from counting as two challenges. Naming and describing are marked separately because the question asks for both in capitals. A description counts without the name.",
+  "groups": [
+    {
+      "about": "challenges, each named and described",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "adaptation",
+              "statement": "Adapting to change is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Adaptation"
+            },
+            {
+              "id": "adaptation-described",
+              "statement": "Nodes move, join or leave, so the network topology keeps changing.",
+              "units": 1,
+              "reference": "The network has to handle the dynamic positioning of the nodes/topology changes."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "security",
+              "statement": "Security is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Security"
+            },
+            {
+              "id": "security-described",
+              "statement": "In a wireless network, packets can easily be intercepted or faulty ones injected.",
+              "units": 1,
+              "reference": "Interception of packets or injection of faulty packages is easily possible in wireless networks."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "medium-access",
+              "statement": "Medium access control is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Medium Access Control"
+            },
+            {
+              "id": "medium-access-described",
+              "statement": "Signals sent over a wireless network can interfere or collide with each other.",
+              "units": 1,
+              "reference": "Wireless networks feature new possibilities for inference and collisions of the transmitted signals."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "hidden-terminal",
+              "statement": "The hidden terminal problem is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Hidden Terminal"
+            },
+            {
+              "id": "hidden-terminal-described",
+              "statement": "Two nodes out of range of each other both sense a free medium, and their transmissions can collide at another node.",
+              "units": 1,
+              "reference": "Nodes’ transmissions may collide at other nodes without them noticing, because they are out of detection range of each other"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "exposed-terminal",
+              "statement": "The exposed terminal problem is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Exposed Terminal"
+            },
+            {
+              "id": "exposed-terminal-described",
+              "statement": "A node holds back because it hears a nearby node sending, although its own transmission would not collide.",
+              "units": 1,
+              "reference": "may not realize they could send collision-free, because a node in their detection range (B) is sending"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "near-far",
+              "statement": "The near and far terminal problem is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Near and Far Terminals"
+            },
+            {
+              "id": "near-far-described",
+              "statement": "Signals weaken with distance, so closer nodes can drown out nodes that are farther away.",
+              "units": 1,
+              "reference": "closer nodes may drown out the weaker signals of nodes farther away"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "quality-of-service",
+              "statement": "Quality of service is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Quality of Service (QoS)"
+            },
+            {
+              "id": "quality-of-service-described",
+              "statement": "The desired service quality is hard to provide because of changing topology, imprecise information, limited resources or noise.",
+              "units": 1,
+              "reference": "Due to the rapidly changing network topology, imprecise network information, and resource constraints of participating nodes, it is challenging to provide the desired QoS."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "scalability",
+              "statement": "Scalability is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Scalability"
+            },
+            {
+              "id": "scalability-described",
+              "statement": "The number of nodes is not known beforehand, so routing has to cope with growing networks and workloads.",
+              "units": 1,
+              "reference": "Since it is not possible to know the number of participating nodes beforehand, it is vital that routing protocols, etc. are capable of dealing with increasing network sizes and workloads."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "heterogeneity",
+              "statement": "Heterogeneity, meaning that nodes differ, is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Heterogeneity"
+            },
+            {
+              "id": "heterogeneity-described",
+              "statement": "Nodes can differ in abilities, duties or limits, such as processing capacity or transmission range.",
+              "units": 1,
+              "reference": "Nodes may have different capabilities, responsibilities, and constraints, e.g. processing capacity, transmission ranges"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "dependability",
+              "statement": "Dependability is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Dependability"
+            },
+            {
+              "id": "dependability-described",
+              "statement": "It is hard to give higher-level services consistent and reliable routing in such a changing environment.",
+              "units": 1,
+              "reference": "Providing consistent, performant, and reliable routing behavior that higher-level services can trust is challenging in such a dynamic environment."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "power",
+              "statement": "Power consumption is a challenge of mobile routing.",
+              "units": 1,
+              "reference": "Power Consumption"
+            },
+            {
+              "id": "power-described",
+              "statement": "Most mobile devices run on batteries, so routing has to save power.",
+              "units": 1,
+              "reference": "As most mobile devices are battery-powered, power consumption becomes an important optimization factor in routing"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

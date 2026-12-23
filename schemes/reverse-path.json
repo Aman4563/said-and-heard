@@ -1,0 +1,76 @@
+{
+  "question_id": "reverse-path",
+  "spoken": "What is the purpose of Reverse Path Forwarding and Reverse Path Broadcast, and how do they work?",
+  "max_units": 6,
+  "note": "No credits are printed. The question asks for one purpose and how each of two methods works, so each of these three counts for a third. Sending a packet to all other neighbours counts only with the check, because without it that is plain flooding.",
+  "groups": [
+    {
+      "about": "purpose",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "fewer-duplicates",
+              "statement": "Both broadcast with fewer duplicate packets than flooding.",
+              "units": 2,
+              "reference": "to minimize the number of duplicate packets in the network when broadcasting"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "how Reverse Path Forwarding works",
+      "need": 1,
+      "items": [
+        {
+          "lead": true,
+          "points": [
+            {
+              "id": "forwarding-check",
+              "statement": "In Reverse Path Forwarding, a node forwards a packet only if it came from the neighbour that the node itself would use to reach the sender.",
+              "units": 1,
+              "reference": "only forward the packet to all adjacent nodes (except for N) when you would send packets to S over N"
+            },
+            {
+              "id": "forwarding-to-others",
+              "statement": "In Reverse Path Forwarding, a node sends such a packet on to all its neighbours except the one it came from.",
+              "units": 1,
+              "reference": "forward the packet to all adjacent nodes (except for N)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "how Reverse Path Broadcast works",
+      "need": 2,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "broadcast-learning",
+              "statement": "In Reverse Path Broadcast, nodes watch unicast traffic to learn which paths or spanning trees they are part of.",
+              "units": 1,
+              "reference": "Nodes monitor unicast traffic to learn which paths in the network they are a part of"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "broadcast-tree-edges",
+              "statement": "In Reverse Path Broadcast, a node forwards packets only on links that are part of a spanning tree.",
+              "units": 1,
+              "reference": "it only forwards packets on edges that are part of a spanning tree"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

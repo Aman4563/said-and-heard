@@ -1,0 +1,135 @@
+{
+  "question_id": "udp-tcp",
+  "spoken": "Name at least four differences between the UDP header and the TCP header.",
+  "max_units": 4,
+  "note": "The reference answer lists seven fields that only TCP has under one heading. Each field counts as its own difference, because the question asks for differences between the headers. So an answer that only names four of these fields gets full marks.",
+  "groups": [
+    {
+      "about": "differences between the headers",
+      "need": 4,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "shorter",
+              "statement": "The UDP header is shorter than the TCP header.",
+              "units": 1,
+              "reference": "The UPD header (8 bytes) is much shorter than the TCP header (20-60 bytes)"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "fixed-length",
+              "statement": "The UDP header has a fixed length, while the TCP header has a variable length.",
+              "units": 1,
+              "reference": "The UDP header has a fixed length while the TCP header has a variable length"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "sequence-number",
+              "statement": "The TCP header has a sequence number and the UDP header does not.",
+              "units": 1,
+              "reference": "Sequence number"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "acknowledgment-number",
+              "statement": "The TCP header has an acknowledgment number and the UDP header does not.",
+              "units": 1,
+              "reference": "Acknowledgment number"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "reserved",
+              "statement": "The TCP header has a reserved field and the UDP header does not.",
+              "units": 1,
+              "reference": "Reserved"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "flags",
+              "statement": "The TCP header has flags, also called control bits, and the UDP header does not.",
+              "units": 1,
+              "reference": "Flags/Control bits"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "window",
+              "statement": "The TCP header has an advertised window and the UDP header does not.",
+              "units": 1,
+              "reference": "Advertised window"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "urgent-pointer",
+              "statement": "The TCP header has an urgent pointer and the UDP header does not.",
+              "units": 1,
+              "reference": "Urgent Pointer"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "options",
+              "statement": "The TCP header can have options and the UDP header cannot.",
+              "units": 1,
+              "reference": "Options + Padding"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "length-field",
+              "statement": "The UDP header gives the length of the whole packet, while the TCP header gives only the length of the header.",
+              "units": 1,
+              "reference": "UDP includes the packet length (data + header) while TCP has the header length/data offset (just header) field instead"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "source-port",
+              "statement": "The source port is optional in UDP but required in TCP.",
+              "units": 1,
+              "reference": "The sender port field is optional in UDP, while the source port in TCP is necessary to establish the connection"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

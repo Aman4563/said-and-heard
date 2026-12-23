@@ -1,0 +1,92 @@
+{
+  "question_id": "spanning-tree",
+  "spoken": "Which property of spanning trees makes them appealing for broadcasting and multicasting? Explain how you can modify link state routing to build a spanning tree for multicasting.",
+  "max_units": 12,
+  "note": "The reference answer gives two ways to state the property, and either counts. It also says what follows from the property. That is a point of its own, because the question asks what makes the property appealing. The two halves of the question count the same, and so do the points within each half.",
+  "groups": [
+    {
+      "about": "the property",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "unique-path",
+              "statement": "In a spanning tree there is exactly one path between every pair of nodes.",
+              "units": 3,
+              "reference": "There is a single unique path between every pair of nodes in the tree."
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "no-loops",
+              "statement": "A spanning tree has no loops.",
+              "units": 3,
+              "reference": "spanning trees are subnets of a network that do not contain loops but contain all nodes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "why it is appealing",
+      "need": 1,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "no-duplicates",
+              "statement": "Forwarding along a spanning tree creates no unnecessary duplicate packets.",
+              "units": 3,
+              "reference": "no unnecessary duplicates are distributed in the network when forwarding packets using that tree structure"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "about": "the change to link state routing",
+      "need": 3,
+      "items": [
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "group-information",
+              "statement": "Information about multicast groups is added to the link state packets.",
+              "units": 2,
+              "reference": "you can add multicast group information to the link state packet"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "distributed",
+              "statement": "The topology and the group information are distributed in the whole network, so every node knows them.",
+              "units": 2,
+              "reference": "once the full network topology and group information are distributed in the whole network"
+            }
+          ]
+        },
+        {
+          "lead": false,
+          "points": [
+            {
+              "id": "local-trees",
+              "statement": "Each node builds the multicast tree itself.",
+              "units": 2,
+              "reference": "each node can construct multicast trees"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

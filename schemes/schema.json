@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Marking scheme",
+  "description": "One question. An item earns the units of its covered points, a group takes the items that earn the most, up to need, and the sum is capped at max_units. Items of one group may share a point only if need is 1, so that it never counts twice.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["question_id", "spoken", "max_units", "groups"],
+  "properties": {
+    "question_id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "spoken": { "$ref": "#/$defs/text", "description": "The question, worded to be read aloud." },
+    "max_units": { "$ref": "#/$defs/count", "description": "The units that make full marks." },
+    "note": { "$ref": "#/$defs/text", "description": "Choices made where the question or the reference answer is unclear." },
+    "groups": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/group" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "count": { "type": "integer", "minimum": 1 },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["about", "need", "items"],
+      "properties": {
+        "about": { "$ref": "#/$defs/text", "description": "The part of the question that the group marks." },
+        "need": { "$ref": "#/$defs/count", "description": "How many items count. At most the number of items." },
+        "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lead", "points"],
+      "properties": {
+        "lead": { "type": "boolean", "description": "If true, the other points count only when the one at the top is covered." },
+        "points": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/point" } }
+      },
+      "if": { "properties": { "lead": { "const": true } } },
+      "then": { "properties": { "points": { "minItems": 2 } } }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "statement", "units", "reference"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "statement": { "$ref": "#/$defs/text", "description": "One full sentence that an answer covers or doesn't." },
+        "units": { "$ref": "#/$defs/count" },
+        "reference": { "$ref": "#/$defs/text", "description": "The words of the reference answer it comes from, unchanged." }
+      }
+    }
+  }
+}

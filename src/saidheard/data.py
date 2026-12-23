@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from functools import cache as cached
 from importlib.resources import files
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import pyarrow.parquet as pq
 import yaml
@@ -125,6 +125,16 @@ def questions() -> dict[str, str]:
     return {name: texts[name] for name in [*question_ids("dev"), *question_ids("locked")]}
 
 
+def references() -> dict[str, str]:
+    """The reference answer to every question on either side. No student answer or grade is read."""
+    ids = _ids()
+    found: dict[str, str] = {}
+    for question, text in _columns("question", "reference_answer"):
+        if (name := ids.get(_sha256(question))) and found.setdefault(name, text) != text:
+            raise DataError(f"{name}: two different reference answers")
+    return {name: found[name] for name in [*question_ids("dev"), *question_ids("locked")]}
+
+
 # Download
 
 
@@ -161,7 +171,12 @@ def _download(url: str) -> bytes:
 
 
 def _rows() -> Iterator[tuple[str, str, float]]:
-    """Question, answer and score of every row, from files whose hashes have been checked."""
+    """Question, answer and score of every row."""
+    return _columns("question", "provided_answer", "score")
+
+
+def _columns(*columns: str) -> Iterator[tuple[Any, ...]]:
+    """These columns of every row, and no others, from files whose hashes have been checked."""
     for name, digest in lock().files.items():
         try:
             body = (cache() / Path(name).name).read_bytes()
@@ -169,8 +184,7 @@ def _rows() -> Iterator[tuple[str, str, float]]:
             raise DataError(f"{name} is not here. Run 'saidheard data'.") from None
         if hashlib.sha256(body).hexdigest() != digest:
             raise DataError(f"{name}: hash is not the one in questions.lock. Run 'saidheard data'.")
-        columns = ["question", "provided_answer", "score"]
-        table = pq.read_table(io.BytesIO(body), columns=columns)
+        table = pq.read_table(io.BytesIO(body), columns=list(columns))
         yield from zip(*(table[column].to_pylist() for column in columns), strict=True)
 
 
