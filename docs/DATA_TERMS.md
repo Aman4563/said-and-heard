@@ -11,8 +11,10 @@ The code is under the [MIT licence](../LICENSE). The data below has its own term
   Feedback Dataset](https://aclanthology.org/2022.acl-long.587), ACL 2022.
 - **Licence:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as stated on the authors' own
   dataset page.
-- **What is here:** short descriptions of the questions, hashes and counts. The answers and grades are
-  not in this repository. `saidheard data` downloads them to `.cache/`, which git ignores, and checks
+- **What is here:** short descriptions of the questions, hashes and counts. The
+  [marking schemes](../schemes) hold the questions, reworded to be read aloud, and quotes from the
+  reference answers, with points written from them. The student answers and grades are not in this
+  repository. `saidheard data` downloads them to `.cache/`, which git ignores, and checks
   each file's SHA-256.
 - **Changes:** the four files are merged, exact repeats are removed, six questions are left out, scores
   are divided by each question's highest score, and the questions are split in a new way. See the
