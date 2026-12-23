@@ -99,6 +99,15 @@ def folds() -> dict[int, list[str]]:
     return found
 
 
+def units(side: Side) -> list[list[str]]:
+    """The ranked questions as they are counted: the two TCP questions, nearly the same, as one."""
+    found: dict[str, list[str]] = {}
+    for name in ranked(side):
+        group = lock().questions[name].group
+        found.setdefault("tcp-phases" if group == "tcp-phases" else name, []).append(name)
+    return list(found.values())
+
+
 def load(side: Side) -> list[Answer]:
     """The answers of one side. "locked" raises LockedError until the plan for it is committed."""
     _check_side(side)

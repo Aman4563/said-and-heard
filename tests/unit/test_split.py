@@ -6,15 +6,12 @@ from itertools import combinations
 import pytest
 
 from saidheard import data
+from saidheard.score import FUNCTION_WORDS
 
 # Words that carry no networking content: grammar, and the wording of the instruction itself.
-FUNCTION_WORDS = """a about all an and any are as at be been between both but by can could do does
-each else every for from had has have how if in into is it its not of on one only or other our own
-shall should so such than that the their them then there these they this those to two three was we
-were what when where which while who why will with would you your"""
 INSTRUCTION_WORDS = """answer describe discuss explain give least lecture list name please sentence
 state summarize"""
-STOP = set(FUNCTION_WORDS.split()) | set(INSTRUCTION_WORDS.split())
+STOP = FUNCTION_WORDS | set(INSTRUCTION_WORDS.split())
 
 
 def content_words(text: str) -> set[str]:
