@@ -2,7 +2,7 @@
   "question_id": "reverse-path",
   "spoken": "What is the purpose of Reverse Path Forwarding and Reverse Path Broadcast, and how do they work?",
   "max_units": 6,
-  "note": "No credits are printed. The purpose, the first method and the second method each count for a third.",
+  "note": "No credits are printed. The purpose and each of the two methods count for a third.",
   "groups": [
     {
       "about": "purpose",

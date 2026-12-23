@@ -2,7 +2,7 @@
   "question_id": "poisson-independence",
   "spoken": "To model packet arrivals as a Poisson process, we assumed that the arrivals in each time interval are independent. Does this assumption hold for real Internet traffic? Explain your answer.",
   "max_units": 3,
-  "note": "The video streaming example in the reference answer is not a point, because the question does not ask for an example. The form can't give credit for a different good example.",
+  "note": "The video streaming example in the reference answer is not a point, because the question does not ask for an example. The form can't give credit for a different good example. The two reasons count only with the right answer, so they earn nothing if the answer never says that the assumption fails.",
   "groups": [
     {
       "about": "the answer and its explanation",

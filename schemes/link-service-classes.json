@@ -2,7 +2,7 @@
   "question_id": "link-service-classes",
   "spoken": "Name the three service classes that the data link layer offers, and explain the differences between them.",
   "max_units": 12,
-  "note": "No credits are printed. The three classes count the same, and in each class the name and the explanation count the same. The explanation of the connection-oriented class has three parts in the reference answer, and any two are enough. That the connectionless classes have no connect, disconnect or flow control is not marked again, because it is the other side of those parts. That confirmed service can cause duplicates and sequence errors is left out for the same reason.",
+  "note": "No credits are printed. The three classes count the same, and in each class the name and the explanation count the same. An explanation counts without the name. The explanation of the connection-oriented class has three parts in the reference answer, and any two are enough. That the connectionless classes have no connect, disconnect or flow control is not marked again, because it is the other side of those parts. That confirmed service can cause duplicates and sequence errors is left out for the same reason.",
   "groups": [
     {
       "about": "the classes, and what sets the connectionless ones apart",
