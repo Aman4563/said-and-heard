@@ -62,6 +62,8 @@ CHECKED_LENGTHS = (4, 9, 33, 130)
 RECORD, FOUND, FOUND_FULL = "fit.json", "evidence.jsonl", "full.jsonl"
 """In a fit's folder: what it was made from, and what its 8-bit file and its 32 bits found."""
 
+LIBRARIES = sorted({*marks.LIBRARIES[entail.SMALL], *marks.LIBRARIES[entail.FULL], "onnx"})
+
 Pair = tuple[str, str]
 """The words of a window, and a point's statement."""
 Encode = Callable[[str, str], list[int]]
@@ -338,8 +340,10 @@ def check_export(model: Any, path: Path) -> None:
 def origin(name: str) -> dict[str, Any]:
     """What a step is made from: code, data, schemes, the weights to start from and the settings."""
     return {
-        **marks.origin(name, marks.model_hash(START, entail.FULL)),
+        **marks.origin(START, entail.FULL, marks.commit()),
+        "scorer": name,
         "comparison_only": name != TUNED,
+        "libraries": marks.libraries(LIBRARIES),
         "settings": {
             "learning_rate": LR,
             "epochs": EPOCHS,
@@ -403,7 +407,7 @@ def _tuned_from(name: str) -> dict[str, Any]:
     path = marks.evidence_path(LIKELIEST)
     if not path.exists():
         raise marks.MarksError("the untuned model has not been run over the answers yet")
-    return {**origin(name), "likeliest": _digest(path)}
+    return {**origin(name), "likeliest": entail.digest(path)}
 
 
 def _fit_from(fold: int, seed: int) -> tuple[Path, dict[str, Any]]:
@@ -442,7 +446,9 @@ def _with_file(out: Path) -> Callable[[], marks.Look]:
 def _write_record(out: Path, made_from: dict[str, Any], file: Path) -> None:
     """Written at the very end. A folder without it was cut off."""
     part = out / f"{RECORD}.part"
-    part.write_text(json.dumps({**made_from, "file": _digest(file)}, indent=1) + "\n", "utf-8")
+    part.write_text(
+        json.dumps({**made_from, "file": entail.digest(file)}, indent=1) + "\n", "utf-8"
+    )
     part.replace(out / RECORD)
 
 
@@ -459,7 +465,7 @@ def read_record(out: Path, made_from: dict[str, Any]) -> dict[str, Any]:
     small = out / entail.SMALL
     if not isinstance(record, dict) or record != {**made_from, "file": record.get("file")}:
         raise marks.MarksError(f"{out.name} was made from something else. Remove the folder.")
-    if not small.is_file() or _digest(small) != record["file"]:
+    if not small.is_file() or entail.digest(small) != record["file"]:
         raise marks.MarksError(f"{out.name}: the 8-bit file isn't the one that was saved")
     return record
 
@@ -584,11 +590,6 @@ def save(name: str, private: Path) -> str:
     return str(seal[name]["sha256"])
 
 
-def _digest(path: Path) -> str:
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
-
-
 def _is_done(args: argparse.Namespace) -> None:
     """Raise MarksError unless the step's result is there and is the one asked for."""
     if args.step == "prepare":
@@ -638,7 +639,8 @@ def main(argv: list[str] | None = None) -> int:
             left = export_untuned(args.answers, args.minutes)
             if left == 0:
                 some = spread(data.load("dev"), args.answers)
-                print(_apart(marks.differences(START, EXPORTED, some)))
+                other = list(marks.read(marks.evidence_path(EXPORTED)))
+                print(_apart(marks.differences(marks.saved(START)[1], other, some)))
         else:
             print(f"{args.scorer}  {save(args.scorer, args.folder)}")
     except (data.DataError, entail.ModelError, marks.MarksError) as error:

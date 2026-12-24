@@ -101,6 +101,7 @@ def pinned(root: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         name: {"sha256": hashlib.sha256((home / name).read_bytes()).hexdigest()}
         for name in ("config.json", "tokenizer.json", entail.FULL)
     }
+    files[entail.SMALL] = {"sha256": "0" * 64}
     model = {"repo": "made/up", "revision": "abc", "files": files}
     monkeypatch.setattr(entail, "models", lambda: {tune.START: model})
     monkeypatch.setattr(entail, "folder", lambda name: home)
@@ -450,7 +451,9 @@ def test_all_steps(quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str
     seal = json.loads((pinned / marks.SEAL).read_text())
     assert seal[tune.TUNED] == entry
     assert seal[f"{tune.TUNED}-s2"]["comparison_only"] is True
-    assert marks.same_points(tune.TUNED)[0] > 0
+    small, full = (list(marks.read(marks.evidence_path(f"{tune.TUNED}{x}"))) for x in ("", "-full"))
+    points = marks.differences(small, full, marks.sample(planted()))
+    assert any(same for _, same in points)
     printed = capsys.readouterr().out
     assert not {"kappa", "spearman", "agreement", "cut-off"} & set(printed.lower().split())
 
@@ -632,14 +635,13 @@ def test_the_untuned_model_goes_through_the_same_export(
     published = marks.evidence_path(tune.START)
     chances = tune.in_batches(entail.torch_model(home), entail.encoder(home))
     look = partial(tune.likeliest, chances=chances, keep=1)
-    marks.collect(published, {"made": "up"}, answers(), SCHEMES, lambda: look, 60)
+    made_from = marks.origin(tune.START, entail.SMALL, marks.commit())
+    marks.collect(published, made_from, answers(), SCHEMES, lambda: look, 60)
     assert run("export", "--answers", 12) == 0
     points = sum(len(scheme.points()) for scheme in SCHEMES.values())
     assert f"points: {points}, median difference" in capsys.readouterr().out
     head = json.loads(marks.evidence_path(tune.EXPORTED).read_text().split("\n", 1)[0])
     assert head["comparison_only"] is True
-    apart = marks.differences(tune.START, tune.EXPORTED, tune.spread(answers(), 12))
-    assert len(apart) == points
 
 
 def test_one_real_fit(pinned: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:

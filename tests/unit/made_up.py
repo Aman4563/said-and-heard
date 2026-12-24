@@ -29,9 +29,12 @@ def answers(count: int = 4, also: dict[str, str] | None = None) -> list[data.Ans
     return made
 
 
-def commit(folder: Path) -> None:
+def commit(folder: Path) -> str:
     """Commit everything in a made-up repository, without the settings of this machine."""
     who = ["user.name=Test", "user.email=test@example.com", "commit.gpgsign=false"]
     options = [part for setting in who for part in ("-c", setting)]
+    git = ["git", "-C", str(folder)]
     for args in (["add", "-A"], [*options, "commit", "-qm", "Made up", "--allow-empty"]):
-        subprocess.run(["git", "-C", str(folder), *args], check=True, timeout=60)
+        subprocess.run([*git, *args], check=True, timeout=60)
+    done = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, timeout=60)
+    return done.stdout.decode().strip()

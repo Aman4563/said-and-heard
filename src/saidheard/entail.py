@@ -44,7 +44,7 @@ def fetch(name: str, weights: str) -> None:
     model = models()[name]
     for file in ("config.json", "tokenizer.json", weights):
         path = folder(name) / file
-        if path.is_file() and _digest(path) == model["files"][file]["sha256"]:
+        if path.is_file() and digest(path) == model["files"][file]["sha256"]:
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_name(path.name + ".part")
@@ -53,7 +53,7 @@ def fetch(name: str, weights: str) -> None:
             part,
             model["files"][file]["bytes"],
         )
-        if _digest(part) != model["files"][file]["sha256"]:
+        if digest(part) != model["files"][file]["sha256"]:
             part.unlink()
             raise ModelError(f"{name}: {file} doesn't have the hash in models.lock")
         part.replace(path)
@@ -71,7 +71,7 @@ def check(name: str, weights: str) -> None:
         path = folder(name) / file
         if not path.is_file():
             raise ModelError(f"{name}: {file} is not here")
-        if _digest(path) != models()[name]["files"][file]["sha256"]:
+        if digest(path) != models()[name]["files"][file]["sha256"]:
             raise ModelError(f"{name}: {file} doesn't have the hash in models.lock")
 
 
@@ -161,7 +161,7 @@ def torch_logits(path: Path) -> Logits:
     return run
 
 
-def _digest(path: Path) -> str:
+def digest(path: Path) -> str:
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
 

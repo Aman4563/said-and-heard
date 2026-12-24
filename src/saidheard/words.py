@@ -110,7 +110,7 @@ CONTRACTIONS = {
     "lets": "let's",
     "whos": "who's",
 }
-"""Apostrophe-less contractions mapped to the canonical form a model reads best."""
+"""Contractions without their apostrophe, and their usual spelling, which a model reads."""
 AMBIGUOUS = {"cant", "wont", "were", "well", "id", "ill", "its", "wed", "lets"}
 """Keys that are also ordinary words: expanded only when the answer itself wrote the apostrophe."""
 

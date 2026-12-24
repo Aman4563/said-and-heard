@@ -1,5 +1,6 @@
 """The words that scorers read. Each case is an input and exactly what comes out."""
 
+import unicodedata
 from itertools import pairwise
 
 import pytest
@@ -158,10 +159,16 @@ def test_quotes_are_cut_from_the_original() -> None:
     assert quote(text, 8, 11) == "and\n2) it doesn\u2019t"
 
 
+def spelling(piece: str) -> str:
+    """The letters and digits of a piece of text, in lower case."""
+    return "".join(c for c in unicodedata.normalize("NFKC", piece).lower() if c.isalnum())
+
+
 @pytest.mark.usefixtures("saf")
 def test_the_real_answers_keep_these_properties() -> None:
     """Counts only, so that a failure shows no answer."""
-    bad = {"twice": 0, "characters": 0, "order": 0, "quote": 0}
+    count = {"quotes": 0}
+    bad = {"twice": 0, "characters": 0, "order": 0, "place": 0, "quote": 0}
     for answer in data.load("dev"):
         text = answer.text
         words = normalise(text)
@@ -170,8 +177,18 @@ def test_the_real_answers_keep_these_properties() -> None:
         bad["characters"] += any(not (c.isalnum() or c in " .") for c in read)
         spans = [(w.start, w.end) for w in words]
         bad["order"] += any(a != b and a[1] > b[0] for a, b in pairwise(spans))
+        pieces = [text[w.start : w.end] for w in words]
+        spelled = [spelling(piece) == w.form for piece, w in zip(pieces, words, strict=True)]
+        # Only a number, a sign and the x in "3 x 10^4" are read as something else than is there.
+        bad["place"] += any(
+            not same and spelling(piece) not in ("", "x") and not any(map(str.isnumeric, piece))
+            for same, piece in zip(spelled, pieces, strict=True)
+        )
         for window in windows(text):
-            cut = quote(text, window.start, window.end)
-            first, last = words[window.start], words[window.end - 1]
-            bad["quote"] += cut != text[first.start : last.end] or not cut
-    assert bad == {"twice": 0, "characters": 0, "order": 0, "quote": 0}
+            first, last = window.start, window.end - 1
+            cut = spelling(quote(text, window.start, window.end))
+            bad["quote"] += spelled[first] and not cut.startswith(words[first].form)
+            bad["quote"] += spelled[last] and not cut.endswith(words[last].form)
+            count["quotes"] += spelled[first] and spelled[last]
+    assert not any(bad.values()), bad
+    assert count["quotes"] > 15_000

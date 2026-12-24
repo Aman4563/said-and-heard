@@ -7,14 +7,18 @@
 import argparse
 import hashlib
 import json
+import platform
+import re
 import resource
 import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import asdict
+from functools import cache as cached
 from functools import partial
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +42,25 @@ SCORERS = ("length", "overlap", "nli-xsmall", "nli-small")
 COMPARISONS = tuple(f"{name}{TYPED}" for name in SCORERS[2:])
 SAMPLE = 20
 """Answers per question on which the full weights are compared with the 8-bit file."""
+DECIDES = (
+    "schemes",
+    "src/saidheard/data.py",
+    "src/saidheard/entail.py",
+    "src/saidheard/marks.py",
+    "src/saidheard/models.lock",
+    "src/saidheard/questions.lock",
+    "src/saidheard/scheme.py",
+    "src/saidheard/score.py",
+    "src/saidheard/windows.py",
+    "src/saidheard/words.py",
+)
+"""What evidence depends on. If one of these changes, the evidence has to be made again. The library
+versions are written into the evidence instead."""
+LIBRARIES = {
+    entail.SMALL: ("numpy", "onnxruntime", "tokenizers"),
+    entail.FULL: ("tokenizers", "torch", "transformers"),
+}
+"""What runs each file of a model."""
 
 Look = Callable[[Scheme, str], Sequence[Found]]
 """Looks for a scheme's points in the text of an answer."""
@@ -51,17 +74,25 @@ def evidence_path(name: str) -> Path:
     return data.ROOT / ".cache" / "evidence" / f"{name}.jsonl"
 
 
-def origin(name: str, model: str | None) -> dict[str, Any]:
-    """What the evidence is made from: the code, the data, the schemes and the model file."""
+def label(name: str, weights: str) -> str:
+    """What the evidence of a scorer is called. The full weights have evidence of their own."""
+    return f"{name}-full" if weights == entail.FULL else name
+
+
+def origin(name: str, weights: str, commit: str) -> dict[str, Any]:
+    """What the evidence is made from: code, data, schemes, model file, machine and libraries."""
     frozen = hashlib.sha256((data.ROOT / data.FROZEN).read_bytes()).hexdigest()
+    model = model_hash(name, weights)
     return {
-        "scorer": name,
+        "scorer": label(name, weights),
         "reads": "the text as typed" if name.endswith(TYPED) else "normalised words",
         "comparison_only": name.endswith(TYPED),
-        "commit": commit(),
+        "commit": commit,
         "data": {"revision": data.lock().revision, "files": data.lock().files},
         "schemes": frozen,
         "model": model,
+        "machine": machine(),
+        "libraries": libraries(LIBRARIES[weights] if model else ()),
     }
 
 
@@ -72,8 +103,27 @@ def commit() -> str:
     return _git("rev-parse", "HEAD").strip()
 
 
+@cached
+def machine() -> str:
+    """The system and the processor. The last digits of a model's values can depend on them."""
+    if sys.platform == "darwin":
+        processor = _run("sysctl", "-n", "machdep.cpu.brand_string").strip()
+    else:
+        names = re.findall(r"^Model name: *(.+)$", _run("lscpu"), re.MULTILINE)
+        processor = names[0] if names else "unknown processor"
+    return f"{platform.system()} {platform.machine()}, {processor}"
+
+
+def libraries(names: Iterable[str]) -> dict[str, str]:
+    """The versions of Python and of these libraries."""
+    return {"python": platform.python_version(), **{one: metadata.version(one) for one in names}}
+
+
 def _git(*args: str) -> str:
-    command = ["git", "-C", str(data.ROOT), *args]
+    return _run("git", "-C", str(data.ROOT), *args)
+
+
+def _run(*command: str) -> str:
     done = subprocess.run(command, capture_output=True, check=True, timeout=60)  # noqa: S603
     return done.stdout.decode()
 
@@ -119,10 +169,36 @@ def read(path: Path, head: dict[str, Any] | None = None) -> Iterator[Evidence]:
     lines = path.read_text(encoding="utf-8").split("\n")[:-1]
     if head is not None and lines and json.loads(lines[0]) != head:
         raise MarksError(f"{path.name} was made from other code, data or files. Remove it.")
+    seen = set()
     for line in lines[1:]:
         raw = json.loads(line)
+        if raw["answer_id"] in seen:
+            raise MarksError(f"{path.name} has an answer twice. Remove it.")
+        seen.add(raw["answer_id"])
         found = tuple(Found(**one) for one in raw["found"])
         yield Evidence(raw["answer_id"], raw["question_id"], found)
+
+
+def saved(name: str, weights: str = entail.SMALL) -> tuple[dict[str, Any], list[Evidence]]:
+    """A scorer's evidence, with what it was made from and the file's own hash.
+
+    It may be from another commit or machine, which it names. But nothing that it depends on may
+    have changed since that commit.
+    """
+    path = evidence_path(label(name, weights))
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if "\n" not in text:
+        raise MarksError(f"{path.stem}: no evidence yet")
+    head = json.loads(text.split("\n", 1)[0])
+    own = {key: head.get(key) for key in ("commit", "machine", "libraries")}
+    found = list(read(path, {**origin(name, weights, ""), **own}))
+    try:
+        changed = _git("diff", "--name-only", head["commit"], "--", *DECIDES).splitlines()
+    except subprocess.CalledProcessError:
+        raise MarksError(f"{path.stem} was made from a commit that is not here") from None
+    if changed:
+        raise MarksError(f"{path.stem}: {changed[0]} has changed since. Make the evidence again.")
+    return {**head, "evidence": entail.digest(path)}, found
 
 
 def sample(answers: Sequence[data.Answer]) -> list[data.Answer]:
@@ -164,31 +240,31 @@ def length_marks(answers: Sequence[data.Answer]) -> dict[str, Any]:
 
 
 def save(folder: Path) -> dict[str, Any]:
-    """Write one marks file per scorer to the folder, and their hashes to the repository."""
+    """Write one marks file per scorer to the folder, and their hashes to the repository.
+
+    Nothing is written unless every scorer has evidence that can be used.
+    """
     answers, schemes = data.load("dev"), dev_schemes()
     now = commit()
+    head = {**origin("length", entail.SMALL, now), "evidence": None}
+    made = {"length": (head, length_marks(answers))}
+    for name in (*SCORERS[1:], *COMPARISONS):
+        head, evidence = saved(name)
+        made[name] = head, window_marks(evidence, answers, schemes)
     folder.mkdir(parents=True, exist_ok=True)
-    seal: dict[str, Any] = {}
-    for name in (*SCORERS, *COMPARISONS):
-        if name == "length":
-            head, body = origin(name, None), length_marks(answers)
-        else:
-            path = evidence_path(name)
-            if not path.exists():
-                raise MarksError(f"{name}: no evidence yet")
-            head = json.loads(path.read_text(encoding="utf-8").split("\n", 1)[0])
-            wanted = {**origin(name, model_hash(name)), "commit": head["commit"]}
-            body = window_marks(list(read(path, wanted)), answers, schemes)
-        seal[name] = write(folder, name, {**head, "marked_by": now}, body)
+    seal = {
+        name: write(folder, name, {**head, "marked_by": now}, body)
+        for name, (head, body) in made.items()
+    }
     (data.ROOT / SEAL).write_text(json.dumps(seal, indent=2) + "\n", encoding="utf-8")
     return seal
 
 
 def write(folder: Path, name: str, head: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     """Save one marks file. Returns what the repository records about it: hashes, no marks."""
-    text = json.dumps({**head, **body}, indent=1) + "\n"
-    (folder / f"{name}.json").write_text(text, encoding="utf-8")
-    return {"sha256": hashlib.sha256(text.encode()).hexdigest(), **head}
+    path = folder / f"{name}.json"
+    path.write_text(json.dumps({**head, **body}, indent=1) + "\n", encoding="utf-8")
+    return {"sha256": entail.digest(path), **head}
 
 
 def same_points(name: str) -> tuple[int, int]:
@@ -196,23 +272,27 @@ def same_points(name: str) -> tuple[int, int]:
 
     Both use the cut-offs that were set with the 8-bit file.
     """
-    points = differences(name, f"{name}-full", sample(data.load("dev")))
+    some = sample(data.load("dev"))
+    points = differences(saved(name)[1], saved(name, entail.FULL)[1], some)
     return sum(same for _, same in points), len(points)
 
 
-def differences(name: str, other: str, some: Sequence[data.Answer]) -> list[tuple[float, bool]]:
+def differences(
+    whole: Sequence[Evidence], other: Sequence[Evidence], some: Sequence[data.Answer]
+) -> list[tuple[float, bool]]:
     """For every point of these answers: how far apart the values of two scorers are, and whether
-    both say yes or both say no. Both use the cut-offs that were set with the first one.
+    both say yes or both say no. Both use the cut-offs that were set with the first one, which
+    needs evidence for all answers.
     """
-    whole = window_marks(list(read(evidence_path(name))), data.load("dev"), dev_schemes())
-    marked = {entry["answer_id"]: entry["points"] for entry in whole["answers"]}
+    first = window_marks(whole, data.load("dev"), dev_schemes())
+    marked = {entry["answer_id"]: entry["points"] for entry in first["answers"]}
     fold_of = {question: fold for fold, names in data.folds().items() for question in names}
-    found = {one.answer_id: one for one in read(evidence_path(other))}
+    found = {one.answer_id: one for one in other}
     if not {answer.id for answer in some} <= found.keys():
-        raise MarksError(f"the evidence of {other} doesn't cover these answers yet")
+        raise MarksError("the second scorer's evidence doesn't cover these answers yet")
     points = []
     for answer in some:
-        cutoff = whole["cutoffs"][str(fold_of[answer.question_id])]
+        cutoff = first["cutoffs"][str(fold_of[answer.question_id])]
         marks = apply(found[answer.id].found, cutoff)
         for one, two in zip(marked[answer.id], marks, strict=True):
             points.append((abs(one["p"] - two.p), one["covered"] == two.covered))
@@ -230,22 +310,19 @@ def model_hash(name: str, weights: str = entail.SMALL) -> str | None:
     return str(entail.models()[model]["files"][weights]["sha256"])
 
 
-def run_evidence(name: str, full: bool, minutes: float) -> int:
+def run_evidence(name: str, weights: str, minutes: float) -> int:
     """Look for points with one scorer. Returns how many answers are left."""
     answers = data.load("dev")
-    full = full and name != "overlap"
-    weights = entail.FULL if full else entail.SMALL
-    label = f"{name}-full" if full else name
+    if weights == entail.FULL:
+        answers = sample(answers)
 
     def start() -> Look:
         model = name.removesuffix(TYPED)
         chance = overlap if name == "overlap" else entail.load(model, weights)
         return partial(find, chance=chance, as_typed=name.endswith(TYPED))
 
-    if full:
-        answers = sample(answers)
-    head = origin(label, model_hash(name, weights))
-    return collect(evidence_path(label), head, answers, dev_schemes(), start, minutes * 60)
+    path, head = evidence_path(label(name, weights)), origin(name, weights, commit())
+    return collect(path, head, answers, dev_schemes(), start, minutes * 60)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -263,6 +340,8 @@ def main(argv: list[str] | None = None) -> int:
         "scorer", choices=list(entail.models())
     )
     args = parser.parse_args(argv)
+    if args.command == "evidence" and args.full and args.scorer == "overlap":
+        parser.error("overlap has no weights")
     try:
         if args.command == "fetch":
             for name in entail.models():
@@ -270,12 +349,16 @@ def main(argv: list[str] | None = None) -> int:
                     entail.fetch(name, weights)
         elif args.command == "evidence":
             start = time.monotonic()
-            left = run_evidence(args.scorer, args.full, args.minutes)
+            weights = entail.FULL if args.full else entail.SMALL
+            left = run_evidence(args.scorer, weights, args.minutes)
             unit = 1 if sys.platform == "darwin" else 1024
             peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9
             print(f"{args.scorer}: {left} answers left, {time.monotonic() - start:.0f} s, ", end="")
             print(f"{peak:.2f} GB at most")
-            return 3 if left else 0
+            if left:
+                return 3
+            path = evidence_path(label(args.scorer, weights))
+            print(f"{path.name}  {entail.digest(path)}")
         elif args.command == "compare":
             same, every = same_points(args.scorer)
             print(f"{args.scorer}: {same} of {every} points the same")
