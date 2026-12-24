@@ -189,27 +189,48 @@ uv run python -m saidheard.tune save nli-xsmall-tuned some-folder
 `fit` is needed for each of the 6 folds with each of the seeds 1, 2 and 3, and `combine` refuses to run without
 all 18. [run_fits.py](../scripts/run_fits.py) does everything from `prepare` to `combine`.
 
-#### Decided before a tuned model had marked an answer
+#### What the tuned model has to reach
 
-All of this was written down on 24 December 2026, when no tuned model had been saved.
+This was published on 24 December 2026, before a tuned model had marked an answer. The untuned models had
+been compared with people's grades by then. The result will be published either way.
 
-- **Correction: what training reads.** The training code first read the answers as they were typed, against
+The tuned model has to reach both of these:
+
+1. Its rank agreement with people is at least 0.10 higher than that of length and at least 0.10 higher than
+   that of overlap. The 95% interval of each of the two differences lies above zero.
+2. Two AI readers from the same maker both accept at least 80% of its "covered" marks, among at least 100 of
+   these marks that they have labelled. A mark on which they disagree counts as not accepted. The share is
+   always given with its interval, but it is the share itself that has to reach 80%.
+
+The same holds for the two untuned models. As three models are tried, 98.3% intervals are reported as well.
+
+If this tuning falls short, there is one more attempt that changes one thing: either all layers learn, or
+`nli-small` is tuned instead. There is no third one.
+
+**Two checks** go with it because of the limit of the cut-offs. Avoiding that limit fully would take 45 more
+models.
+
+- **No cut-off:** the rank agreement of the soft mark, for the tuned model and for overlap. Length has no
+  cut-off anyway.
+- **Other cut-offs:** the tuned model's marks at the untuned model's cut-offs, at the lowest of its own six and
+  at the highest. The marks that the two AI readers from the same maker accept are counted again at each of
+  them, and the number of labelled marks is given.
+
+If the tuned model reaches both and every check points the same way, it has passed. If a check doesn't, the
+result is undecided until the comparison has been repeated with the 45 models. If the tuned model doesn't
+reach both, no check can rescue it.
+
+#### Corrections before a tuned model had marked an answer
+
+These were made on 24 December 2026, when no tuned model had been saved.
+
+- **What training reads.** The training code first read the answers as they were typed, against
   the rule that every scorer reads normalised words. One run with that code had started. It ended before it
   had saved anything. Training now reads what marking reads.
-- **Correction: the 8-bit files.** The code first gave each weight matrix a single scale and left the products of
+- **The 8-bit files.** The code first gave each weight matrix a single scale and left the products of
   two results in 32 bits. The published file is not made that way, although a note in the code said so. Now
   both are made alike. Otherwise a difference between the tuned and the untuned model could come from the file
   format.
-- **The cut-offs keep their rule.** Avoiding their limit fully would take 45 more models. Instead, the limit is
-  stated beside every figure for the tuned model, and two checks are reported with it:
-  - Rank agreement with the soft mark, which needs no cut-off, for the tuned model and for overlap. Length has
-    no cut-off anyway.
-  - The tuned model's marks at the untuned model's cut-offs, and at the lowest and the highest of its own six.
-    The share of covered points that two AI readers from the same maker accept is checked in the same way, on
-    the labelled pairs that reach the cut-off, with their number.
-- **What the checks can do.** If the main figure is good enough but a check disagrees, the result counts as
-  undecided until the comparison has been repeated with those 45 models. If the main figure is not good enough,
-  no check can rescue it.
 
 ### Normalised words
 
