@@ -6,7 +6,10 @@ from pathlib import Path
 import pytest
 from made_up import SCHEMES, answers, commit
 
-from saidheard import data, marks
+from saidheard import data, entail, marks
+
+entail.THREADS = 1
+"""The models in these tests are very small. More threads would only take processors from others."""
 
 
 @pytest.fixture
