@@ -113,7 +113,11 @@ def machine() -> str:
 def libraries(name: str, weights: str) -> dict[str, str]:
     """The versions of Python and of the libraries that a scorer uses."""
     used = LIBRARIES[weights] if model_hash(name, weights) else ()
-    return {"python": platform.python_version(), **{one: metadata.version(one) for one in used}}
+    try:
+        versions = {one: metadata.version(one) for one in used}
+    except metadata.PackageNotFoundError as error:
+        raise MarksError(f"{error.name} is not installed, and {name} needs it") from None
+    return {"python": platform.python_version(), **versions}
 
 
 def _git(*args: str) -> str:
