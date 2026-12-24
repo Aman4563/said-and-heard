@@ -112,7 +112,7 @@ mark is always cut from the answer as it was written. The point is covered if it
 | Overlap | The share of the statement's content words that are in the window |
 | `nli-xsmall`, `nli-small` | The chance that the statement follows from the window, from an [entailment model](DATA_TERMS.md#models) |
 
-The models are used as published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
+Unless they are [tuned](#tuning), the models are used as published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
 can depend on what else is in the batch.
 
 **Cut-offs.** A scorer has one cut-off for all points, from 0.01 to 0.99. The questions are in six folds.
@@ -141,6 +141,75 @@ uv run python -m saidheard.marks save some-folder
 ```
 
 A long run stops after 40 minutes and goes on when it is started again.
+
+### Tuning
+
+`nli-xsmall` can also be tuned on the development answers. How well the tuned model agrees with people is
+not reported yet.
+
+**What it learns from.** Only the grades that people gave to whole answers. No AI label is used. The values
+of an answer's points are summed as in marking, but without turning them into yes or no first. The loss is
+the squared difference between this soft mark and the grade, plus 0.1 times the mean squared distance from
+the untuned model's values. The second part keeps the meaning of "covered".
+
+**What it reads.** The same normalised words as in marking. One function gives both, and a test fails if they
+ever come from two. For each point, training sees the three windows that the untuned model finds likeliest.
+Marking looks at all windows.
+
+**What changes.** The last 4 of the model's 12 layers and the classifier on top. The learning rate is 2e-5,
+and each answer is seen 3 times.
+
+**No model marks what it has learned from.** A model learns from five folds and marks the sixth. Each fold has
+three models that differ only in the random seed, so there are 18. The values of the three are averaged. An
+averaged mark rests on three files, so each seed's marks are saved as well.
+
+**8-bit files.** Every tuned model is made into an 8-bit file like the published one: each channel has its own
+scale, and all matrix products are done in 8 bits. Marks come from these files only. The 32-bit model looks
+at a sample as well, to show what the smaller file changes. To see what this step changes without tuning, the untuned model goes through it too and is compared with the published file on 40
+answers, taken from each question in turn. No grade is used for that. It counts as the same if the median
+difference between their values is at most 0.01, 95% are at most 0.05 apart, and at least 98% of the points
+get the same decision at the published file's cut-offs. If not, what tuning changes is measured against the
+untuned model in the file made here.
+
+**A limit of the cut-offs.** A fold's cut-off is set on the marks of the other folds. The tuned models that made
+those marks had learned from this fold's grades, so its grades can reach its cut-off indirectly. The untuned
+scorers don't have this problem.
+
+To repeat it, after the steps above and on a commit without changes:
+
+```sh
+uv run python -m saidheard.marks fetch --full
+uv run python -m saidheard.tune export
+uv run python -m saidheard.tune prepare
+uv run python -m saidheard.tune fit --fold 1 --seed 1
+uv run python -m saidheard.tune combine
+uv run python -m saidheard.tune save nli-xsmall-tuned some-folder
+```
+
+`fit` is needed for each of the 6 folds with each of the seeds 1, 2 and 3, and `combine` refuses to run without
+all 18. [run_fits.py](../scripts/run_fits.py) does everything from `prepare` to `combine`.
+
+#### Decided before a tuned model had marked an answer
+
+All of this was written down on 24 December 2026, when no tuned model had been saved.
+
+- **Correction: what training reads.** The training code first read the answers as they were typed, against
+  the rule that every scorer reads normalised words. One run with that code had started. It ended before it
+  had saved anything. Training now reads what marking reads.
+- **Correction: the 8-bit files.** The code first gave each weight matrix a single scale and left the products of
+  two results in 32 bits. The published file is not made that way, although a note in the code said so. Now
+  both are made alike. Otherwise a difference between the tuned and the untuned model could come from the file
+  format.
+- **The cut-offs keep their rule.** Avoiding their limit fully would take 45 more models. Instead, the limit is
+  stated beside every figure for the tuned model, and two checks are reported with it:
+  - Rank agreement with the soft mark, which needs no cut-off, for the tuned model and for overlap. Length has
+    no cut-off anyway.
+  - The tuned model's marks at the untuned model's cut-offs, and at the lowest and the highest of its own six.
+    The share of covered points that two AI readers from the same maker accept is checked in the same way, on
+    the labelled pairs that reach the cut-off, with their number.
+- **What the checks can do.** If the main figure is good enough but a check disagrees, the result counts as
+  undecided until the comparison has been repeated with those 45 models. If the main figure is not good enough,
+  no check can rescue it.
 
 ### Normalised words
 
