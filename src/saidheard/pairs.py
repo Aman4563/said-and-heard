@@ -1,22 +1,41 @@
-"""The pairs of an answer and a point that readers label as covered or not.
+"""The pairs of an answer and a point that two readers label as covered or not.
 
-They are drawn from the development answers before anything marks an answer.
+The first ones are drawn from the development answers before anything marks an answer. More are
+drawn from the marks of each model, so that enough of its "covered" marks have labels. The rule is
+in docs/method.md. Nothing here shows how many marks the readers accept.
 """
 
 import argparse
 import hashlib
 import json
-from collections import defaultdict
-from collections.abc import Mapping, Sequence
+import sys
+from collections import Counter, defaultdict
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
-from saidheard import data
+from saidheard import data, marks, tune
 from saidheard.scheme import load_scheme
 
 SEED = 20261223
 SIZE = 200
 PATH = "eval/labels/base-pairs.json"
+
+MODELS = (*marks.SCORERS[2:], tune.TUNED)
+"""The models whose "covered" marks the readers check."""
+ENOUGH = 100
+"""How many of these marks have to be labelled for each model."""
+MORE_SEED = 20261224
+MORE_PATH = "eval/labels/more-pairs.json"
+LABELS = "eval/labels/labels.json"
+
+Mark = tuple[str, str, str]
+"""A question, one of its points and one of its answers."""
+
+
+class LabelError(Exception):
+    """The readers' labels are not complete, or not for these pairs."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +44,27 @@ class Pair:
     question_id: str
     point_id: str
     answer_id: str
+
+    @property
+    def mark(self) -> Mark:
+        return self.question_id, self.point_id, self.answer_id
+
+
+@dataclass(frozen=True, slots=True)
+class Label:
+    """What the two readers say about one pair: covered or not."""
+
+    pair: Pair
+    one: bool
+    two: bool
+
+
+def _order(seed: int, *parts: str) -> str:
+    """Puts things in an order on which texts, grades and the order of the input have no effect."""
+    return hashlib.sha256("\0".join([str(seed), *parts]).encode()).hexdigest()
+
+
+# The first pairs
 
 
 def draw(
@@ -36,11 +76,11 @@ def draw(
     """The same number of pairs for every question, or one more, in a mixed order.
 
     Within a question every pair has another answer, and the points take turns. The order comes from
-    hashes of the seed and the IDs, so texts, grades and the order of the input have no influence.
+    hashes of the seed and the IDs.
     """
 
     def order(*parts: str) -> str:
-        return hashlib.sha256("\0".join([str(seed), *parts]).encode()).hexdigest()
+        return _order(seed, *parts)
 
     ids = defaultdict(list)
     for answer in answers:
@@ -58,29 +98,86 @@ def draw(
     return [Pair(number, *pair) for number, pair in enumerate(drawn, start=1)]
 
 
-def read() -> list[Pair]:
-    """The committed pairs."""
-    raw = json.loads((data.ROOT / PATH).read_text(encoding="utf-8"))
+def read(path: str = PATH) -> list[Pair]:
+    """Committed pairs: the first ones, or the ones that were drawn later."""
+    if not (data.ROOT / path).exists():
+        raise LabelError(f"{path} is not there yet")
+    raw = json.loads((data.ROOT / path).read_text(encoding="utf-8"))
     return [Pair(**pair) for pair in raw["pairs"]]
 
 
 def write() -> None:
-    """Draw the pairs and record their IDs. The file holds no answer and no grade."""
+    """Draw the first pairs and record their IDs. The file holds no answer and no grade."""
     points = {name: [p.id for p in load_scheme(name).points()] for name in data.question_ids("dev")}
-    drawn = draw(data.load("dev"), points)
-    head = {"seed": SEED, "data": data.lock().revision}
-    text = json.dumps({**head, "pairs": [asdict(pair) for pair in drawn]}, indent=1)
-    path = data.ROOT / PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text + "\n", encoding="utf-8")
+    _write_pairs(PATH, {"seed": SEED}, draw(data.load("dev"), points))
 
 
-def write_reader_input(path: Path) -> None:
+def _write_pairs(path: str, head: Mapping[str, Any], drawn: Iterable[Pair]) -> None:
+    made = {**head, "data": data.lock().revision, "pairs": [asdict(pair) for pair in drawn]}
+    (data.ROOT / path).parent.mkdir(parents=True, exist_ok=True)
+    (data.ROOT / path).write_text(json.dumps(made, indent=1) + "\n", encoding="utf-8")
+
+
+# More pairs, from the marks of the models
+
+
+def covered_marks(saved: Mapping[str, Any]) -> dict[Mark, bool]:
+    """For every point of every answer in a file of marks: does it count as covered?"""
+    return {
+        (one["question_id"], point["point_id"], one["answer_id"]): point["covered"]
+        for one in saved["answers"]
+        for point in one["points"]
+    }
+
+
+def drawn_for(covered: Mapping[Mark, bool], first: Collection[Mark]) -> list[Mark]:
+    """What the readers label for one model besides the first pairs.
+
+    These are the "covered" marks that are missing to ENOUGH, and as many that are not covered.
+    """
+    missing = max(0, ENOUGH - sum(covered[one] for one in first))
+    others = [one for one in covered if one not in first]
+    return [
+        *in_turn([one for one in others if covered[one]], missing),
+        *in_turn([one for one in others if not covered[one]], missing),
+    ]
+
+
+def in_turn(some: Iterable[Mark], count: int) -> list[Mark]:
+    """The first marks when the questions take turns. Hashes put questions and marks in order."""
+    turn: Counter[str] = Counter()
+    order = []
+    for one in sorted(some, key=lambda one: _order(MORE_SEED, "mark", *one)):
+        order.append((turn[one[0]], _order(MORE_SEED, "question", one[0]), one))
+        turn[one[0]] += 1
+    return [one for _, _, one in sorted(order)[:count]]
+
+
+def draw_more(models: Iterable[Mapping[Mark, bool]], first: Sequence[Pair]) -> list[Pair]:
+    """The pairs for all models in a mixed order. Which model a pair is for can't be seen."""
+    known = {pair.mark for pair in first}
+    drawn = {one for covered in models for one in drawn_for(covered, known)}
+    order = sorted(drawn, key=lambda one: _order(MORE_SEED, "pair", *one))
+    return [Pair(number, *one) for number, one in enumerate(order, start=len(first) + 1)]
+
+
+def write_more(folder: Path) -> None:
+    """Draw the pairs from saved marks and record their IDs, and the hashes of the marks."""
+    saved = {name: marks.read_listed(folder, name) for name in MODELS}
+    drawn = draw_more(map(covered_marks, saved.values()), read())
+    hashes = {name: marks.listed()[name]["sha256"] for name in MODELS}
+    _write_pairs(MORE_PATH, {"seed": MORE_SEED, "marks": hashes}, drawn)
+
+
+# What the readers get, and what they say
+
+
+def write_reader_input(path: Path, some: Iterable[Pair]) -> None:
     """What a reader gets: question, one point and one answer. No IDs, grades or other points."""
     questions = data.questions()
     texts = {answer.id: answer.text for answer in data.load("dev")}
     entries = []
-    for pair in read():
+    for pair in some:
         points = {point.id: point.statement for point in load_scheme(pair.question_id).points()}
         entries.append(
             {
@@ -94,11 +191,76 @@ def write_reader_input(path: Path) -> None:
     path.write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def join(one: Iterable[Path], two: Iterable[Path]) -> None:
+    """Put what the two readers wrote into one file. It holds only numbers, and yes or no.
+
+    Refuses unless each of them has labelled every pair, the first ones and the later ones, once.
+    """
+    said = [_said(paths) for paths in (one, two)]
+    numbers = [pair.number for pair in (*read(), *read(MORE_PATH))]
+    for name, labels in zip(("one", "two"), said, strict=True):
+        if labels.keys() != set(numbers):
+            missing, others = set(numbers) - labels.keys(), labels.keys() - set(numbers)
+            raise LabelError(
+                f"reader {name}: {len(missing)} labels missing, {len(others)} for other pairs"
+            )
+    rows = [{"pair": i, "one": said[0][i], "two": said[1][i]} for i in numbers]
+    (data.ROOT / LABELS).write_text(json.dumps({"labels": rows}, indent=1) + "\n", encoding="utf-8")
+
+
+def _said(paths: Iterable[Path]) -> dict[int, bool]:
+    """One reader's labels, from files with a list of entries like {"pair": 1, "covered": true}."""
+    labels: dict[int, bool] = {}
+    for entry in (entry for path in paths for entry in json.loads(path.read_text("utf-8"))):
+        if entry["pair"] in labels:
+            raise LabelError(f"pair {entry['pair']} is labelled twice")
+        if not isinstance(entry["covered"], bool):
+            raise LabelError(f"pair {entry['pair']}: the label is neither true nor false")
+        labels[entry["pair"]] = entry["covered"]
+    return labels
+
+
+def read_labels() -> list[Label]:
+    """Both readers' labels for all pairs."""
+    path = data.ROOT / LABELS
+    if not path.exists():
+        raise LabelError(f"{LABELS} is not there yet")
+    by_number = {pair.number: pair for pair in (*read(), *read(MORE_PATH))}
+    rows = json.loads(path.read_text(encoding="utf-8"))["labels"]
+    if sorted(row["pair"] for row in rows) != sorted(by_number):
+        raise LabelError("the labels are not for exactly the pairs that were drawn")
+    return [Label(by_number[row["pair"]], row["one"], row["two"]) for row in rows]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m saidheard.pairs", description=__doc__)
+    steps = parser.add_subparsers(dest="step", required=True)
+    first = steps.add_parser("first", help="draw the first pairs")
+    more = steps.add_parser("more", help="draw more pairs from the marks of the models")
+    more.add_argument("folder", type=Path, help="the saved marks")
+    for one in (first, more):
+        one.add_argument("--readers", type=Path, help="also write the readers' input to this file")
+    both = steps.add_parser("join", help="put the labels of the two readers into one file")
+    for reader in ("--one", "--two"):
+        both.add_argument(reader, type=Path, nargs="+", required=True, help="what a reader wrote")
+    args = parser.parse_args(argv)
+    try:
+        if args.step == "join":
+            join(args.one, args.two)
+            return 0
+        if args.step == "first":
+            write()
+        else:
+            write_more(args.folder)
+        drawn = read(PATH if args.step == "first" else MORE_PATH)
+        print(f"{len(drawn)} pairs")
+        if args.readers:
+            write_reader_input(args.readers, drawn)
+    except (data.DataError, marks.MarksError, LabelError) as error:
+        print(f"saidheard: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Draw the pairs, or write the readers' input.")
-    parser.add_argument("--readers", type=Path, help="write the readers' input to this file")
-    chosen = parser.parse_args().readers
-    if chosen:
-        write_reader_input(chosen)
-    else:
-        write()
+    sys.exit(main())

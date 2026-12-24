@@ -312,6 +312,24 @@ def write(folder: Path, name: str, head: dict[str, Any], body: dict[str, Any]) -
     return {"sha256": entail.digest(path), **head}
 
 
+def listed() -> dict[str, Any]:
+    """What the repository records about every file of marks."""
+    path = data.ROOT / SEAL
+    if not path.exists():
+        raise MarksError(f"{SEAL} is not there. It comes with the marks.")
+    entries: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return entries
+
+
+def read_listed(folder: Path, name: str) -> dict[str, Any]:
+    """Saved marks, if they are the ones whose hash the repository lists."""
+    path = folder / f"{name}.json"
+    if not path.exists() or entail.digest(path) != listed().get(name, {}).get("sha256"):
+        raise MarksError(f"{name}: the file whose hash is listed is not in {folder}")
+    saved: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return saved
+
+
 def same_points(name: str) -> tuple[int, int]:
     """On the sample: points with the same yes or no from both files, and all points.
 
