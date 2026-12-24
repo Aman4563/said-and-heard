@@ -1,0 +1,1206 @@
+{
+ "seed": 20261223,
+ "data": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+ "pairs": [
+  {
+   "number": 1,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "2a9d6d1c93802a04cd0751e870e4201754c67d94076f19e88166fa524f8d8b0f"
+  },
+  {
+   "number": 2,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "simple",
+   "answer_id": "4c3192aac048eadc584ba2db024f29080942c98e779c101c7c46d75eab3d2c2a"
+  },
+  {
+   "number": 3,
+   "question_id": "tcp-phases-b",
+   "point_id": "slower-growth",
+   "answer_id": "1ab72ba9864e66495a0839f911e90979d86bca481bc9aea734c4f6162bd83565"
+  },
+  {
+   "number": 4,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "7bdd3b6bd8f5a7f62efe14d51c5bdef0a1fccb39962d12e31e43baf442ee0a5c"
+  },
+  {
+   "number": 5,
+   "question_id": "tcp-phases-b",
+   "point_id": "threshold-halved",
+   "answer_id": "282d406c7340e8cf46da68e07b325cf2fff609d1b150c1505b022693fbe234f7"
+  },
+  {
+   "number": 6,
+   "question_id": "mobile-routing",
+   "point_id": "adaptation",
+   "answer_id": "ec6faad76fb1bb2bccc6672e96338a03a7a45e8a30fafc46e3173be212002dcb"
+  },
+  {
+   "number": 7,
+   "question_id": "spanning-tree",
+   "point_id": "distributed",
+   "answer_id": "26cd2fb0ffc7c341d8c222b790779c981c0a9781d991ca50803683c74a70a102"
+  },
+  {
+   "number": 8,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "1490d4cf6356d6dfd54bec8dc8deb64b1c2675d2785d4c97d2104911668b1d85"
+  },
+  {
+   "number": 9,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "2ca3b507f3a5c701113f2fdbccf0b0f6a35573a6899d1d488716caf7b576f575"
+  },
+  {
+   "number": 10,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "226c7e873cbf4b2f47c24656c193525d0502a3ab061049418f0cd5350334e0c1"
+  },
+  {
+   "number": 11,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "0a5cf33e6477055ef4174cf14df21fde2a1b0391784be875fa27b10fd5bfa599"
+  },
+  {
+   "number": 12,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "no-clock-recovery",
+   "answer_id": "d945da8b7304ef5f0d6854679c65c189fa55dbdd24a2bd97f241225b25ebeb6c"
+  },
+  {
+   "number": 13,
+   "question_id": "frame-bursting",
+   "point_id": "no-padding",
+   "answer_id": "bc28c1adb1a989a7ceec563cc91099031b1d8c27db3f42e2156da0a2e20f34a3"
+  },
+  {
+   "number": 14,
+   "question_id": "tcp-phases-b",
+   "point_id": "congestion-avoidance",
+   "answer_id": "8b154a85e7b8f78242332deab32771a6b015c85fbf179e7966d0ce3d00b9ee5d"
+  },
+  {
+   "number": 15,
+   "question_id": "spanning-tree",
+   "point_id": "no-loops",
+   "answer_id": "363a4f485104207055b06ee8082eed9419a22f816383071d1c7b80bb65dad73f"
+  },
+  {
+   "number": 16,
+   "question_id": "link-service-classes",
+   "point_id": "flow-control",
+   "answer_id": "f1200422756e34012c0564024b3196a81e202e0eb27c5d07b2798d8ab4ce659b"
+  },
+  {
+   "number": 17,
+   "question_id": "tcp-phases-a",
+   "point_id": "threshold-halved",
+   "answer_id": "f729c357f0d3dc0f6520988aebb8a27151b069616def7da4f16b698e5dcc18ae"
+  },
+  {
+   "number": 18,
+   "question_id": "tcp-phases-a",
+   "point_id": "growth-exponential",
+   "answer_id": "d27470abc22e17f064feea7d72768368a6d5ce4fed59ed8b9cc5c224ede40b52"
+  },
+  {
+   "number": 19,
+   "question_id": "link-service-classes",
+   "point_id": "confirmed-no-flow-control",
+   "answer_id": "bf6e4ad1fff151af401abd71284f465946b1103245f2915d07a92574e93ba12b"
+  },
+  {
+   "number": 20,
+   "question_id": "mobile-routing",
+   "point_id": "adaptation-described",
+   "answer_id": "725393943529611ec04b5bf4a2af0cc8fd9ec18cef3bbe1eda4d18933773801f"
+  },
+  {
+   "number": 21,
+   "question_id": "spanning-tree",
+   "point_id": "no-duplicates",
+   "answer_id": "96748d0b072afed0e82b996503f24c5d4c6a81f1d3aad5d0fbd7a7df9b1c9760"
+  },
+  {
+   "number": 22,
+   "question_id": "tcp-phases-a",
+   "point_id": "window-reset",
+   "answer_id": "1fbbc9844457693bdec5daa41662f171c89cf4e64260bb20b0ae5b9c11e0ffb3"
+  },
+  {
+   "number": 23,
+   "question_id": "tcp-phases-b",
+   "point_id": "slow-start-growth",
+   "answer_id": "2e509c7d4d2224499b07138386d0bf11a7f5418c1ef9ed54feb2e0d33c515b7c"
+  },
+  {
+   "number": 24,
+   "question_id": "reverse-path",
+   "point_id": "broadcast-tree-edges",
+   "answer_id": "b73088d10a44dd769a7fd681212fc997b8fe0bb861cce6e867d08cf8d97903c9"
+  },
+  {
+   "number": 25,
+   "question_id": "tcp-phases-b",
+   "point_id": "threshold-halved",
+   "answer_id": "2ffb3f7d27d5f59db82963bae84ec826eac615b9c163b731942032ddae7899d0"
+  },
+  {
+   "number": 26,
+   "question_id": "reverse-path",
+   "point_id": "forwarding-to-others",
+   "answer_id": "0b470de49e76025e4acef511a8cd6d9888b08e325fce7cda31bf5ae06e50c353"
+  },
+  {
+   "number": 27,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "d9cd5a33e83d96ad7f3bc2798fa36868a58af72cfb3bcb118fcfd350b59637e7"
+  },
+  {
+   "number": 28,
+   "question_id": "link-service-classes",
+   "point_id": "no-errors",
+   "answer_id": "4d553ec53964986a2b175baeca0cc55119fca1ac72ffa937e85cf97dd9d3d364"
+  },
+  {
+   "number": 29,
+   "question_id": "link-service-classes",
+   "point_id": "confirmed-acknowledgement",
+   "answer_id": "32ba632b85c48016230a989b0a95e26bf371623f6b26b32e36a169622846e0c9"
+  },
+  {
+   "number": 30,
+   "question_id": "spanning-tree",
+   "point_id": "local-trees",
+   "answer_id": "86e0dca07065e73ab00a784f6a1bd0e9aa90265b4190f05d4d33cf3138802c0e"
+  },
+  {
+   "number": 31,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "binary-encoding",
+   "answer_id": "cdfba7d08c8ffc9bdda7b9a2c924d2f9ceac0158fbcc550130da4a897ba0b8cb"
+  },
+  {
+   "number": 32,
+   "question_id": "spanning-tree",
+   "point_id": "distributed",
+   "answer_id": "7e81e9914af3877d55353da1e5158215e817996efdade1890d1f7b7d23dbd2b3"
+  },
+  {
+   "number": 33,
+   "question_id": "link-service-classes",
+   "point_id": "confirmed-duplicates",
+   "answer_id": "40970a5780cdb0595d49a90d7686e608c7f8e43f9ec4723971a30ae1dda1c2fd"
+  },
+  {
+   "number": 34,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "d239d6634bb51c3c781a8c62a9093e5b987d1028d7f11ed3102786c052e219af"
+  },
+  {
+   "number": 35,
+   "question_id": "frame-bursting",
+   "point_id": "delay",
+   "answer_id": "d7287a083cc1af71ada67c6f45ae8457f6f19b4df6d1cf70aa4c151efc61e3db"
+  },
+  {
+   "number": 36,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "970d4e2742ee7fdafec1bdba3f92120f1bfbc77917cdf1b80bd94f2d558d94c7"
+  },
+  {
+   "number": 37,
+   "question_id": "link-service-classes",
+   "point_id": "confirmed",
+   "answer_id": "a9daa8786a7059113f0ace486159c8cec2eaf7cd9f9115872d3190cdd7e9bebd"
+  },
+  {
+   "number": 38,
+   "question_id": "tcp-phases-a",
+   "point_id": "growth-per-segment",
+   "answer_id": "baf5d9fa6fcc0f777b64b5716900346ebcf7c62724991e399510a5e7d3ac436e"
+  },
+  {
+   "number": 39,
+   "question_id": "reverse-path",
+   "point_id": "broadcast-learning",
+   "answer_id": "a88b6fc2e23b5f91a402c225e9c4a4d3d5982b0e78c2aef8a2fee44f616fc5ef"
+  },
+  {
+   "number": 40,
+   "question_id": "mobile-routing",
+   "point_id": "dependability",
+   "answer_id": "4d3706d9816e297251798a763ccc82b40e99a8e6549e221a7d03a2fbebb7fadc"
+  },
+  {
+   "number": 41,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "ddee0387b241e8de3d78d9c15f2d23cdb449ff7677131011222744731b17ff2c"
+  },
+  {
+   "number": 42,
+   "question_id": "bridge-table",
+   "point_id": "better-bandwidth",
+   "answer_id": "397d2142a61a9439643f2c70da9c58a4acf17f76a802a4ee6caaabbfc833f8b9"
+  },
+  {
+   "number": 43,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "27a36adc0199fc752bdcf2f19e35db31e4d1d7d520d6dbe87fd145ba4a8590c8"
+  },
+  {
+   "number": 44,
+   "question_id": "link-service-classes",
+   "point_id": "unconfirmed-loss",
+   "answer_id": "cbb9cbeb78a358816d65e67116c260f193ea90330f75b871999330c481f33055"
+  },
+  {
+   "number": 45,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "efa1092e073c2c0ecd0338e8a4c390753a6dbe8e9164a4dffbd29102d997924c"
+  },
+  {
+   "number": 46,
+   "question_id": "link-service-classes",
+   "point_id": "confirmed-no-connection",
+   "answer_id": "f764c9d48c58f393ae1f46add8d2c8805a7737725b6d5dd0344515ece01f440b"
+  },
+  {
+   "number": 47,
+   "question_id": "tcp-phases-a",
+   "point_id": "growth-exponential",
+   "answer_id": "c1f599d322b43ae061281e232e7a2aff440dd07f45b3275f3873c73361d0efdf"
+  },
+  {
+   "number": 48,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "ba67fe3c64287e999f50f2c1bcaba966b5d33a2e27f8f285911c739fa8677d19"
+  },
+  {
+   "number": 49,
+   "question_id": "bridge-table",
+   "point_id": "better-bandwidth",
+   "answer_id": "46778378c94382a923ce1e2583ebdac21fa68fc3d4feac1b61639f10e10a7ec1"
+  },
+  {
+   "number": 50,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "47ab6b68de19ba15b02e893ea7e1385d2b920d09fd94a496a41edf29e1052640"
+  },
+  {
+   "number": 51,
+   "question_id": "reverse-path",
+   "point_id": "forwarding-check",
+   "answer_id": "5f4d32777af878bc7df77149f6d67370d1d9733c879d41e61ef39412971f43fe"
+  },
+  {
+   "number": 52,
+   "question_id": "frame-bursting",
+   "point_id": "several-frames",
+   "answer_id": "a3e2146413997c1300f9046470b3e1ea1cd33eb752692d9d780a156947b71559"
+  },
+  {
+   "number": 53,
+   "question_id": "tcp-phases-b",
+   "point_id": "congestion-avoidance",
+   "answer_id": "35e55bbee2487944ff3728981d421a70b40fbe0ae73629d544703a85528a94ee"
+  },
+  {
+   "number": 54,
+   "question_id": "frame-bursting",
+   "point_id": "waiting",
+   "answer_id": "6660b70531484731fb2c6034b2e3b0197f60a4468d8e78c541529dc5b858f978"
+  },
+  {
+   "number": 55,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "e57fc4e67840ae4126f0546609aefd93c562252582920a901c1a1a40d7a34d0b"
+  },
+  {
+   "number": 56,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "simple",
+   "answer_id": "77dd2eeba19a7fd041884789f71d41a898813f6486989d5bf1d1c1ee9f234169"
+  },
+  {
+   "number": 57,
+   "question_id": "spanning-tree",
+   "point_id": "no-loops",
+   "answer_id": "5d112aba3251edcae55599c97beb21024d65845f30e7410fe4721077bf5b7e70"
+  },
+  {
+   "number": 58,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "218ef5588e86ab30c09e684565186b28374cd2413a4162e9ac0143aa88fd4214"
+  },
+  {
+   "number": 59,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "simple",
+   "answer_id": "e97a157a8564391a59149717298535f8b541e7680b328a797ddb4df6fefb6b0c"
+  },
+  {
+   "number": 60,
+   "question_id": "mobile-routing",
+   "point_id": "security",
+   "answer_id": "3804a3afebaa096fac73cc12ef8785a981f944701126351713118eec736eb291"
+  },
+  {
+   "number": 61,
+   "question_id": "bridge-table",
+   "point_id": "learns-source",
+   "answer_id": "00da370c21dd5fc8253e4b225a3573a62195722c955f57a4edb4d62ebfda62a7"
+  },
+  {
+   "number": 62,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "b2720140772c919ff1a085c943e826b27a0a18406479add449ead36d729e5df4"
+  },
+  {
+   "number": 63,
+   "question_id": "reverse-path",
+   "point_id": "forwarding-check",
+   "answer_id": "811d77f291edc1f08d99c2f022f5327837fca1a551b94fbc01b6a717f883dc91"
+  },
+  {
+   "number": 64,
+   "question_id": "link-service-classes",
+   "point_id": "three-phases",
+   "answer_id": "40c948c95a7c1701580919e7a6aad439848f3372a453e10ead5dc5f8587c412c"
+  },
+  {
+   "number": 65,
+   "question_id": "mobile-routing",
+   "point_id": "scalability-described",
+   "answer_id": "2386cff42d21ef7c35f27399ef913447cf21e154ea959338265e55b96a4536b8"
+  },
+  {
+   "number": 66,
+   "question_id": "tcp-phases-a",
+   "point_id": "slow-start",
+   "answer_id": "a3f79d42936a570edc4816c2c8d0730c49df05a055e5a5d9cb9950fdae409be0"
+  },
+  {
+   "number": 67,
+   "question_id": "frame-bursting",
+   "point_id": "keeps-channel",
+   "answer_id": "a047dff49541763c46b209d6f93064e58d4a1953719dc974252ec77ff66c65fa"
+  },
+  {
+   "number": 68,
+   "question_id": "bridge-table",
+   "point_id": "mapping",
+   "answer_id": "368577b89fe9fbdffae5a78da3ca6fb81d802cbc7845c0514f9f5981bee3c693"
+  },
+  {
+   "number": 69,
+   "question_id": "tcp-phases-a",
+   "point_id": "congestion-avoidance",
+   "answer_id": "30ea911967cda2bfa732d100cec881b0bfd15fc41e1657b6b2eb165d7e1baed2"
+  },
+  {
+   "number": 70,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "a356a2261fab55991965b9734fe011dff6b67b9454c2e813dbf5e2cef1239fc3"
+  },
+  {
+   "number": 71,
+   "question_id": "spanning-tree",
+   "point_id": "group-information",
+   "answer_id": "80c320ecf630339b421c58d60c03723f49547dbd25360fd3bc5fc781305a0c19"
+  },
+  {
+   "number": 72,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "5426d7cbdf2f2a953396f0bf1ac8522c26e7f3c13da804d3049ff674d0ba8fc2"
+  },
+  {
+   "number": 73,
+   "question_id": "spanning-tree",
+   "point_id": "no-duplicates",
+   "answer_id": "20e755bc2de5e56a0137802e86321cd63442b7d5cbdba5ae9d85ac9826a4afdb"
+  },
+  {
+   "number": 74,
+   "question_id": "mobile-routing",
+   "point_id": "near-far",
+   "answer_id": "6ca0129830bb2fae0c99493109ebd7040d26fa44979ff1a0be2d79e3c76ce84b"
+  },
+  {
+   "number": 75,
+   "question_id": "bridge-table",
+   "point_id": "learns-source",
+   "answer_id": "0b90b3dfdf70b51622dd6da5fa7a6b4f99bf1f6bca8e8e77f78a0a9d37998bfd"
+  },
+  {
+   "number": 76,
+   "question_id": "reverse-path",
+   "point_id": "broadcast-learning",
+   "answer_id": "479e1cbc821f3aec3111d17046516b619943df32e5a539fc3dce12e44f3741bd"
+  },
+  {
+   "number": 77,
+   "question_id": "tcp-phases-a",
+   "point_id": "window-reset",
+   "answer_id": "6a23b58b9d26e49b340ff6d801cd8b5d4f2f2fed2aee5239792485fc26ef8adf"
+  },
+  {
+   "number": 78,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "824e1ebdb5988d8b0dfec717c6707e6c9601acee0cb83ae7156fa4956356b031"
+  },
+  {
+   "number": 79,
+   "question_id": "frame-bursting",
+   "point_id": "no-padding",
+   "answer_id": "fb3024c86902c3b367a695f0ea2ff101e3fa05c76d796e676bd4f1a82d4fb1c1"
+  },
+  {
+   "number": 80,
+   "question_id": "bridge-table",
+   "point_id": "less-duplication",
+   "answer_id": "642d4ca1eb9a77de3cbd39d47b5c454f0cc3d6d23e7e404f22037456b60f84c9"
+  },
+  {
+   "number": 81,
+   "question_id": "mobile-routing",
+   "point_id": "heterogeneity",
+   "answer_id": "db9040f0e27de6cbd6e3c89fd86f6275730d868bd21685b8a67c23319a8ccd7b"
+  },
+  {
+   "number": 82,
+   "question_id": "spanning-tree",
+   "point_id": "distributed",
+   "answer_id": "cf302223f4e77cf0d326247b12fb5b1d89324e48bce78f279627f728423add56"
+  },
+  {
+   "number": 83,
+   "question_id": "tcp-phases-b",
+   "point_id": "window-reset",
+   "answer_id": "f30a324f0dfada439b75211f288ad16a420b6598c502e88d5dc10bb28798b5f7"
+  },
+  {
+   "number": 84,
+   "question_id": "mobile-routing",
+   "point_id": "power-described",
+   "answer_id": "d61e9654cd94044f64d679f6fe57c28f6b68b2a3e2baa496b166b9b4bfe74721"
+  },
+  {
+   "number": 85,
+   "question_id": "frame-bursting",
+   "point_id": "waiting",
+   "answer_id": "686029cdac4acbdbf9bf77e1c9cfa3eb202cfef232d3c8d214f9afd55b6e3396"
+  },
+  {
+   "number": 86,
+   "question_id": "frame-bursting",
+   "point_id": "keeps-channel",
+   "answer_id": "9a0a16338190618e5906521f2baf2ee48f0b1da08702677269bd2199cf1ba608"
+  },
+  {
+   "number": 87,
+   "question_id": "spanning-tree",
+   "point_id": "no-duplicates",
+   "answer_id": "a9a80464c63bbf501985202dc2264d668d657ccaff07728b7bb1d6ec3fb9dbc7"
+  },
+  {
+   "number": 88,
+   "question_id": "mobile-routing",
+   "point_id": "power",
+   "answer_id": "42d2ef25a24e4d2c643f7d82e73bcf0f83b4ec1d12b27692e5c7ad5165c61ef6"
+  },
+  {
+   "number": 89,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "311d309828a814e6f6f2b91e0f7d3037fb6a3194dd833a6978cc5ae0ee8f75cb"
+  },
+  {
+   "number": 90,
+   "question_id": "bridge-table",
+   "point_id": "selective-forwarding",
+   "answer_id": "e60731aad1dbe31e28565a2672d9482e46b109eace5dd3ff2c46d1c0e6c1f555"
+  },
+  {
+   "number": 91,
+   "question_id": "mobile-routing",
+   "point_id": "hidden-terminal-described",
+   "answer_id": "7764daf03185bb2afa55308e981f6c80cc9736eee682c0375ccb62f49139ae5a"
+  },
+  {
+   "number": 92,
+   "question_id": "tcp-phases-b",
+   "point_id": "threshold-halved",
+   "answer_id": "4526a5a0033827ec7db1efe02b4f9975a62bee5f9ea46ab80a13a3cf240f519b"
+  },
+  {
+   "number": 93,
+   "question_id": "tcp-phases-a",
+   "point_id": "congestion-avoidance",
+   "answer_id": "a57b05e14dc082c2a18c529a66e05a23bb170a4807f706b19ea53c8d377e122d"
+  },
+  {
+   "number": 94,
+   "question_id": "frame-bursting",
+   "point_id": "waiting",
+   "answer_id": "284b7cd967d43308ef5c388041011042575c5bd34203206388c98c933916175e"
+  },
+  {
+   "number": 95,
+   "question_id": "spanning-tree",
+   "point_id": "group-information",
+   "answer_id": "3615a0716b628c656939f6c98f8d253a425c52dfc029a8d736d050594550d109"
+  },
+  {
+   "number": 96,
+   "question_id": "mobile-routing",
+   "point_id": "medium-access-described",
+   "answer_id": "0bbc032f575094d6abb612e3f79e16d8a3a6a9f3b3b64de41274ffde0089db34"
+  },
+  {
+   "number": 97,
+   "question_id": "reverse-path",
+   "point_id": "broadcast-tree-edges",
+   "answer_id": "2835eaf8a4612c2140b84de32f290a8985a2a1e3f782eb710e7f7648e59ff921"
+  },
+  {
+   "number": 98,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "a391e6f1216756f4136c45638c494bf1c3cccf1704a52be18027e964aee9ea73"
+  },
+  {
+   "number": 99,
+   "question_id": "tcp-phases-a",
+   "point_id": "congestion-avoidance-growth",
+   "answer_id": "6576a72573dec0f79a12a55b14367d5c5a2d3d24746f9f0a0199ce7500571c26"
+  },
+  {
+   "number": 100,
+   "question_id": "bridge-table",
+   "point_id": "less-congestion",
+   "answer_id": "c952a87c1e1509a3d89d88b20a0ccd27446517c85816e27a5f179e9f55b862b6"
+  },
+  {
+   "number": 101,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "no-clock-recovery",
+   "answer_id": "71dcbcfeb34a956c1a4f525d0afff135f174a4abafb8a1c7fe722b27f346f67b"
+  },
+  {
+   "number": 102,
+   "question_id": "mobile-routing",
+   "point_id": "medium-access",
+   "answer_id": "35f0a32a0d2155da0df1df6cb11c105a7809b0bdd238598ac5886d4f853f2b0d"
+  },
+  {
+   "number": 103,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "6b14b6799179c51cbaa01af9762e981a5f14614e9769a13513a3a1b53e773441"
+  },
+  {
+   "number": 104,
+   "question_id": "frame-bursting",
+   "point_id": "delay",
+   "answer_id": "34bcb5df1e99776f41a66d70c448d9d945f8dfe8c5c0dfae93ea58d82f2c31ce"
+  },
+  {
+   "number": 105,
+   "question_id": "reverse-path",
+   "point_id": "fewer-duplicates",
+   "answer_id": "2920d994ca63c2a07011ce863785e7c6715613ae7fc61a23beabfb313b971796"
+  },
+  {
+   "number": 106,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "ae3c6761c2c3c56a3f6eef067eae8cd107a71959cf74094c72587755a1ca5eb4"
+  },
+  {
+   "number": 107,
+   "question_id": "reverse-path",
+   "point_id": "forwarding-check",
+   "answer_id": "f57929641d1dc7664606b6ced226cbf048434bff7fdf6d7e3c09fa7177ee0bea"
+  },
+  {
+   "number": 108,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "16f926474ff2415653389eebe870c1ce5dd42af512ecd40c69fb104e972a5463"
+  },
+  {
+   "number": 109,
+   "question_id": "bridge-table",
+   "point_id": "less-duplication",
+   "answer_id": "e63cc4f74665a24866a33aa5851ec075d20df09dfb8e831c7abb4a2ca402085b"
+  },
+  {
+   "number": 110,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "binary-encoding",
+   "answer_id": "787367313957904e62bd0f25442b81cf0c24ba414c63fa36d24f696f50132d90"
+  },
+  {
+   "number": 111,
+   "question_id": "tcp-phases-a",
+   "point_id": "congestion-avoidance",
+   "answer_id": "a32b98789ac5392ca20ea7990c73d720658b983c9d676dff3b7e489feb40ad5b"
+  },
+  {
+   "number": 112,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "0623393e136f35c96020ff06354f74dc1e8c476bac7999067b37e259bd18e488"
+  },
+  {
+   "number": 113,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "bandwidth",
+   "answer_id": "564b222bdbcbd930ecc379be26ac3613ce3782fb0a6878faa3ea5a59c1d75ccb"
+  },
+  {
+   "number": 114,
+   "question_id": "tcp-phases-b",
+   "point_id": "slower-growth",
+   "answer_id": "c64fa92d6ddd79f68fd7233397a139f927db3d6a1e016a52717f11f8b60da7bb"
+  },
+  {
+   "number": 115,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "8915c3b0366d175b4b1305251449f26fa9adbc0350694a9c34a8bedd4dc0e26a"
+  },
+  {
+   "number": 116,
+   "question_id": "tcp-phases-b",
+   "point_id": "slower-growth",
+   "answer_id": "c4f41ee8153ff6fd01ab24894a431b20170199981604dba1cfc21314823838ad"
+  },
+  {
+   "number": 117,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "bandwidth",
+   "answer_id": "80059dabf3da659319e72c30ce2ff46712729a8f33024c0b35a5fe9ff19b5b98"
+  },
+  {
+   "number": 118,
+   "question_id": "bridge-table",
+   "point_id": "less-congestion",
+   "answer_id": "4650df9d09cbf333fe2462bebc16d08802b887cf2b1fcd2a578b5b1803c82790"
+  },
+  {
+   "number": 119,
+   "question_id": "tcp-phases-a",
+   "point_id": "slow-start",
+   "answer_id": "94a75dda6fd6afeccc17f5fa95e753bd7f429fa8bfa8476bf5a37b92600a9bc4"
+  },
+  {
+   "number": 120,
+   "question_id": "link-service-classes",
+   "point_id": "confirmed-resends",
+   "answer_id": "b40d4b510c4e1501641a5da17ed705b3dc563d15e70f810cfb54eeeff090ef6f"
+  },
+  {
+   "number": 121,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "f749407f9ef08de318128338a866d81762b8e0e292d6b4390b246859d8be5bb3"
+  },
+  {
+   "number": 122,
+   "question_id": "spanning-tree",
+   "point_id": "group-information",
+   "answer_id": "0bed75334018bbf9e0075a76cb9407dae662e8ff3c4288867d6101ac45158188"
+  },
+  {
+   "number": 123,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "b17e8a917f1df17794d83ce9fc2c041f53097647f3577a2e16e70e29864a0299"
+  },
+  {
+   "number": 124,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "bc0f5e32750babebd32024cab6f5850a49df1fa64088bde870c322a05332e63e"
+  },
+  {
+   "number": 125,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "bandwidth",
+   "answer_id": "3d02c1806cf3a39015d85af95ec537ebcfdde205b68a2fb50895b0ef1bb8ac3e"
+  },
+  {
+   "number": 126,
+   "question_id": "bridge-table",
+   "point_id": "selective-forwarding",
+   "answer_id": "d898a6af0f5adf49ebdd1ca17f1407a3a265555402c3218df4b3316023bf0313"
+  },
+  {
+   "number": 127,
+   "question_id": "tcp-phases-a",
+   "point_id": "threshold-halved",
+   "answer_id": "62ab79a564cf62712be5b308e2d35bb4df637f572724619da27ea949b5c8c5e0"
+  },
+  {
+   "number": 128,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "a009a5b0b5701f6c1413bbfb70246c1613802e7b3b65821e8455da9bd701dcf7"
+  },
+  {
+   "number": 129,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "bc314206ab32c4c247d4c0d36ab495e639a427f22903b0e603678f79fe404306"
+  },
+  {
+   "number": 130,
+   "question_id": "collision-diameter",
+   "point_id": "smaller",
+   "answer_id": "f63ef8ce7f0530b3185f5b316b60ae997a548113d5f4b36ca2cc11461e1be6fc"
+  },
+  {
+   "number": 131,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "f106a22ba35dab1179e5634191fee4caa372453ce76832acff0962da4062c271"
+  },
+  {
+   "number": 132,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "44b2a8db95dfdb3041db0abb23554843a84d99892a98b4bc71303855254b3970"
+  },
+  {
+   "number": 133,
+   "question_id": "frame-bursting",
+   "point_id": "several-frames",
+   "answer_id": "87b07713f85ba0f15dd354b086e26be293b7908c8de222a5602762d2264cf0cf"
+  },
+  {
+   "number": 134,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "944786b0100ff59abd4fadbd45478f8e0056d6654dc21001b490cdebc799f73e"
+  },
+  {
+   "number": 135,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "eb5a28026fac566f6c385a83119cd8d8cc7b31cdafb015f4e494713152d58a8e"
+  },
+  {
+   "number": 136,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "bandwidth",
+   "answer_id": "d6be46ff958b74be622624764ce03a83ec04eb00f35666b72c7a61ac6dd61f04"
+  },
+  {
+   "number": 137,
+   "question_id": "reverse-path",
+   "point_id": "broadcast-tree-edges",
+   "answer_id": "c596e11af3a0aef9d8448a6d74d864b58884bae7944a65635c33b33f393b3591"
+  },
+  {
+   "number": 138,
+   "question_id": "mobile-routing",
+   "point_id": "exposed-terminal",
+   "answer_id": "7632a3a1d7b031ee484141e3a978931a250255c7ea10827a5a1663f9a2b4bcc0"
+  },
+  {
+   "number": 139,
+   "question_id": "tcp-phases-a",
+   "point_id": "congestion-avoidance-growth",
+   "answer_id": "9beea5ad7f86c848b2325c3bd7be7f51b222f30f3fcc964cc52d0f0218065a61"
+  },
+  {
+   "number": 140,
+   "question_id": "link-service-classes",
+   "point_id": "unconfirmed-no-connection",
+   "answer_id": "d3f7bd8dd30d8dbd83477b7e1aecb41de1161e59bbe37ab88d598fc4efa4de8e"
+  },
+  {
+   "number": 141,
+   "question_id": "collision-diameter",
+   "point_id": "tenth",
+   "answer_id": "38c073eab121a0bf3737082e3a60fb3723906917d83cb6d1baccf87772f953dc"
+  },
+  {
+   "number": 142,
+   "question_id": "tcp-phases-a",
+   "point_id": "growth-per-segment",
+   "answer_id": "a7c4e4d3ed1cca66c27510324d32c3e62fd775c0b6ec840d4757d6ce84dbc071"
+  },
+  {
+   "number": 143,
+   "question_id": "tcp-phases-b",
+   "point_id": "threshold-constant",
+   "answer_id": "e33ac828feb321a222635cb5005db0e06ceee740b7e6e1fd14515ef20497b2c4"
+  },
+  {
+   "number": 144,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "36ec843c63d62ad33176741a1d2b5e0f1c8ca352486ffc5e09c3c20f68b82778"
+  },
+  {
+   "number": 145,
+   "question_id": "mobile-routing",
+   "point_id": "scalability",
+   "answer_id": "2d1a6695aed37803292fd1d6df1e67e3a0fcc35ec7987ac2e2bcb58ea6253b74"
+  },
+  {
+   "number": 146,
+   "question_id": "bridge-table",
+   "point_id": "mapping",
+   "answer_id": "aa12faa1de2de5a01b31029576ecc3816b991da7dea6498e8fc2b001aa2eff24"
+  },
+  {
+   "number": 147,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "9767cbf2f4c4375457f146c65cba8926ed1ae623298be89631dfa2698d0957ea"
+  },
+  {
+   "number": 148,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "3841a69ec3ec340da4c6d80c6efc81d12f83325b4e8023317e4f296562f81e22"
+  },
+  {
+   "number": 149,
+   "question_id": "mobile-routing",
+   "point_id": "quality-of-service-described",
+   "answer_id": "c951f101e65297a59829bbccb9ae5d165d8140b524c6448cf25c3232d232923d"
+  },
+  {
+   "number": 150,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "binary-encoding",
+   "answer_id": "b0935db0bd0219c068fed45488e909704c75c93eeb6c9fa9f77fd91dff95456a"
+  },
+  {
+   "number": 151,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "b487cb2fe0bbfdb732057c8cfa88de0b132ad8c6dcf304b16f74ed0ecc38e76c"
+  },
+  {
+   "number": 152,
+   "question_id": "mobile-routing",
+   "point_id": "security-described",
+   "answer_id": "8247e7d111f61d08de265517c2b392c4166962de2a01e7b712eb2c448a140852"
+  },
+  {
+   "number": 153,
+   "question_id": "spanning-tree",
+   "point_id": "unique-path",
+   "answer_id": "493019fa145ff0f0bd788d0c488aad9677dac05e58b1981542d355fb068f9bd9"
+  },
+  {
+   "number": 154,
+   "question_id": "frame-bursting",
+   "point_id": "several-frames",
+   "answer_id": "2824947cfbbc4cf736f9545ae28a5fba98dc625eb2aaaada2f5d0252a2cb0a4a"
+  },
+  {
+   "number": 155,
+   "question_id": "reverse-path",
+   "point_id": "broadcast-learning",
+   "answer_id": "c4b90bfb8654945e6f1c58b0ccbaa9ecb2a1eef7393be35da8c3b823b8cb6df5"
+  },
+  {
+   "number": 156,
+   "question_id": "reverse-path",
+   "point_id": "forwarding-to-others",
+   "answer_id": "71dc66c387f69ff48c1e51141e70557dad4ca34cef36c616214951b2f6417725"
+  },
+  {
+   "number": 157,
+   "question_id": "link-service-classes",
+   "point_id": "unconfirmed-loss",
+   "answer_id": "ef95370ade4d51eaf711615a32d420ff1b33f801a9eb2e9081e6ac70ee95c72e"
+  },
+  {
+   "number": 158,
+   "question_id": "link-service-classes",
+   "point_id": "unconfirmed-no-flow-control",
+   "answer_id": "726c182bd3d114f6871f6fd8f456fbb58a69efccfd19691ef4af4784ce7ea8c7"
+  },
+  {
+   "number": 159,
+   "question_id": "frame-bursting",
+   "point_id": "keeps-channel",
+   "answer_id": "9996338cc6dda794682ab6334d2266f92ca222d8a23936b3b0c7539459dcfccf"
+  },
+  {
+   "number": 160,
+   "question_id": "reverse-path",
+   "point_id": "fewer-duplicates",
+   "answer_id": "ab7ecfa69a11327935dba1fe417158d5a473d326a3cafeb15913b46fb8afbc9a"
+  },
+  {
+   "number": 161,
+   "question_id": "frame-bursting",
+   "point_id": "delay",
+   "answer_id": "ce6116b16d1830ec44b87ff41aab1fc4d024c82ec213e8672fc4fe05c6b155b2"
+  },
+  {
+   "number": 162,
+   "question_id": "link-service-classes",
+   "point_id": "confirmed",
+   "answer_id": "77995d0a524bb4e1fed2e223cc4c6022b1cd04aa6760d6bf2f1ad9ec1aec3c4f"
+  },
+  {
+   "number": 163,
+   "question_id": "tcp-phases-b",
+   "point_id": "slow-start",
+   "answer_id": "4c01b45b3f1a2e732f910b092aa663cb1f1aa3064959d2bf50a6225ba065ce2c"
+  },
+  {
+   "number": 164,
+   "question_id": "tcp-phases-a",
+   "point_id": "congestion-avoidance-growth",
+   "answer_id": "792ebfed2bf1f4d8148c23772c231170a85c4596c0940d7ba90699fd2aa7d268"
+  },
+  {
+   "number": 165,
+   "question_id": "frame-bursting",
+   "point_id": "delay",
+   "answer_id": "a3d88e0f91d10bd464383e37b9aa7fa25c939c52ccfb36ca9784c373f1481648"
+  },
+  {
+   "number": 166,
+   "question_id": "spanning-tree",
+   "point_id": "local-trees",
+   "answer_id": "780497246f33bffc4b5445fb6376da17dfba7d60ee616621445908c931fa0cac"
+  },
+  {
+   "number": 167,
+   "question_id": "tcp-phases-a",
+   "point_id": "slow-start",
+   "answer_id": "f060b945823ab5d4a1bb58c8021b06595f76127f00c3636b494b9708e78aeb2f"
+  },
+  {
+   "number": 168,
+   "question_id": "link-service-classes",
+   "point_id": "unconfirmed",
+   "answer_id": "29ac4b604666deaa1815f05851761bff79ff2aee4bc97abfda52bd32f7059ba9"
+  },
+  {
+   "number": 169,
+   "question_id": "link-service-classes",
+   "point_id": "unconfirmed-no-acknowledgement",
+   "answer_id": "84cd93d4d3403e4dbc6286549fbb1a80845025c785a969c67b91dc25731cda4b"
+  },
+  {
+   "number": 170,
+   "question_id": "spanning-tree",
+   "point_id": "local-trees",
+   "answer_id": "f6eca6a6ce8342190d0a443a9e9267483f410a9d41aeff6205a8a9ba3b50e601"
+  },
+  {
+   "number": 171,
+   "question_id": "tcp-phases-b",
+   "point_id": "slow-start",
+   "answer_id": "791e1dff0da9d48c8b5add822b8a271daac1c1a92609eea0d470814ebfc6169b"
+  },
+  {
+   "number": 172,
+   "question_id": "bridge-table",
+   "point_id": "learns-source",
+   "answer_id": "6f08822a1b887997f6b92c2c7c937aa1872a8f3cccb43a788385bf34fcf11e7f"
+  },
+  {
+   "number": 173,
+   "question_id": "link-service-classes",
+   "point_id": "connection-oriented",
+   "answer_id": "593ce435b1b299736d9b40f2707b63f079e93194e5e6544815efaabfd8520c91"
+  },
+  {
+   "number": 174,
+   "question_id": "bridge-table",
+   "point_id": "better-bandwidth",
+   "answer_id": "44146879a5d5d461bf6b4bd9b9856a7e7bf652ed33d03c69ded729da44056ce0"
+  },
+  {
+   "number": 175,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "f8b4f208f756e1ef53eec8c33c26f7f58b80b98a5688e7537e44d324fbb5af64"
+  },
+  {
+   "number": 176,
+   "question_id": "dqdb-problem",
+   "point_id": "position",
+   "answer_id": "36abf55987772e2742f792c778f815b977a77bd5a5c39b28022b9bcbb5b023b9"
+  },
+  {
+   "number": 177,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "33abb5c2625b4b923e4b6eb6c4a0167987b4d454e060f8551eb2e6f26036e20d"
+  },
+  {
+   "number": 178,
+   "question_id": "frame-bursting",
+   "point_id": "no-padding",
+   "answer_id": "2c133f695c79c4e8fb818e9deb4536d56352fbc3fbcdca33167c7f8708b59b43"
+  },
+  {
+   "number": 179,
+   "question_id": "tcp-phases-b",
+   "point_id": "window-reset",
+   "answer_id": "0b692349e36d8d3eb8f0d79d30bfd8e34ec4c62bdb5bf37999d6ff6e9f5fcbf6"
+  },
+  {
+   "number": 180,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "no-clock-recovery",
+   "answer_id": "c6758a0d919a1bc12a057ae4119fe60700920e1079d86e7dab7e0528817c02a2"
+  },
+  {
+   "number": 181,
+   "question_id": "bridge-table",
+   "point_id": "less-duplication",
+   "answer_id": "f4990d8ac8b75160875542f422147f41b23882740609bc86551860e525fed256"
+  },
+  {
+   "number": 182,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "4273f1fffe779cfdd4eb5537b62d26e87c8089d224615507c6ea2a9a702dffd8"
+  },
+  {
+   "number": 183,
+   "question_id": "bridge-table",
+   "point_id": "mapping",
+   "answer_id": "7d0784bcc0725b2ebb200b3827d3031ccff5577fd658a4457e5453941f89d7af"
+  },
+  {
+   "number": 184,
+   "question_id": "reverse-path",
+   "point_id": "forwarding-check",
+   "answer_id": "6f4f03b15ae486fc9ef123c75a7cceb878341e52aaca0fd82011786d76d6b4d8"
+  },
+  {
+   "number": 185,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "385709139a41ae727de0bf63912e849a602c0fdcfb8c3524e3a995ae91929133"
+  },
+  {
+   "number": 186,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "simple",
+   "answer_id": "35624d0d6f66746b5a6a6f3d7465a8e335abf91ab1bccb1d2c907740b7a10122"
+  },
+  {
+   "number": 187,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "no-clock-recovery",
+   "answer_id": "5e20039e39fe3594f90938607b1bb400fa67f13eebb62bf7d3deb84a725f4887"
+  },
+  {
+   "number": 188,
+   "question_id": "tcp-phases-b",
+   "point_id": "slow-start-growth",
+   "answer_id": "fdf32ff1471ce37e5b4d30ad0d030724df140e4a939bf3b9321ae1a1cf569d39"
+  },
+  {
+   "number": 189,
+   "question_id": "reverse-path",
+   "point_id": "forwarding-to-others",
+   "answer_id": "5b4314e8c3e563146b020998c42d91ee9f1f9f8934dbf80589e190856a2694f0"
+  },
+  {
+   "number": 190,
+   "question_id": "mobile-routing",
+   "point_id": "exposed-terminal-described",
+   "answer_id": "6c5d6de0244e2024da3ebeac967cbb08326cfd55f6b5bdbe6d02241348e7b0bf"
+  },
+  {
+   "number": 191,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "3832749e6b5dab4646f38a857107e6b6145a53f03f1a71dd4c0d4ff398f1161b"
+  },
+  {
+   "number": 192,
+   "question_id": "spanning-tree",
+   "point_id": "unique-path",
+   "answer_id": "e3613ccc6eae6553e1bfeccbe4641f7e5eccd931f82ed800dd896bd79118e32b"
+  },
+  {
+   "number": 193,
+   "question_id": "tcp-phases-b",
+   "point_id": "threshold-constant",
+   "answer_id": "2f42adbad20914576f1825441f8ef4d4edfcb82f5631b8a1da4f1e87671310ff"
+  },
+  {
+   "number": 194,
+   "question_id": "reverse-path",
+   "point_id": "fewer-duplicates",
+   "answer_id": "cc394d5dcbca4800c503a4f925782cb2a302af06aab3cdd046b9e2faf5a8c2e0"
+  },
+  {
+   "number": 195,
+   "question_id": "dqdb-problem",
+   "point_id": "unfair",
+   "answer_id": "ec7d72b4b107426986bbf9a27d7eac12c482b17ccda27fae4f00bb7e8b61c413"
+  },
+  {
+   "number": 196,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "binary-encoding",
+   "answer_id": "92277ed3193bf6039015e56eef16ae2ea9c2a9405b8ecd501cca90377fec6a0a"
+  },
+  {
+   "number": 197,
+   "question_id": "perfect-clock-encoding",
+   "point_id": "no-clock-recovery",
+   "answer_id": "a7894a7fbbe8eeca55da847cdf5b6d3e483afed6ced6a7ded0bb61f1cdbab44f"
+  },
+  {
+   "number": 198,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "75df8f95d1ab7e93de4407aa191b056bc58680402f70f34fc39e314fa42ce568"
+  },
+  {
+   "number": 199,
+   "question_id": "duplicate-why",
+   "point_id": "acts-twice",
+   "answer_id": "4bf6688d0daa5d7256a98d454e65128dc98f0ec864083d66814b34d3f460a4d4"
+  },
+  {
+   "number": 200,
+   "question_id": "bridge-table",
+   "point_id": "less-congestion",
+   "answer_id": "7ab03949bb8c7fa91728aeb562847c99e674ab64d288d2cf3ff46f9bb46c8011"
+  }
+ ]
+}

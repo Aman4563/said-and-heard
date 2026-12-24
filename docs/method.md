@@ -3,7 +3,7 @@
 ## Marking schemes
 
 Every question has a marking scheme in [schemes](../schemes): a list of points that an answer can
-cover. The schemes are reviewed and frozen. Nothing marks an answer yet.
+cover. The schemes are reviewed and frozen.
 
 ### Who wrote them, and from what
 
@@ -81,3 +81,126 @@ multiplied by the lead's value.
 - **Something the question asks for and the reference answer leaves out.** `duplicate-methods` asks for
   an advantage of each method, but the reference answer names none. Both AI readers, which
   share a maker, said so, and the question was [left out](questions.md#questions-left-out).
+
+## Marking an answer
+
+Two simple baselines and two small entailment models can mark an answer. How well each agrees with the
+people who graded the answers is not reported yet.
+
+**What a scorer reads.** Every scorer reads normalised words: lower case, no punctuation, one space
+between words. A typed answer goes in the way a perfect transcript of it would. Typed and heard answers go
+through the same function, so a mark doesn't depend on capitals, except for a few letters such as "ß" and
+"Σ". Punctuation can matter in numbers, abbreviations, list marks, signs such as "->" and words such as
+"its" and "it's": "10,000" is one word, and "10 000" is two.
+A contraction keeps its apostrophe in the text a model reads ("doesn't", not "doesnt"), because the
+models were trained on ordinary text; words are still matched without the apostrophe, so "dont" and
+"don't" are one word. This is the main input. The points are used as they are written in the scheme. The [rules](#normalised-words)
+are below.
+
+Both models also run on the text as it was typed. That run is only a comparison: it shows what
+normalising costs, and it can't replace the main one, even if it does better. This was decided before any
+answer had been marked by a model.
+
+**Windows.** The words are cut into overlapping windows: 16 words at every 8th word, and 32 words at
+every 16th. The last one ends with the answer. An answer of up to 16 words is one window.
+
+**Looking for a point.** Every window is compared with the point's statement, and the window with
+the highest value counts. Every word keeps its place in the original text, so the quote behind a
+mark is always cut from the answer as it was written. The point is covered if its value reaches a cut-off.
+
+| Scorer | Value of a window |
+|---|---|
+| Length | None. It is the number of normalised words in the answer, and says nothing about single points |
+| Overlap | The share of the statement's content words that are in the window |
+| `nli-xsmall`, `nli-small` | The chance that the statement follows from the window, from an [entailment model](DATA_TERMS.md#models) |
+
+The models are used as published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
+can depend on what else is in the batch.
+
+**How close the 8-bit files are.** They don't always decide like a model's full weights. The two were
+compared on 20 answers to each question, 240 answers with 1,640 points in all, at the cut-offs of the 8-bit
+file. The decision was the same for 96.3% of the points with `nli-xsmall`, and for 81.3% with `nli-small`.
+The 8-bit file of `nli-small` errs towards "covered": in 285 of its 306 differences, only the 8-bit file
+marks the point as covered. Both 8-bit files stay in as they were published.
+
+**Cut-offs.** A scorer has one cut-off for all points, from 0.01 to 0.99. The questions are in six folds.
+For each fold, the cut-off is the one with the highest weighted kappa between marks and grades on the
+answers of the other five. If several tie, the middle one is used. A fold's own grades never set its
+cut-off. Kappa uses squared differences between the marks and grades themselves, so neither is rounded.
+
+**Comparing with people.** The mark is what is compared, not the values behind it. Rank agreement is
+Spearman's correlation within each ranked question, averaged over questions. The two TCP questions
+count as one. If all answers to a question get the same mark, its agreement counts as 0.
+
+**Before any of this existed,** 200 pairs of an answer and a point were [drawn](../src/saidheard/pairs.py)
+for two AI readers from the same maker to label: 16 or 17 for each question, each with another answer.
+A reader sees the question, the point and the answer, without a grade.
+
+To repeat it, on a commit without changes:
+
+```sh
+uv run python -m saidheard.marks fetch
+uv run python -m saidheard.marks evidence overlap
+uv run python -m saidheard.marks evidence nli-xsmall
+uv run python -m saidheard.marks evidence nli-small
+uv run python -m saidheard.marks evidence nli-xsmall-typed
+uv run python -m saidheard.marks evidence nli-small-typed
+uv run python -m saidheard.marks save .cache/marks
+```
+
+A long run stops after 40 minutes and goes on when it is started again on the same commit. Finished work
+is refused if the schemes or the code behind it have changed since. To compare the 8-bit file of a model
+with its full weights:
+
+```sh
+uv run python -m saidheard.marks fetch --full
+uv run --group full python -m saidheard.marks evidence nli-xsmall --full
+uv run python -m saidheard.marks compare nli-xsmall
+```
+
+**What is recorded.** [marks.lock.json](../eval/marks.lock.json) holds the SHA-256 of every file of marks,
+with the commit, data, schemes and model file behind it. New files also name the machine, the library
+versions and the SHA-256 of the evidence. The six files that are listed now were made on a Mac before that,
+and so were the two percentages above. The code has changed since, so it refuses their evidence. At the
+commit that the list names, 7bebe0c, the saved evidence still gives all six files byte for byte. On 24
+December 2026, both models also scored 20 of the answers again at that commit, and every mark was the
+same.
+
+### Normalised words
+
+[words.py](../src/saidheard/words.py) holds the rules and
+[its tests](../tests/unit/test_words.py) show each one. What a listener could not hear is dropped. A
+symbol becomes a word only where its meaning is clear. The rules were written while looking at
+development answers, but not at grades or marks.
+
+| In the answer | Rule | Example |
+|---|---|---|
+| Capitals, styled letters | Lower case. Unicode NFKC turns styled letters into plain ones. Letters of other alphabets stay | `𝐓𝐂𝐏` → tcp |
+| Apostrophe in a word | Kept in what a scorer reads, in a canonical form, so a model sees well-formed text. Words are matched without it, so "dont" and "don't" count as the same word | don't → don't |
+| Hyphen, underscore, other punctuation | Separates words | three-way → three way |
+| Dotted abbreviation | Joined | e.g. → eg |
+| Decimal number | Stays one word. A missing zero is added, and a decimal comma after a zero becomes a point | .5 and 0,5 → 0.5 |
+| Grouped number | Joined | 10,000 → 10000 |
+| Whole number up to 12; 1st, 2nd, 3rd | Written as a word, because "2" and "two" sound the same. Larger numbers stay digits | 2 → two |
+| Unit after a number | Separated | 10Mb → ten mb |
+| Slash | "per" in a rate, "divided by" between a word and a whole number, otherwise dropped | Mb/s → mb per s; cwnd/2 → cwnd divided by two; CSMA/CD → csma cd |
+| 1/2, 1/3, 1/4, 1/10 | Read as fractions, but not after words such as "phase" | 1/2 → one half |
+| = ≠ < > <= >= | Read out between two values. For = and the signs with two parts, a value on the right is enough | cwnd >= 5 → cwnd greater than or equal to five |
+| + ++ | "plus", "plus plus" | cwnd++ → cwnd plus plus |
+| * × ^ % & | "times" beside a number, "to the power of", "percent", "and" | 10^-6 → ten to the power of minus six |
+| Arrows, ~, brackets, quotation marks, other symbols | Dropped. An arrow can mean "to", "then" or "so" | a -> b → a b |
+| Line breaks, bullets, "1." or "a)" before a line, "2)" within one | Dropped | 1. Slow start → slow start |
+
+**Limits.** Some things that sound the same still come out differently, and some meaning is lost:
+
+- Numbers above 12 written as words, other ordinals, and units written out: "twenty" and "20", "Mb" and
+  "megabits". Mb and MB become the same.
+- A minus sign outside a power, a slash before a bracket or between two other numbers, "about" for ~, and
+  a decimal comma after another digit than zero.
+- "1." within a line and "(1)" in a sentence are read as "one", though they may be list marks. A line that
+  begins with a one or two digit number and a full stop loses the number.
+- "e-mail" and "email", and other spellings of one word, stay different. A bare contraction that is
+  also an ordinary word (cant, wont, were, well, its, id, ill, wed, lets) is left as written, in case
+  it was meant as that word; only a written apostrophe ("can't") makes it a contraction in the text
+  read. The matching ignores the apostrophe either way.
+- A symbol may be said in other words than these. "cwnd / 2" can be spoken as "half of cwnd".

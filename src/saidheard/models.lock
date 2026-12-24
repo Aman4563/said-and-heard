@@ -1,0 +1,48 @@
+{
+  "nli-xsmall": {
+    "repo": "cross-encoder/nli-deberta-v3-xsmall",
+    "revision": "a150876415327c80daeff35ca6f68f5ed8cf5c24",
+    "licence": "Apache-2.0",
+    "files": {
+      "config.json": {
+        "sha256": "8d9f07bf7ba54a6fc3b1962483056f94c39dcf188db4cf61843e1c88f94b2342",
+        "bytes": 1053
+      },
+      "tokenizer.json": {
+        "sha256": "5124ef2ead1a10a717703bc436de7f353da76d6340e4587719b42b1693707964",
+        "bytes": 8656624
+      },
+      "onnx/model_qint8_arm64.onnx": {
+        "sha256": "ef41fe8474f6070373f97fbe8362461d55108f387723280fcdb64f8015133db2",
+        "bytes": 87377068
+      },
+      "model.safetensors": {
+        "sha256": "4e4fc4977f8d29d2a164255c8f69b9d6c158deeb309bb5e70445b94666ccd9e9",
+        "bytes": 283353172
+      }
+    }
+  },
+  "nli-small": {
+    "repo": "cross-encoder/nli-deberta-v3-small",
+    "revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+    "licence": "Apache-2.0",
+    "files": {
+      "config.json": {
+        "sha256": "885d0dceae8fa5c136da9209121ec9eb11160488e840de3bc1f29353674e5712",
+        "bytes": 1052
+      },
+      "tokenizer.json": {
+        "sha256": "5124ef2ead1a10a717703bc436de7f353da76d6340e4587719b42b1693707964",
+        "bytes": 8656624
+      },
+      "onnx/model_qint8_arm64.onnx": {
+        "sha256": "a1da6815c8da542d16381c7d84892d409b4b6604d655bb3054ecb15dd8714e6e",
+        "bytes": 172503006
+      },
+      "model.safetensors": {
+        "sha256": "ebc79588dd73ccfb6a3f6078519cfbf512c5305384c5ea1845bc71cd32216e86",
+        "bytes": 567605820
+      }
+    }
+  }
+}

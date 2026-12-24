@@ -45,13 +45,25 @@ python_version = "3.12"
 strict = true
 
 [[tool.mypy.overrides]]
-module = "pyarrow.*"
+module = ["onnx.*", "onnxruntime.*", "pyarrow.*", "torch.*", "transformers.*"]
 ignore_missing_imports = true
 
 [dependency-groups]
+models = [
+    "numpy>=2.5",
+    "onnxruntime>=1.32",
+    "tokenizers>=0.23.1",
+]
+# Only for comparing the small model files with the full ones.
+full = [
+    "torch>=2.16",
+    "transformers>=5.27",
+]
 dev = [
+    { include-group = "models" },
     "jsonschema>=4.25",
     "mypy>=2.5.0",
+    "onnx>=1.24",
     "pytest>=9.0.2",
     "ruff>=0.17.8",
     "types-PyYAML>=6.0",
