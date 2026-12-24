@@ -241,6 +241,23 @@ If the tuned model reaches both and every check points the same way, it has pass
 result is undecided until the comparison has been repeated with the 45 models. If the tuned model doesn't
 reach both, no check can rescue it.
 
+#### Where it runs
+
+This was fixed on 24 December 2026, before a tuned model had marked an answer.
+
+- **One type of machine.** Everything that is compared runs on GitHub's `ubuntu-24.04-arm` machines: length,
+  overlap, the untuned models and all 18 tuned ones. The marks that were made on a Mac are not used. Every
+  file names the processor it was made with. If these machines have more than one kind, all of them count,
+  and the kinds are listed with the result.
+- **Limits.** One tuned model may take 5 hours and 12 GB of memory, and everything together 60 machine-hours.
+  A trial with one `nli-small` and one `nli-xsmall` measures time and memory first. It also compares the 8-bit
+  files, but no mark with a grade. If it points to more than these limits, the tuning doesn't start.
+- **No early look.** Logs show progress and checks, never how well a scorer agrees with people. The comparison
+  is made once, when all marks are there.
+- **What leaves a machine.** IDs, numbers and hashes. No answer, no grade and no weights of a model.
+- **One result for each tuned model.** A job that failed may run again, from the beginning. A second result for
+  the same model is refused.
+
 #### Corrections before a tuned model had marked an answer
 
 These were made on 24 December 2026, when no tuned model had been saved.
