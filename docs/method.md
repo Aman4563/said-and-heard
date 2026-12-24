@@ -223,10 +223,24 @@ The tuned model has to reach both of these:
    these marks that they have labelled. A mark on which they disagree counts as not accepted. The share is
    always given with its interval, but it is the share itself that has to reach 80%.
 
-The same holds for the two untuned models. As three models are tried, 98.3% intervals are reported as well.
+The same holds for the two untuned models. As three models are tried, 98.3% intervals are reported as well,
+but the 95% ones decide.
 
 If this tuning falls short, there is one more attempt that changes one thing: either all layers learn, or
-`nli-small` is tuned instead. There is no third one.
+`nli-small` is tuned instead. The result of that one stands. There is no third.
+
+**Which marks the readers check.** Two AI readers from the same maker have labelled the 200 pairs that were
+drawn before any scorer existed, with seed 20261223. The ones that a model marks as "covered" count for it.
+
+- **Size:** if there are fewer than 100 of them, the missing ones are drawn from the model's other "covered"
+  marks. As many points that it does not count as covered are drawn in the same way and mixed in.
+- **Order:** the questions take turns. Hashes of the seed 20261224 and the IDs set the order of the questions,
+  and of the marks within each.
+- **When:** for all three models, whatever their result, and before any mark is compared with a grade.
+- **What a reader sees:** the question, the point and the answer. No grade, no mark, not which model a pair was
+  drawn for, and not why it was drawn. The two readers work separately.
+- **What counts:** a model's share is taken from the first 200 pairs and those drawn for it. Pairs that were
+  drawn for another model would favour marks on which the two models agree.
 
 **Two checks** go with it because of the limit of the cut-offs. Avoiding that limit fully would take 45 more
 models.
@@ -246,15 +260,20 @@ reach both, no check can rescue it.
 This was fixed on 24 December 2026, before a tuned model had marked an answer.
 
 - **One type of machine.** Everything that is compared runs on GitHub's `ubuntu-24.04-arm` machines: length,
-  overlap, the untuned models and all 18 tuned ones. The marks that were made on a Mac are not used. Every
-  file names the processor it was made with. If these machines have more than one kind, all of them count,
-  and the kinds are listed with the result.
+  overlap, the untuned models and all 18 tuned ones. The marks that were made on a Mac are not used.
+- **Two processors.** These machines have a Neoverse-N2 or a Neoverse-V3, and a job can't choose. Every file
+  names its processor. All 18 tuned models count, whichever they ran on, and the result says how many ran on
+  each. On the same processor, a tuned model should come out the same again. On the other one, the last digits
+  can differ. Both are measured first, with a model that learns from placeholders instead of grades.
 - **Limits.** One tuned model may take 5 hours and 12 GB of memory, and everything together 60 machine-hours.
   A trial with one `nli-small` and one `nli-xsmall` measures time and memory first. It also compares the 8-bit
   files, but no mark with a grade. If it points to more than these limits, the tuning doesn't start.
 - **No early look.** Logs show progress and checks, never how well a scorer agrees with people. The comparison
-  is made once, when all marks are there.
-- **What leaves a machine.** IDs, numbers and hashes. No answer, no grade and no weights of a model.
+  is run once, when all marks and all labels are there. No agreement is computed from the new marks before
+  that single run.
+- **What leaves a machine.** IDs, numbers and hashes. No answer, no grade and no weights of a model. Anyone
+  who is signed in to GitHub can download the marks of a job as soon as it has finished, so others could
+  compute the result earlier.
 - **One result for each tuned model.** A job that failed may run again, from the beginning. A second result for
   the same model is refused.
 
