@@ -284,8 +284,8 @@ This was fixed on 24 December 2026, before a tuned model had marked an answer.
 - **What leaves a machine.** IDs, numbers and hashes. No answer, no grade and no weights of a model. Anyone
   who is signed in to GitHub can download the marks of a job as soon as it has finished, so others could
   compute the result earlier.
-- **One result for each tuned model.** A job that failed may run again, from the beginning. A second result for
-  the same model is refused.
+- **One result for each tuned model.** A job that failed may run again, from the beginning. Once a model's result
+  is there, that one counts, and its job does nothing when it runs again.
 
 #### Corrections before a tuned model had marked an answer
 

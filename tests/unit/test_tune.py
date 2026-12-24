@@ -8,6 +8,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
+from statistics import fmean
 from typing import Any
 
 import onnx
@@ -388,10 +389,16 @@ def quick(pinned: Path, monkeypatch: pytest.MonkeyPatch) -> Parts:
         small.write_text(model)
         return small
 
+    def opened(home: Path) -> Callable[[str, str], float]:
+        """The file of every seed gives another share of the overlap."""
+        words = (home / entail.SMALL).read_text().replace(",", "").split()
+        share = 1 / int(words[words.index("seed") + 1]) if "seed" in words else 1
+        return lambda window, statement: share * overlap(window, statement)
+
     monkeypatch.setattr(data, "load", lambda side: planted())
     monkeypatch.setattr(entail, "load", lambda name, weights: overlap)
     monkeypatch.setattr(entail, "torch_model", load)
-    monkeypatch.setattr(entail, "open_model", lambda home: overlap)
+    monkeypatch.setattr(entail, "open_model", opened)
     monkeypatch.setattr(tune, "in_batches", lambda model, encode: look_up)
     monkeypatch.setattr(tune, "tune_fold", learn)
     monkeypatch.setattr(tune, "export_int8", export)
@@ -441,6 +448,7 @@ def test_the_answers_of_a_fold_never_reach_its_training(quick: Parts) -> None:
 
 def test_all_steps(quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str]) -> None:
     everything()
+    assert [seed for seed, _ in quick.learnt] == [s for s in tune.SEEDS for _ in data.folds()]
     capsys.readouterr()
     assert run("compare") == 0
     shown = capsys.readouterr().out.splitlines()
@@ -482,6 +490,18 @@ def test_all_steps(quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str
         assert seal[name]["model"] == marks.model_hash(tune.START, entail.FULL)
         assert not {"fold", "seed", "file", "evidence"} & set(seal[name])
     assert not {"kappa", "spearman", "agreement", "cut-off"} & set(printed.lower().split())
+
+
+def test_the_tuned_marks_come_from_the_average_of_the_seeds(quick: Parts, pinned: Path) -> None:
+    everything()
+    assert run("save", pinned / ".cache/marks") == 0
+    values = []
+    for name in (*(f"{tune.TUNED}-s{seed}" for seed in tune.SEEDS), tune.TUNED):
+        saved = json.loads((pinned / f".cache/marks/{name}.json").read_text())
+        values.append([point["p"] for one in saved["answers"] for point in one["points"]])
+    *seeds, tuned = values
+    assert len({tuple(some) for some in values}) == len(seeds) + 1
+    assert tuned == pytest.approx([fmean(some) for some in zip(*seeds, strict=True)], abs=1e-5)
 
 
 def test_the_untuned_model_runs_once(quick: Parts) -> None:

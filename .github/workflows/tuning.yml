@@ -9,8 +9,8 @@ name: Tuning rehearsal
 # A job leaves IDs, numbers and hashes. No answer, no grade and no weights of a model. No log shows
 # how well a scorer agrees with people.
 #
-# A job that failed can run again, from the beginning. It uploads only what is finished, and a name
-# can be used once in a run, so a second result for the same thing is refused.
+# A job that failed can run again, from the beginning. It uploads only what is finished. Once the run
+# has a job's result, that one counts, and running the job again does nothing.
 on:
   push:
     branches: [runs/rehearsal]
@@ -44,11 +44,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/ready
+      - id: ready
+        uses: ./.github/actions/ready
         with:
+          result: ${{ matrix.file }}
           models: ${{ matrix.model }}
       - run: uv run python -m saidheard.marks evidence ${{ matrix.scorer }} --minutes 290
+        if: steps.ready.outputs.needed == 'yes'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           name: ${{ matrix.file }}
           path: .cache/evidence/${{ matrix.file }}.jsonl
@@ -64,11 +68,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/ready
+      - id: ready
+        uses: ./.github/actions/ready
         with:
+          result: nli-xsmall-likeliest
           models: nli-xsmall --full
       - run: uv run python -m saidheard.tune prepare
+        if: steps.ready.outputs.needed == 'yes'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           name: nli-xsmall-likeliest
           path: .cache/evidence/nli-xsmall-likeliest.jsonl
@@ -84,11 +92,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/ready
+      - id: ready
+        uses: ./.github/actions/ready
         with:
+          result: nli-xsmall-exported
           models: nli-xsmall --full
       - run: uv run python -m saidheard.tune export
+        if: steps.ready.outputs.needed == 'yes'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           name: nli-xsmall-exported
           path: .cache/evidence/nli-xsmall-exported.jsonl
@@ -112,10 +124,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/ready
+      - id: ready
+        uses: ./.github/actions/ready
         with:
+          result: f${{ matrix.fold }}-s${{ matrix.seed }}
           models: nli-xsmall --full
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           name: nli-xsmall-likeliest
           path: .cache/evidence
@@ -123,8 +138,10 @@ jobs:
         if: matrix.fold == 2 && matrix.seed == 2 && github.run_attempt == 1
         run: exit 1
       - run: uv run python -m saidheard.tune fit --fold ${{ matrix.fold }} --seed ${{ matrix.seed }}
+        if: steps.ready.outputs.needed == 'yes'
       # The 8-bit file stays behind in the same folder.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           name: f${{ matrix.fold }}-s${{ matrix.seed }}
           path: |
@@ -143,23 +160,34 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/ready
+      - id: ready
+        uses: ./.github/actions/ready
+        with:
+          result: marks
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           pattern: nli-*
           path: .cache/evidence
           merge-multiple: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           pattern: f*-s*
           path: .cache/tuned
       - run: uv run python -m saidheard.marks evidence overlap
+        if: steps.ready.outputs.needed == 'yes'
       # How close the files of a model are to each other. This is not how well they mark.
       - run: uv run python -m saidheard.marks compare nli-xsmall
+        if: steps.ready.outputs.needed == 'yes'
       - run: uv run python -m saidheard.marks compare nli-small
+        if: steps.ready.outputs.needed == 'yes'
       - run: uv run python -m saidheard.tune compare
+        if: steps.ready.outputs.needed == 'yes'
       - run: uv run python -m saidheard.tune save .cache/marks
+        if: steps.ready.outputs.needed == 'yes'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.needed == 'yes'
         with:
           name: marks
           path: |
