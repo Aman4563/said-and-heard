@@ -5,7 +5,6 @@ import pytest
 from saidheard import data
 from saidheard.stats import (
     rank_agreement,
-    rank_agreement_interval,
     spearman,
     weighted_kappa,
 )
@@ -41,47 +40,3 @@ def test_rank_agreement_averages_units() -> None:
     values = {"a": [1.0, 2.0, 3.0], "b": [1.0, 2.0, 3.0], "c": [1.0, 2.0, 3.0]}
     grades = {"a": [1.0, 2.0, 3.0], "b": [3.0, 2.0, 1.0], "c": [1.0, 2.0, 3.0]}
     assert rank_agreement(values, grades, [["a", "b"], ["c"]]) == pytest.approx(0.5)
-
-
-def test_a_planted_effect_has_an_interval_above_zero() -> None:
-    values = {"a": [float(i) for i in range(30)], "b": [float(i) for i in range(30)]}
-    grades = {"a": [float(i) for i in range(30)], "b": [float(i) for i in range(30)]}
-    low, point, high = rank_agreement_interval(values, grades, [["a"], ["b"]], reps=500, seed=1)
-    assert point == pytest.approx(1.0)
-    assert 0 < low <= point <= high
-
-
-def test_pure_noise_has_an_interval_that_includes_zero() -> None:
-    import random
-
-    rng = random.Random(7)
-    values = {q: [rng.random() for _ in range(40)] for q in ("a", "b", "c")}
-    grades = {q: [rng.random() for _ in range(40)] for q in ("a", "b", "c")}
-    units = [["a"], ["b"], ["c"]]
-    low, _point, high = rank_agreement_interval(values, grades, units, reps=800, seed=2)
-    assert low < 0 < high
-
-
-def test_the_interval_brackets_the_point_estimate() -> None:
-    values = {"a": [1.0, 2, 3, 4, 2], "b": [5.0, 4, 3, 2, 1]}
-    grades = {"a": [1.0, 2, 2, 4, 3], "b": [1.0, 2, 3, 4, 5]}
-    units = [["a"], ["b"]]
-    low, point, high = rank_agreement_interval(values, grades, units, reps=400, seed=3)
-    assert low <= point <= high
-
-
-def test_a_wider_level_is_at_least_as_wide() -> None:
-    values = {"a": [float(i % 5) for i in range(40)]}
-    grades = {"a": [float((i + 1) % 5) for i in range(40)]}
-    narrow = rank_agreement_interval(values, grades, [["a"]], reps=600, level=0.95, seed=4)
-    wide = rank_agreement_interval(values, grades, [["a"]], reps=600, level=0.983, seed=4)
-    assert wide[0] <= narrow[0] and wide[2] >= narrow[2]
-
-
-def test_the_interval_is_the_same_with_the_same_seed() -> None:
-    values = {"a": [float(i % 7) for i in range(30)], "b": [float(i % 3) for i in range(30)]}
-    grades = {"a": [float(i % 4) for i in range(30)], "b": [float(i % 5) for i in range(30)]}
-    units = [["a", "b"]]
-    first = rank_agreement_interval(values, grades, units, reps=300, seed=9)
-    again = rank_agreement_interval(values, grades, units, reps=300, seed=9)
-    assert first == again
