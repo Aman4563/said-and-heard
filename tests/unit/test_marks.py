@@ -114,8 +114,14 @@ def test_marks_need_every_answer(tmp_path: Path) -> None:
         marks.window_marks(list(marks.read(path)), answers(), SCHEMES)
 
 
-def run_all(monkeypatch: pytest.MonkeyPatch) -> None:
+def use_made_up_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    """They need none of the large libraries, which are not installed everywhere."""
     monkeypatch.setattr(entail, "load", made_up_model)
+    monkeypatch.setitem(marks.LIBRARIES, entail.FULL, marks.LIBRARIES[entail.SMALL])
+
+
+def run_all(monkeypatch: pytest.MonkeyPatch) -> None:
+    use_made_up_models(monkeypatch)
     assert marks.main(["evidence", "overlap"]) == 0
     for name in entail.models():
         assert marks.main(["evidence", name]) == 0
@@ -348,7 +354,7 @@ def test_the_documented_folder_is_ignored_by_git() -> None:
 def test_evidence_says_what_was_read_with_the_full_weights_too(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(entail, "load", made_up_model)
+    use_made_up_models(monkeypatch)
     for name, typed in (("nli-small", False), ("nli-small-typed", True)):
         assert marks.main(["evidence", name, "--full"]) == 0
         path = marks.evidence_path(f"{name}-full")
@@ -381,6 +387,14 @@ def test_uncommitted_changes_are_refused(root: Path, capsys: pytest.CaptureFixtu
     assert marks.main(["evidence", "overlap"]) == 1
     assert "commit" in capsys.readouterr().err
     assert not marks.evidence_path("overlap").exists()
+
+
+def test_a_library_that_is_missing_is_named(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setitem(marks.LIBRARIES, entail.FULL, ("not-a-library",))
+    assert marks.main(["evidence", "nli-xsmall", "--full"]) == 1
+    assert "not-a-library is not installed" in capsys.readouterr().err
 
 
 def test_overlap_has_no_full_weights() -> None:

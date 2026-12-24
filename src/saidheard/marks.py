@@ -116,7 +116,11 @@ def machine() -> str:
 
 def libraries(names: Iterable[str]) -> dict[str, str]:
     """The versions of Python and of these libraries."""
-    return {"python": platform.python_version(), **{one: metadata.version(one) for one in names}}
+    try:
+        versions = {one: metadata.version(one) for one in names}
+    except metadata.PackageNotFoundError as error:
+        raise MarksError(f"{error.name} is not installed, and this step needs it") from None
+    return {"python": platform.python_version(), **versions}
 
 
 def _git(*args: str) -> str:
