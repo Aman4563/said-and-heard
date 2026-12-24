@@ -51,7 +51,7 @@ def test_a_scorer_reads_normalised_words() -> None:
     typed = "1. ss_thresh = CWND/2 \u2013 it doesn\u2019t grow!"
     find(made, typed, chance)
     find(made, "SS thresh equals cwnd divided by two. It doesn't grow", chance)
-    assert seen == ["ss thresh equals cwnd divided by two it doesnt grow"] * 2
+    assert seen == ["ss thresh equals cwnd divided by two it doesn't grow"] * 2
     find(made, typed, chance, as_typed=True)
     assert seen[-1] == "ss_thresh = CWND/2 \u2013 it doesn\u2019t grow"
 

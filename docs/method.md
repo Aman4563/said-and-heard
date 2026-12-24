@@ -90,7 +90,9 @@ people who graded the answers is not reported yet.
 **What a scorer reads.** Every scorer reads normalised words: lower case, no punctuation, one space
 between words. A typed answer goes in the way a perfect transcript of it would. Typed and heard answers go
 through the same function, so a mark can't change because a transcript has other capitals or commas.
-This is the main input. The points are used as they are written in the scheme. The [rules](#normalised-words)
+A contraction keeps its apostrophe in the text a model reads ("doesn't", not "doesnt"), because the
+models were trained on ordinary text; words are still matched without the apostrophe, so "dont" and
+"don't" are one word. This is the main input. The points are used as they are written in the scheme. The [rules](#normalised-words)
 are below.
 
 Both models also run on the text as it was typed. That run is only a comparison: it shows what losing
@@ -150,7 +152,7 @@ development answers, but not at grades or marks.
 | In the answer | Rule | Example |
 |---|---|---|
 | Capitals, styled letters | Lower case. Unicode NFKC turns styled letters into plain ones. Letters of other alphabets stay | `𝐓𝐂𝐏` → tcp |
-| Apostrophe in a word | Dropped, and the word stays whole | don't → dont |
+| Apostrophe in a word | Kept in what a scorer reads, in a canonical form, so a model sees well-formed text. Words are matched without it, so "dont" and "don't" count as the same word | don't → don't |
 | Hyphen, underscore, other punctuation | Separates words | three-way → three way |
 | Dotted abbreviation | Joined | e.g. → eg |
 | Decimal number | Stays one word. A missing zero is added, and a decimal comma after a zero becomes a point | .5 and 0,5 → 0.5 |
@@ -173,5 +175,8 @@ development answers, but not at grades or marks.
   a decimal comma after another digit than zero.
 - "1." within a line and "(1)" in a sentence are read as "one", though they may be list marks. A line that
   begins with a one or two digit number and a full stop loses the number.
-- "e-mail" and "email", and other spellings of one word, stay different.
+- "e-mail" and "email", and other spellings of one word, stay different. A bare contraction that is
+  also an ordinary word (cant, wont, were, well, its, id, ill, wed, lets) is left as written, in case
+  it was meant as that word; only a written apostrophe ("can't") makes it a contraction in the text
+  read. The matching ignores the apostrophe either way.
 - A symbol may be said in other words than these. "cwnd / 2" can be spoken as "half of cwnd".

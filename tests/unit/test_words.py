@@ -86,6 +86,29 @@ def test_rules(text: str) -> None:
     assert " ".join(forms(text)) == CASES[text]
 
 
+READING = {
+    "don't DOESN'T": "don't doesn't",
+    "dont doesnt isnt wasnt wouldnt im": "don't doesn't isn't wasn't wouldn't i'm",
+    "cant wont were well its id lets": "cant wont were well its id lets",
+    "can't won't it's we're": "can't won't it's we're",
+    "the packet's ack stations'": "the packets ack stations",
+    "ss_thresh = cwnd/2": "ss thresh equals cwnd divided by two",
+    "CSMA/CD doesn't": "csma cd doesn't",
+}
+
+
+@pytest.mark.parametrize("text", READING)
+def test_reading_keeps_a_contractions_apostrophe(text: str) -> None:
+    assert " ".join(word.read for word in normalise(text)) == READING[text]
+
+
+@pytest.mark.parametrize("text", READING)
+def test_matching_still_ignores_apostrophes(text: str) -> None:
+    # The match form drops every apostrophe, so "dont" and "don't" are one word.
+    read = READING[text]
+    assert forms(text) == forms(read) == forms(read.replace("'", ""))
+
+
 @pytest.mark.parametrize("text", CASES)
 def test_doing_it_twice_changes_nothing(text: str) -> None:
     once = forms(text)

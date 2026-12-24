@@ -69,6 +69,60 @@ _TOKEN = re.compile(
 )
 
 
+CONTRACTIONS = {
+    "dont": "don't",
+    "doesnt": "doesn't",
+    "didnt": "didn't",
+    "isnt": "isn't",
+    "arent": "aren't",
+    "wasnt": "wasn't",
+    "werent": "weren't",
+    "hasnt": "hasn't",
+    "havent": "haven't",
+    "hadnt": "hadn't",
+    "wouldnt": "wouldn't",
+    "couldnt": "couldn't",
+    "shouldnt": "shouldn't",
+    "mustnt": "mustn't",
+    "cant": "can't",
+    "wont": "won't",
+    "im": "i'm",
+    "ive": "i've",
+    "id": "i'd",
+    "ill": "i'll",
+    "youre": "you're",
+    "youve": "you've",
+    "youll": "you'll",
+    "youd": "you'd",
+    "theyre": "they're",
+    "theyve": "they've",
+    "theyll": "they'll",
+    "theyd": "they'd",
+    "were": "we're",
+    "weve": "we've",
+    "well": "we'll",
+    "wed": "we'd",
+    "thats": "that's",
+    "whats": "what's",
+    "theres": "there's",
+    "heres": "here's",
+    "its": "it's",
+    "lets": "let's",
+    "whos": "who's",
+}
+"""Apostrophe-less contractions mapped to the canonical form a model reads best."""
+AMBIGUOUS = {"cant", "wont", "were", "well", "id", "ill", "its", "wed", "lets"}
+"""Keys that are also ordinary words: expanded only when the answer itself wrote the apostrophe."""
+
+
+def _reading(form: str, had_apostrophe: bool) -> str:
+    """The reading form of one word: the canonical contraction when safe, else the word itself."""
+    canon = CONTRACTIONS.get(form)
+    if canon is not None and (had_apostrophe or form not in AMBIGUOUS):
+        return canon
+    return form
+
+
 @dataclass(frozen=True, slots=True)
 class Word:
     """A word as it is read, and the characters of the original text that it stands for.
@@ -77,6 +131,8 @@ class Word:
     """
 
     form: str
+    read: str
+    """The reading form: the canonical apostrophe is kept, for a model to read well-formed text."""
     start: int
     end: int
 
@@ -90,7 +146,8 @@ def normalise(text: str) -> tuple[Word, ...]:
     for match in _TOKEN.finditer(plain):
         start, end = places[match.start()][0], places[match.end() - 1][1]
         said = _said(match, plain, found[-1].form if found else "")
-        found += [Word(form, start, end) for form in said.split()]
+        had_apostrophe = match.lastgroup == "word" and "'" in match[0]
+        found += [Word(form, _reading(form, had_apostrophe), start, end) for form in said.split()]
     return tuple(found)
 
 
@@ -188,3 +245,8 @@ def _in_tag(sign: str, left: str, near: str) -> bool:
     if sign == "<":
         return re.match(r"/?\w+>", near) is not None
     return re.search(r"</?\w+$", left) is not None
+
+
+def reading(text: str) -> list[str]:
+    """The words a scorer reads, with the canonical apostrophe of a contraction kept."""
+    return [word.read for word in normalise(text)]
