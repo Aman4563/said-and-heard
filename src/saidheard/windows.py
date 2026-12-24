@@ -1,6 +1,7 @@
 """Words of an answer, and the overlapping windows in which a point is looked for.
 
-Typed and heard answers go through the same code, so punctuation and capitals must not matter.
+Typed and heard answers go through the same code. Windows count normalised words, so they don't move
+because an answer has other capitals or commas.
 Positions count the words that `normalise` gives.
 """
 
