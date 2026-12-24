@@ -223,3 +223,28 @@ def test_tuning_lowers_the_loss_and_exports(tmp_path: Path) -> None:
         "classifier.weight",
         "classifier.bias",
     ]
+
+
+def test_average_seeds_means_the_probability_and_keeps_the_best_window() -> None:
+    from saidheard.score import Evidence, Found
+
+    seeds = [
+        [Evidence("a", "q", (Found("p", 0.2, 0, 4), Found("r", 0.9, 0, 4)))],
+        [Evidence("a", "q", (Found("p", 0.8, 8, 12), Found("r", 0.3, 0, 4)))],
+    ]
+    combined = tune.average_seeds(seeds)
+    assert len(combined) == 1
+    probs = {f.point_id: (f.p, f.start, f.end) for f in combined[0].found}
+    assert probs["p"] == (0.5, 8, 12)  # mean 0.5, window from the seed with p=0.8
+    assert probs["r"] == (0.6, 0, 4)
+
+
+def test_average_seeds_refuses_mismatched_points() -> None:
+    from saidheard.score import Evidence, Found
+
+    seeds = [
+        [Evidence("a", "q", (Found("p", 0.2, 0, 4),))],
+        [Evidence("a", "q", (Found("x", 0.8, 0, 4),))],
+    ]
+    with pytest.raises(ValueError, match="different points"):
+        tune.average_seeds(seeds)

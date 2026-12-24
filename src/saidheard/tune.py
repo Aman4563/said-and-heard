@@ -190,6 +190,33 @@ def _entailment(model: Any) -> int:
     return next(int(i) for i, label in labels.items() if str(label).casefold() == "entailment")
 
 
+def average_seeds(per_seed: "Sequence[Sequence[Any]]") -> list[Any]:
+    """Average the probabilities of the same answers across seeds; keep the likeliest seed's window.
+
+    Each input is one seed's evidence (saidheard.score.Evidence). The marking uses probabilities, so
+    they are averaged; the window is kept from the seed that gave the highest probability, so the
+    quote still comes from a real window.
+    """
+    from saidheard.score import Evidence, Found
+
+    by_answer: dict[str, list[Any]] = {}
+    for seed in per_seed:
+        for one in seed:
+            by_answer.setdefault(one.answer_id, []).append(one)
+    combined = []
+    for answer_id, seeds in by_answer.items():
+        if len({tuple(f.point_id for f in one.found) for one in seeds}) != 1:
+            raise ValueError(f"{answer_id}: the seeds cover different points")
+        found = []
+        for place, _ in enumerate(seeds[0].found):
+            marks = [one.found[place] for one in seeds]
+            mean = sum(m.p for m in marks) / len(marks)
+            best = max(marks, key=lambda m: m.p)
+            found.append(Found(best.point_id, round(mean, 6), best.start, best.end))
+        combined.append(Evidence(answer_id, seeds[0].question_id, tuple(found)))
+    return combined
+
+
 def export_int8(model: Any, home: Path, out: Path) -> Path:
     """Save a tuned model as ONNX and quantize it to int8, the way the published file was made."""
     import torch
@@ -220,5 +247,114 @@ def dev_schemes() -> dict[str, Scheme]:
     return {name: load_scheme(name) for name in data.question_ids("dev")}
 
 
+CANDIDATE = "nli-xsmall"
+TUNED = "nli-xsmall-tuned"
+
+
+def _fit_path(fold: int, seed: int) -> Path:
+    from saidheard.marks import evidence_path
+
+    return evidence_path(f"{TUNED}-f{fold}-s{seed}")
+
+
+def fit(fold: int, seed: int) -> Path:  # pragma: no cover - needs the real model and the lock
+    """One out-of-fold fit: train nli-xsmall on the other folds, export int8, score this fold.
+
+    Resumable: if this fold and seed are already scored at this commit, it does nothing.
+    """
+    import tempfile
+
+    from saidheard.marks import origin, read
+    from saidheard.score import Evidence, find
+
+    out = _fit_path(fold, seed)
+    head = {**origin(TUNED, None), "fold": fold, "seed": seed}
+    if out.exists():
+        try:
+            list(read(out, head))
+            return out
+        except Exception:
+            out.unlink()
+    schemes = dev_schemes()
+    answers = data.load("dev")
+    folds = data.folds()
+    held = set(folds[fold])
+    train = [a for a in answers if a.question_id not in held]
+    mark = [a for a in answers if a.question_id in held]
+    untuned = entail.load(CANDIDATE, entail.FULL)
+    examples = training_examples(train, schemes, untuned)
+    from transformers import AutoModelForSequenceClassification
+
+    model = AutoModelForSequenceClassification.from_pretrained(
+        entail.folder(CANDIDATE),
+        use_safetensors=True,
+        local_files_only=True,
+        trust_remote_code=False,
+    ).float()
+    tokenizer = untuned._tokenizer
+
+    def encode(window: str, statement: str) -> tuple[Sequence[int], Sequence[int]]:
+        enc = tokenizer.encode(window, statement)
+        return enc.ids, [1] * len(enc.ids)
+
+    tune_fold(model, encode, examples, schemes, seed=seed)
+    with tempfile.TemporaryDirectory() as tmp:
+        export_int8(model, entail.folder(CANDIDATE), Path(tmp))
+        scorer = _load_exported(Path(tmp))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("w", encoding="utf-8") as file:
+            file.write(json.dumps(head) + "\n")
+            for answer in mark:
+                found = find(schemes[answer.question_id], answer.text, scorer)
+                one = Evidence(answer.id, answer.question_id, tuple(found))
+                file.write(json.dumps(_as_dict(one)) + "\n")
+    return out
+
+
+def _load_exported(home: Path) -> "entail.Entailment":  # pragma: no cover
+    return entail.Entailment(home, entail.onnx_logits(home / entail.SMALL))
+
+
+def _as_dict(one: Any) -> dict[str, Any]:
+    from dataclasses import asdict
+
+    return asdict(one)
+
+
+def combine_seeds(folds: Sequence[int], seeds: Sequence[int] = SEEDS) -> Path:  # pragma: no cover
+    """Average the seeds of every fold into one evidence file for the tuned scorer."""
+    from saidheard.marks import evidence_path, origin, read
+
+    out = evidence_path(TUNED)
+    per_fold = []
+    for fold in folds:
+        seed_lists = []
+        for seed in seeds:
+            path = _fit_path(fold, seed)
+            rows = list(read(path))
+            seed_lists.append(rows)
+        per_fold.append(average_seeds(seed_lists))
+    combined = [one for fold in per_fold for one in fold]
+    head = origin(TUNED, None)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as file:
+        file.write(json.dumps(head) + "\n")
+        for one in combined:
+            file.write(json.dumps(_as_dict(one)) + "\n")
+    return out
+
+
 if __name__ == "__main__":  # pragma: no cover
-    print(json.dumps({"lr": LR, "epochs": EPOCHS, "last_layers": LAST_LAYERS, "seeds": SEEDS}))
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="python -m saidheard.tune", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    one = commands.add_parser("fit", help="one out-of-fold fit")
+    one.add_argument("--fold", type=int, required=True)
+    one.add_argument("--seed", type=int, required=True)
+    combine = commands.add_parser("combine", help="average the seeds into the tuned evidence")
+    args = parser.parse_args()
+    if args.command == "fit":
+        print(fit(args.fold, args.seed))
+    else:
+        print(combine_seeds(sorted(data.folds())))
