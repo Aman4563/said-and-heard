@@ -13,7 +13,7 @@ import re
 import subprocess
 import urllib.request
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache as cached
 from importlib.resources import files
 from pathlib import Path
@@ -117,7 +117,8 @@ def load(side: Side) -> list[Answer]:
     _check_side(side)
     if side == "locked":
         _require_prereg(ROOT)
-    return _answers(side)
+    # Only on this branch: no grade is used. Every answer gets a made-up one, drawn from its ID.
+    return [replace(one, grade=int(_sha256(one.id)[:8], 16) % 5 / 4) for one in _answers(side)]
 
 
 def build() -> dict[str, int]:

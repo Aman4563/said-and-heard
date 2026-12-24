@@ -1,0 +1,102 @@
+name: Two processors
+
+# GitHub's ubuntu-24.04-arm machines have one of two processors. This makes the same tuned model several
+# times, from the same input, and compares the results. It learns from made-up grades, drawn from the
+# ID of each answer, so nothing here says how well a model marks.
+#
+# A job can't choose its processor, and the Neoverse-V3 is the rarer one. The first three tries run on
+# whatever they get. The other six end at once unless they have a Neoverse-V3.
+on:
+  push:
+    branches: [runs/two-processors]
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+        with:
+          models: nli-xsmall --full
+      - run: uv run python -m saidheard.tune prepare
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nli-xsmall-likeliest
+          path: .cache/evidence/nli-xsmall-likeliest.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  try:
+    name: try ${{ matrix.try }}
+    needs: prepare
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        try: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - id: processor
+        env:
+          TRY: ${{ matrix.try }}
+        run: |
+          name=$(lscpu | sed -n 's/^Model name: *//p')
+          echo "$name"
+          if [ "$TRY" -le 3 ] || [ "$name" = "Neoverse-V3" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.processor.outputs.go == 'yes'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+        if: steps.processor.outputs.go == 'yes'
+        with:
+          models: nli-xsmall --full
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.processor.outputs.go == 'yes'
+        with:
+          name: nli-xsmall-likeliest
+          path: .cache/evidence
+      - run: uv run python -W ignore -m saidheard.tune fit --fold 2 --seed 1
+        if: steps.processor.outputs.go == 'yes'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.processor.outputs.go == 'yes'
+        with:
+          name: try-${{ matrix.try }}
+          path: |
+            .cache/tuned/f2-s1/evidence.jsonl
+            .cache/tuned/f2-s1/full.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  compare:
+    needs: try
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: try-*
+          path: tries
+      - run: uv run python scripts/two_processors.py tries two-processors.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: two-processors
+          path: two-processors.json
+          if-no-files-found: error
+          retention-days: 14
