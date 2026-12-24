@@ -282,22 +282,28 @@ If the tuned model doesn't reach both, no check can rescue it.
 
 #### Where it runs
 
-This was fixed on 24 December 2026, before a tuned model had marked an answer. The figures from the tests and
-the point about which run counts were added on 25 December, [before the tuning](#corrections-before-the-tuning).
+This was fixed on 24 December 2026, before a tuned model had marked an answer. On 25 December,
+[before the tuning](#corrections-before-the-tuning), the limit of 60 machine-hours was changed, and the figures
+from the tests and the point about which run counts were added.
 
 - **One type of machine.** Everything that is compared runs on GitHub's `ubuntu-24.04-arm` machines: length,
   overlap, the untuned models and all 18 tuned ones. The marks that were made on a Mac are not used.
 - **Two processors.** These machines have a Neoverse-N2 or a Neoverse-V3, and a job can't choose. Every file
-  names its processor. All 18 tuned models count, whichever they ran on, and the result says how many ran on
-  each. To see how much this matters, one tuned model was made three times on each, with made-up grades. On the
-  same processor, its 8-bit file was the same every time, byte for byte. Between the two, the files differ. The
-  values of the 298 points that it looked at are 0.0024 apart in the median and 0.0131 at most. At the cut-offs
-  where this changes most, 97.7% of the points still get the same decision and 97.1% of the answers the same
-  mark. The difference comes from learning: one and the same 8-bit file gives the same values on both.
-- **Limits.** One tuned model may take 5 hours and 12 GB of memory, and everything together 60 machine-hours. In
-  tests without real grades, one tuned `nli-xsmall` took 44 to 46 minutes on a Neoverse-N2, 40 or 41 on a
-  Neoverse-V3, and at most 3.5 GB. So everything takes about 18 machine-hours, even if each job gets the slower
-  processor. One `nli-small` took 92 minutes on a Neoverse-N2, and 6.2 GB.
+  names its processor. All 18 tuned models count, whichever they ran on. The list of marks,
+  `eval/marks.lock.json`, records which processor made each of them, by fold and seed. It is published with the
+  result, which also says how many ran on each. To see how much this matters, the tuned model of one fold and
+  one seed was made three times on each, with made-up grades. On the same processor, its 8-bit file was the same
+  every time, byte for byte. Between the two, the files differ. The values of the 298 points that it looked at
+  are 0.0024 apart in the median and 0.0131 at most. At the cut-offs where this changes most, 97.7% of the
+  points still get the same decision and 97.1% of the answers the same mark. The difference comes from learning:
+  one and the same 8-bit file gives the same values on both.
+- **Limits.** One tuned model may take 5 hours and 12 GB of memory. Each of these may take 60 machine-hours of
+  its own, counting every job, failed ones too: the 18 models together with every test [before them](#runs),
+  each set of 45 models that an undecided result calls for, and the one further attempt if this tuning falls
+  short. In tests without real grades, one tuned `nli-xsmall` took 44 to 46 minutes on a Neoverse-N2, 40 or 41
+  on a Neoverse-V3, and at most 3.5 GB. So the 18 models and all marks take about 18 machine-hours, even if each
+  job gets the slower processor. The tests took 8.5. One `nli-small` took 92 minutes on a Neoverse-N2, and
+  6.2 GB.
 - **Which run counts.** The first run from a commit on main in which every part was completed. The comparison
   takes marks from one run and one commit only. It refuses a list, a pair or a label that is not committed, and
   it names the run, the commit and the SHA-256 of the labels. A later run is never judged, except the 45 models
@@ -327,7 +333,7 @@ The tuning itself has not been started yet.
 
 #### Corrections before the tuning
 
-The first two were made on 24 December 2026, when no tuned model had been saved, and the third on 25 December.
+The first two were made on 24 December 2026, when no tuned model had been saved, and the others on 25 December.
 
 - **What training reads.** The training code first read the answers as they were typed, against
   the rule that every scorer reads normalised words. One run with that code had started. It ended before it
@@ -338,7 +344,10 @@ The first two were made on 24 December 2026, when no tuned model had been saved,
   format.
 - **The rule.** It did not say when a check points the same way, which run counts or how the intervals are made.
   Two people could have read the same result differently. It also said that no agreement is computed before the
-  comparison, although setting the cut-offs needs one. No limit has changed.
+  comparison, although setting the cut-offs needs one. What a model has to reach has not changed.
+- **The machine-hours.** At first, everything together was limited to 60. The 18 models, a set of 45 and the
+  further attempt could need more than that. The limit would then have stopped what the rule asks for, after a
+  result was known. Now each of them has 60.
 
 ### Normalised words
 
