@@ -180,12 +180,13 @@ the untuned model's values. The second part keeps the meaning of "covered".
 ever come from two. For each point, training sees the three windows that the untuned model finds likeliest.
 Marking looks at all windows.
 
-**What changes.** The last 4 of the model's 12 layers and the classifier on top. The learning rate is 2e-5,
-and each answer is seen 3 times.
+**What changes.** The last 4 of the model's 12 layers, and the pooler and the classifier on top. Adam takes a
+step after each answer. The learning rate is 2e-5, and each answer is seen 3 times.
 
 **No model marks what it has learned from.** A model learns from five folds and marks the sixth. Each fold has
-three models that differ only in the random seed, so there are 18. The values of the three are averaged. An
-averaged mark rests on three files, so each seed's marks are saved as well.
+three models that differ only in the random seed, so there are 18. The seed sets the order of the answers and
+the dropout. The values of the three are averaged. An averaged mark rests on three files, so each seed's marks
+are saved as well.
 
 **8-bit files.** Every tuned model is made into an 8-bit file like the published one: each channel has its own
 scale, and all matrix products are done in 8 bits. Marks come from these files only. The 32-bit model looks
