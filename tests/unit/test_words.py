@@ -74,6 +74,7 @@ CASES = {
     "1.5 bits\n2.5 bits": "1.5 bits 2.5 bits",
     "tabs\tand\u00a0spaces": "tabs and spaces",
     "1.Unconfirmed": "unconfirmed",
+    "1. 3 users": "three users",
     # Dotted abbreviations
     "e.g. this, i.e. that, E.g this": "eg this ie that eg this",
     "loss.Then": "loss then",

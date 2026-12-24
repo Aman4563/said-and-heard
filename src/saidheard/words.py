@@ -49,7 +49,7 @@ _NUMBER_END = rf"(?={_UNIT}(?!{_LETTER})|\s*x\s*10\s*\^|(?!{_LETTER}|\.\d))"
 _DECIMAL_END = rf"(?:{_NUMBER_END}|(?=s(?!{_LETTER})))"
 _LIST_MARK = re.compile(
     r"^[^\w\n(]*(?:\(?(?:\d{1,2}|[a-z]|i{1,3}|iv)\)(?![^\S\n]*(?:and|or)\b)(?=[^\S\n]*\S)"
-    r"|\d{1,2}\.(?=[^\S\n]*[^\s\d])|[a-z]\.(?=[^\S\n]+\S)|-\d{1,2}-(?=\s))",
+    r"|\d{1,2}\.(?=[^\S\n]*[^\s\d]|[^\S\n]+\d)|[a-z]\.(?=[^\S\n]+\S)|-\d{1,2}-(?=\s))",
     re.MULTILINE,
 )
 _INLINE_MARK = re.compile(r"(?<![\w(.,^])\d{1,2}\)(?=[^\S\n]*\w)")
