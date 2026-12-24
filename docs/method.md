@@ -302,10 +302,10 @@ the point about which run counts were added on 25 December, [before the tuning](
   takes marks from one run and one commit only. It refuses a list, a pair or a label that is not committed, and
   it names the run, the commit and the SHA-256 of the labels. A later run is never judged, except the 45 models
   or the one further attempt that the rule above allows. Every run that was started is [listed](#runs).
-- **No early look.** Logs show progress and checks, never how well a scorer agrees with people. Before the
-  comparison, people's grades are used for two things only: the models learn from them, and each fold gets the
-  cut-off at which the marks of the other folds agree with them best. That agreement is neither shown nor
-  saved. The comparison is run once, when all marks and all labels are there.
+- **No early look.** Logs show progress and checks, never how well a scorer agrees with people. A run uses
+  people's grades for two things only: the models learn from them, and each fold gets the cut-off at which the
+  marks of the other folds agree with them best. That agreement is neither shown nor saved. The comparison is
+  run once, when all marks and all labels are there.
 - **What leaves a machine.** IDs, numbers and hashes. No answer, no grade and no weights of a model. Anyone
   who is signed in to GitHub can download the marks of a job as soon as it has finished, so others could
   compute the result earlier.
