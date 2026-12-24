@@ -352,6 +352,20 @@ def new_row(change: Callable[[dict[str, Any]], object]) -> Callable[[str], str]:
     return changed
 
 
+def moved(text: str) -> str:
+    """Gives the last answer the question of the first, with points that fit this question."""
+    lines = text.splitlines()
+    first, last = json.loads(lines[1]), json.loads(lines[-1])
+    assert first["question_id"] != last["question_id"]
+    return "\n".join([*lines[:-1], json.dumps({**first, "answer_id": last["answer_id"]})]) + "\n"
+
+
+def one_more(text: str) -> str:
+    """Adds an answer that nobody gave, with points that fit its question."""
+    row = json.loads(text.splitlines()[-1])
+    return text + json.dumps({**row, "answer_id": "0" * 64}) + "\n"
+
+
 ODD = "doesn't fit its answer or scheme"
 DAMAGE: dict[str, tuple[Callable[[str], str], str]] = {
     "no header": (lambda text: "not json\n" + text.split("\n", 1)[1], "is damaged"),
@@ -380,6 +394,8 @@ DAMAGE: dict[str, tuple[Callable[[str], str], str]] = {
     "a point of another scheme": (new_row(lambda row: row["found"][0].update(point_id="x")), ODD),
     "another question": (new_row(lambda row: row.update(question_id="bridge-table")), ODD),
     "an unknown question": (new_row(lambda row: row.update(question_id="x")), ODD),
+    "another question with its points": (moved, ODD),
+    "an answer too many": (one_more, ODD),
     "a value above 1": (new_row(lambda row: row["found"][0].update(p=1.5)), ODD),
     "a value that is no number": (new_row(lambda row: row["found"][0].update(p=math.nan)), ODD),
     "a value in words": (new_row(lambda row: row["found"][0].update(p="0.5")), "is damaged"),

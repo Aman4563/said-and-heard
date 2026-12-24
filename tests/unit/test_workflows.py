@@ -1,6 +1,8 @@
 """The workflows keep to what docs/method.md says about them."""
 
+import os
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +21,7 @@ LEAVES = (
     r"eval/marks\.lock\.json",
 )
 """Every file that a job may upload. All hold IDs, numbers and hashes only."""
+NEEDED = "steps.ready.outputs.needed == 'yes'"
 
 
 def read(path: Path) -> dict[Any, Any]:
@@ -97,7 +100,8 @@ def test_only_numbers_leave_a_machine_and_only_when_a_job_is_done() -> None:
     assert [name for name, _ in uploads] == list(JOBS)
     for name, step in uploads:
         assert step == JOBS[name]["steps"][-1]
-        assert set(step) == {"uses", "with"}, "no condition: a failed job uploads nothing"
+        assert set(step) == {"uses", "if", "with"}
+        assert step["if"] == NEEDED, "no always(): a failed job uploads nothing"
         told = step["with"]
         assert told["if-no-files-found"] == "error"
         assert told["retention-days"] <= 14
@@ -108,15 +112,45 @@ def test_only_numbers_leave_a_machine_and_only_when_a_job_is_done() -> None:
     assert not [job for job in JOBS.values() if "continue-on-error" in job]
 
 
-def test_a_result_has_one_name_in_a_run() -> None:
-    """GitHub refuses a second upload of a name. So a name can't have the attempt in it."""
-    names = [step["with"]["name"] for step in steps(TUNING) if "upload" in step.get("uses", "")]
+def test_the_first_result_of_a_job_counts() -> None:
+    """GitHub accepts a second artifact with the same name, and a later job could get either."""
+    names = []
+    for job in JOBS.values():
+        _, ready, *others = job["steps"]
+        assert ready["id"] == "ready"
+        names.append(ready["with"]["result"])
+        assert names[-1] == others[-1]["with"]["name"]
+        assert {step.get("if") for step in others} == {NEEDED}
     assert len(set(names)) == len(names)
     assert not [name for name in names if "attempt" in name]
-    assert f"{tune.LIKELIEST}" in names
-    assert f"{tune.EXPORTED}" in names
-    assert "f${{ matrix.fold }}-s${{ matrix.seed }}" in names
+    assert {tune.LIKELIEST, tune.EXPORTED, "f${{ matrix.fold }}-s${{ matrix.seed }}"} <= {*names}
     assert tune.fit_name(4, 2) == "f4-s2"
+
+
+def test_a_job_does_nothing_if_the_run_has_its_result(tmp_path: Path) -> None:
+    ready = read(GITHUB / "actions/ready/action.yml")
+    _, _, load, look, *others = steps(ready)
+    assert load["with"] == {
+        "pattern": "${{ inputs.result }}",
+        "path": "${{ runner.temp }}/earlier",
+    }
+    assert ready["outputs"]["needed"]["value"] == "${{ steps.look.outputs.needed }}"
+    assert all(step["if"].startswith("steps.look.outputs.needed == 'yes'") for step in others)
+
+    def needed() -> str:
+        out = tmp_path / "output"
+        out.write_text("")
+        env = {**os.environ, "RUNNER_TEMP": str(tmp_path), "GITHUB_OUTPUT": str(out)}
+        subprocess.run(
+            ["bash", "-e", "-c", look["run"]], env={**env, "RESULT": "f1-s1"}, check=True
+        )
+        return out.read_text()
+
+    assert needed() == "needed=yes\n"
+    (tmp_path / "earlier").mkdir()
+    assert needed() == "needed=yes\n"
+    (tmp_path / "earlier/evidence.jsonl").write_text("{}")
+    assert needed() == ""
 
 
 def test_only_code_on_main_is_used() -> None:
