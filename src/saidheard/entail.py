@@ -177,3 +177,61 @@ def _download(url: str, path: Path, size: int) -> None:
     except OSError as error:
         path.unlink(missing_ok=True)
         raise ModelError(f"could not download {url}: {error}") from None
+
+
+# Only on this branch: a very small model with random weights takes the place of the real ones.
+
+
+def fetch(name: str, weights: str) -> None:  # noqa: F811
+    import shutil
+    import sys
+
+    import torch
+
+    sys.path.insert(0, str(data.ROOT / "tests/unit"))
+    from test_tune import tokenizer
+    from transformers import DebertaV2Config, DebertaV2ForSequenceClassification
+
+    from saidheard import tune
+
+    home = folder(name)
+    if (home / SMALL).is_file():
+        return
+    home.mkdir(parents=True, exist_ok=True)
+    words = tokenizer()
+    words.save(str(home / "tokenizer.json"))
+    labels = {0: "contradiction", 1: "entailment", 2: "neutral"}
+    torch.manual_seed(len(name))
+    config = DebertaV2Config(
+        vocab_size=words.get_vocab_size(),
+        hidden_size=16,
+        num_hidden_layers=6,
+        num_attention_heads=2,
+        intermediate_size=32,
+        max_position_embeddings=512,
+        relative_attention=True,
+        max_relative_positions=-1,
+        position_buckets=32,
+        norm_rel_ebd="layer_norm",
+        share_att_key=True,
+        pos_att_type=["p2c", "c2p"],
+        position_biased_input=False,
+        type_vocab_size=0,
+        pooler_hidden_size=16,
+        pooler_dropout=0,
+        pad_token_id=0,
+        initializer_range=0.5,
+        id2label=labels,
+        label2id={label: i for i, label in labels.items()},
+    )
+    DebertaV2ForSequenceClassification(config).save_pretrained(home)
+    made = home.parent / "made"
+    tune.export_int8(torch_model(home), home, made)
+    (home / SMALL).parent.mkdir(exist_ok=True)
+    (made / SMALL).replace(home / SMALL)
+    shutil.rmtree(made)
+
+
+def check(name: str, weights: str) -> None:  # noqa: F811
+    if not (folder(name) / weights).is_file():
+        raise ModelError(f"{name}: {weights} is not here")

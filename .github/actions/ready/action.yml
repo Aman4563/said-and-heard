@@ -9,9 +9,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Refuse code that is not on main
-      shell: bash
-      run: git merge-base --is-ancestor HEAD origin/main
     - name: Show the processor
       shell: bash
       run: lscpu | grep "Model name"

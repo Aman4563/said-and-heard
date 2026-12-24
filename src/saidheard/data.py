@@ -117,7 +117,11 @@ def load(side: Side) -> list[Answer]:
     _check_side(side)
     if side == "locked":
         _require_prereg(ROOT)
-    return _answers(side)
+    # Only on this branch: five answers to each question.
+    some: dict[str, list[Answer]] = {}
+    for one in sorted(_answers(side), key=lambda one: one.id):
+        some.setdefault(one.question_id, []).append(one)
+    return [one for own in some.values() for one in own[:5]]
 
 
 def build() -> dict[str, int]:

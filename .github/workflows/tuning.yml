@@ -1,4 +1,7 @@
-name: Tuning
+name: Tuning rehearsal
+
+# Runs every job of the tuning with a very small random model and 60 answers. Its marks mean nothing.
+# One job fails on purpose the first time, to see what running it again does.
 
 # Tunes the small model and makes every mark that is compared, on one type of machine. The rules are
 # in docs/method.md, under "Where it runs".
@@ -10,14 +13,13 @@ name: Tuning
 # can be used once in a run, so a second result for the same thing is refused.
 on:
   push:
-    branches: [runs/tuning]
-  workflow_dispatch:
+    branches: [runs/rehearsal]
 
 permissions:
   contents: read
 
 concurrency:
-  group: tuning
+  group: tuning-rehearsal
   cancel-in-progress: false
 
 jobs:
@@ -25,10 +27,10 @@ jobs:
   untuned:
     name: ${{ matrix.file }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 300
+    timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
         include:
           - { file: nli-xsmall, scorer: nli-xsmall, model: nli-xsmall }
@@ -52,11 +54,11 @@ jobs:
           path: .cache/evidence/${{ matrix.file }}.jsonl
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   prepare:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 300
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,11 +74,11 @@ jobs:
           path: .cache/evidence/nli-xsmall-likeliest.jsonl
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   export:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 300
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,16 +94,16 @@ jobs:
           path: .cache/evidence/nli-xsmall-exported.jsonl
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   fit:
     name: fold ${{ matrix.fold }}, seed ${{ matrix.seed }}
     needs: [untuned, prepare, export]
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 300
+    timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 4
       matrix:
         seed: [1, 2, 3]
         fold: [1, 2, 3, 4, 5, 6]
@@ -117,6 +119,9 @@ jobs:
         with:
           name: nli-xsmall-likeliest
           path: .cache/evidence
+      - name: Fail on purpose
+        if: matrix.fold == 2 && matrix.seed == 2 && github.run_attempt == 1
+        run: exit 1
       - run: uv run python -m saidheard.tune fit --fold ${{ matrix.fold }} --seed ${{ matrix.seed }}
       # The 8-bit file stays behind in the same folder.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -127,7 +132,7 @@ jobs:
             .cache/tuned/f${{ matrix.fold }}-s${{ matrix.seed }}/full.jsonl
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   marks:
     needs: [untuned, prepare, export, fit]
@@ -163,4 +168,4 @@ jobs:
             eval/marks.lock.json
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
