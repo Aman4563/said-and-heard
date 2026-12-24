@@ -6,7 +6,7 @@ import pytest
 
 from saidheard.windows import Window, forms, quote, windows
 
-TEXT = "Slow-start: the CWND (cwnd=1) doesn't stay; it's doubled!  Then, at ss_thresh... it grows."
+TEXT = "Slow-start: the CWND (cwnd 14) doesn't stay; it's doubled!  Then, at ss_thresh... it grows."
 
 
 def numbered(count: int) -> str:
@@ -45,7 +45,7 @@ def test_no_words_no_windows(text: str) -> None:
 
 
 def test_punctuation_and_capitals_never_change_the_words() -> None:
-    assert forms(TEXT)[:8] == ["slow", "start", "the", "cwnd", "cwnd", "1", "doesnt", "stay"]
+    assert forms(TEXT)[:8] == ["slow", "start", "the", "cwnd", "cwnd", "14", "doesnt", "stay"]
     spaced = re.sub(r"[^\w\s']|_", " ", TEXT)
     for other in (TEXT.upper(), spaced, spaced.replace("'", ""), TEXT.replace("'", "\u2019")):
         assert forms(other) == forms(TEXT)

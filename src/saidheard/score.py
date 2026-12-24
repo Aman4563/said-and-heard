@@ -62,10 +62,18 @@ class WindowScorer:
         return apply(find(scheme, answer, self.chance), self.cutoff)
 
 
-def find(scheme: Scheme, answer: str, chance: Chance) -> list[Found]:
-    """Every point's likeliest window. Of equal ones, a short one, then the earliest."""
+def find(scheme: Scheme, answer: str, chance: Chance, *, as_typed: bool = False) -> list[Found]:
+    """Every point's likeliest window. Of equal ones, a short one, then the earliest.
+
+    The scorer reads normalised words, the same for typed and heard answers. `as_typed` gives it the
+    original text of the same windows instead, only to see what that changes.
+    """
     places = windows(answer)
-    texts = [quote(answer, place.start, place.end) for place in places]
+    if as_typed:
+        texts = [quote(answer, place.start, place.end) for place in places]
+    else:
+        words = forms(answer)
+        texts = [" ".join(words[place.start : place.end]) for place in places]
     found = []
     for point in scheme.points():
         best = Found(point.id, 0.0, 0, 0)

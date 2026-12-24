@@ -32,7 +32,10 @@ from saidheard.score import (
 )
 
 SEAL = "eval/marks.lock.json"
+TYPED = "-typed"
+"""Ends the name of a comparison in which a model reads the answer as it was typed."""
 SCORERS = ("length", "overlap", "nli-xsmall", "nli-small")
+COMPARISONS = tuple(f"{name}{TYPED}" for name in SCORERS[2:])
 SAMPLE = 20
 """Answers per question on which the full weights are compared with the 8-bit file."""
 
@@ -50,6 +53,8 @@ def origin(name: str, model: str | None) -> dict[str, Any]:
     frozen = hashlib.sha256((data.ROOT / data.FROZEN).read_bytes()).hexdigest()
     return {
         "scorer": name,
+        "reads": "the text as typed" if name.endswith(TYPED) else "normalised words",
+        "comparison_only": name.endswith(TYPED),
         "commit": commit(),
         "data": {"revision": data.lock().revision, "files": data.lock().files},
         "schemes": frozen,
@@ -77,6 +82,7 @@ def collect(
     schemes: dict[str, Scheme],
     chance: Callable[[], Chance],
     seconds: float,
+    as_typed: bool = False,
 ) -> int:
     """Add evidence for answers that have none, until the time is up. Returns how many are left."""
     done = {one.answer_id for one in read(path, head)} if path.exists() else set()
@@ -96,7 +102,7 @@ def collect(
         for place, answer in enumerate(todo):
             if time.monotonic() >= stop:
                 return len(todo) - place
-            found = find(schemes[answer.question_id], answer.text, look)
+            found = find(schemes[answer.question_id], answer.text, look, as_typed=as_typed)
             one = Evidence(answer.id, answer.question_id, tuple(found))
             file.write(json.dumps(asdict(one)) + "\n")
             file.flush()
@@ -158,7 +164,7 @@ def save(folder: Path) -> dict[str, Any]:
     now = commit()
     folder.mkdir(parents=True, exist_ok=True)
     seal = {}
-    for name in SCORERS:
+    for name in (*SCORERS, *COMPARISONS):
         if name == "length":
             head, body = origin(name, None), length_marks(answers)
         else:
@@ -203,9 +209,10 @@ def dev_schemes() -> dict[str, Scheme]:
 
 
 def model_hash(name: str, weights: str = entail.SMALL) -> str | None:
-    if name not in entail.models():
+    model = name.removesuffix(TYPED)
+    if model not in entail.models():
         return None
-    return str(entail.models()[name]["files"][weights]["sha256"])
+    return str(entail.models()[model]["files"][weights]["sha256"])
 
 
 def run_evidence(name: str, full: bool, minutes: float) -> int:
@@ -216,18 +223,26 @@ def run_evidence(name: str, full: bool, minutes: float) -> int:
         label, digest = name, None
     else:
         weights = entail.FULL if full else entail.SMALL
-        chance = lambda: entail.load(name, weights)  # noqa: E731
+        chance = lambda: entail.load(name.removesuffix(TYPED), weights)  # noqa: E731
         label, digest = f"{name}-full" if full else name, model_hash(name, weights)
         answers = sample(answers) if full else answers
     head = origin(label, digest)
-    return collect(evidence_path(label), head, answers, dev_schemes(), chance, minutes * 60)
+    return collect(
+        evidence_path(label),
+        head,
+        answers,
+        dev_schemes(),
+        chance,
+        minutes * 60,
+        name.endswith(TYPED),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m saidheard.marks", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("evidence", help="look for the points with one scorer")
-    one.add_argument("scorer", choices=[name for name in SCORERS if name != "length"])
+    one.add_argument("scorer", choices=[*SCORERS[1:], *COMPARISONS])
     one.add_argument("--full", action="store_true", help="full weights, on a sample of answers")
     one.add_argument("--minutes", type=float, default=40, help="stop after this long")
     commands.add_parser("fetch", help="download the models").add_argument(

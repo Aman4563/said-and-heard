@@ -107,6 +107,7 @@ def run_all(monkeypatch: pytest.MonkeyPatch) -> None:
     assert marks.main(["evidence", "overlap"]) == 0
     for name in entail.models():
         assert marks.main(["evidence", name]) == 0
+        assert marks.main(["evidence", f"{name}-typed"]) == 0
         assert marks.main(["evidence", name, "--full"]) == 0
 
 
@@ -119,7 +120,7 @@ def test_the_whole_run(
     assert marks.main(["save", str(out)]) == 0
     printed = capsys.readouterr().out
     seal: dict[str, Any] = json.loads((root / marks.SEAL).read_text())
-    assert list(seal) == list(marks.SCORERS)
+    assert list(seal) == [*marks.SCORERS, "nli-xsmall-typed", "nli-small-typed"]
     assert printed.splitlines() == [f"{name}  {entry['sha256']}" for name, entry in seal.items()]
     for name, entry in seal.items():
         body = (out / f"{name}.json").read_bytes()
@@ -128,6 +129,8 @@ def test_the_whole_run(
         assert saved["commit"] == entry["commit"]
         assert len(saved["answers"]) == len(answers())
         assert entry["model"] == marks.model_hash(name)
+        typed = name.endswith("-typed")
+        assert (entry["comparison_only"], entry["reads"] == "the text as typed") == (typed, typed)
         assert not {"cutoffs", "answers"} & set(entry)
         assert "let me think" not in body.decode()
         assert "grade" not in body.decode()

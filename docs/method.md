@@ -87,23 +87,30 @@ multiplied by the lead's value.
 Two simple baselines and two small entailment models can mark an answer. How well each agrees with the
 people who graded the answers is not reported yet.
 
-**Windows.** An answer is cut into overlapping windows: 16 words at every 8th word, and 32 words at
-every 16th. The last one ends with the answer. An answer of up to 16 words is one window. A word is a
-run of letters and digits, and an apostrophe inside it belongs to it. All other punctuation only
-separates words, and capitals don't matter, so typed and heard answers are cut the same way.
+**What a scorer reads.** Every scorer reads normalised words: lower case, no punctuation, one space
+between words. A typed answer goes in the way a perfect transcript of it would. Typed and heard answers go
+through the same function, so a mark can't change because a transcript has other capitals or commas.
+This is the main input. The points are used as they are written in the scheme. The [rules](#normalised-words)
+are below.
+
+Both models also run on the text as it was typed. That run is only a comparison: it shows what losing
+capitals and punctuation costs, and it can't replace the main one, even if it does better. This was decided
+before any answer had been marked by a model.
+
+**Windows.** The words are cut into overlapping windows: 16 words at every 8th word, and 32 words at
+every 16th. The last one ends with the answer. An answer of up to 16 words is one window.
 
 **Looking for a point.** Every window is compared with the point's statement, and the window with
-the highest value counts. Its place in the answer is kept, so the words behind a mark are always cut
-from the answer itself. The point is covered if its value reaches a cut-off.
+the highest value counts. Every word keeps its place in the original text, so the quote behind a
+mark is always cut from the answer as it was written. The point is covered if its value reaches a cut-off.
 
 | Scorer | Value of a window |
 |---|---|
-| Length | None. It is the number of words in the answer, and says nothing about single points |
+| Length | None. It is the number of normalised words in the answer, and says nothing about single points |
 | Overlap | The share of the statement's content words that are in the window |
 | `nli-xsmall`, `nli-small` | The chance that the statement follows from the window, from an [entailment model](DATA_TERMS.md#models) |
 
-The models see the window as it was written, capitals and punctuation included. They are used as
-published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
+The models are used as published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
 can depend on what else is in the batch.
 
 **Cut-offs.** A scorer has one cut-off for all points, from 0.01 to 0.99. The questions are in six folds.
@@ -126,7 +133,45 @@ uv run python -m saidheard.marks fetch
 uv run python -m saidheard.marks evidence overlap
 uv run python -m saidheard.marks evidence nli-xsmall
 uv run python -m saidheard.marks evidence nli-small
+uv run python -m saidheard.marks evidence nli-xsmall-typed
+uv run python -m saidheard.marks evidence nli-small-typed
 uv run python -m saidheard.marks save some-folder
 ```
 
 A long run stops after 40 minutes and goes on when it is started again.
+
+### Normalised words
+
+[words.py](../src/saidheard/words.py) holds the rules and
+[its tests](../tests/unit/test_words.py) show each one. What a listener could not hear is dropped. A
+symbol becomes a word only where its meaning is clear. The rules were written while looking at
+development answers, but not at grades or marks.
+
+| In the answer | Rule | Example |
+|---|---|---|
+| Capitals, styled letters | Lower case. Unicode NFKC turns styled letters into plain ones. Letters of other alphabets stay | `𝐓𝐂𝐏` → tcp |
+| Apostrophe in a word | Dropped, and the word stays whole | don't → dont |
+| Hyphen, underscore, other punctuation | Separates words | three-way → three way |
+| Dotted abbreviation | Joined | e.g. → eg |
+| Decimal number | Stays one word. A missing zero is added, and a decimal comma after a zero becomes a point | .5 and 0,5 → 0.5 |
+| Grouped number | Joined | 10,000 → 10000 |
+| Whole number up to 12; 1st, 2nd, 3rd | Written as a word, because "2" and "two" sound the same. Larger numbers stay digits | 2 → two |
+| Unit after a number | Separated | 10Mb → ten mb |
+| Slash | "per" in a rate, "divided by" between a word and a whole number, otherwise dropped | Mb/s → mb per s; cwnd/2 → cwnd divided by two; CSMA/CD → csma cd |
+| 1/2, 1/3, 1/4, 1/10 | Read as fractions, but not after words such as "phase" | 1/2 → one half |
+| = ≠ < > <= >= | Read out between two values. For = and the signs with two parts, a value on the right is enough | cwnd >= 5 → cwnd greater than or equal to five |
+| + ++ | "plus", "plus plus" | cwnd++ → cwnd plus plus |
+| * × ^ % & | "times" beside a number, "to the power of", "percent", "and" | 10^-6 → ten to the power of minus six |
+| Arrows, ~, brackets, quotation marks, other symbols | Dropped. An arrow can mean "to", "then" or "so" | a -> b → a b |
+| Line breaks, bullets, "1." or "a)" before a line, "2)" within one | Dropped | 1. Slow start → slow start |
+
+**Limits.** Some things that sound the same still come out differently, and some meaning is lost:
+
+- Numbers above 12 written as words, other ordinals, and units written out: "twenty" and "20", "Mb" and
+  "megabits". Mb and MB become the same.
+- A minus sign outside a power, a slash before a bracket or between two other numbers, "about" for ~, and
+  a decimal comma after another digit than zero.
+- "1." within a line and "(1)" in a sentence are read as "one", though they may be list marks. A line that
+  begins with a one or two digit number and a full stop loses the number.
+- "e-mail" and "email", and other spellings of one word, stay different.
+- A symbol may be said in other words than these. "cwnd / 2" can be spoken as "half of cwnd".

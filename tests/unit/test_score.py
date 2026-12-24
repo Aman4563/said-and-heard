@@ -39,6 +39,23 @@ def test_the_best_window_is_found_and_quoted() -> None:
         assert mark.end - mark.start == 16
 
 
+def test_a_scorer_reads_normalised_words() -> None:
+    seen: list[str] = []
+
+    def chance(window: str, statement: str) -> float:
+        seen.append(window)
+        assert statement == "The CWND is halved, e.g. by 2."
+        return 0.5
+
+    made = scheme("made-up", "The CWND is halved, e.g. by 2.")
+    typed = "1. ss_thresh = CWND/2 \u2013 it doesn\u2019t grow!"
+    find(made, typed, chance)
+    find(made, "SS thresh equals cwnd divided by two. It doesn't grow", chance)
+    assert seen == ["ss thresh equals cwnd divided by two it doesnt grow"] * 2
+    find(made, typed, chance, as_typed=True)
+    assert seen[-1] == "ss_thresh = CWND/2 \u2013 it doesn\u2019t grow"
+
+
 def test_repeated_runs_agree() -> None:
     scorer = WindowScorer(overlap, 0.5)
     assert scorer.points(scheme(), ANSWER) == scorer.points(scheme(), ANSWER)
