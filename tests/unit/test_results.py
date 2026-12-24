@@ -157,11 +157,9 @@ def test_resamples_spread_around_the_figure_itself() -> None:
     assert 0.005 < samples.std() < 0.1
 
 
-def test_an_interval_leaves_out_the_same_share_on_both_sides() -> None:
-    samples = numpy.arange(1001) / 1000
-    assert results.interval(samples, 0.95) == "[0.025, 0.975]"
-    assert results.interval(samples, 0.98) == "[0.010, 0.990]"
-    assert results.LEVELS == (0.95, 0.983)
+def test_the_95_and_the_98_percent_interval_are_that_wide() -> None:
+    samples = numpy.arange(1001.0)
+    assert results.both_intervals(samples) == "[25.000, 975.000]  [8.500, 991.500]"
 
 
 def test_units_are_resampled_and_not_only_answers() -> None:

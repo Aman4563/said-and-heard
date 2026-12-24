@@ -121,6 +121,11 @@ def interval(samples: Array, level: float) -> str:
     return f"[{low:.3f}, {high:.3f}]"
 
 
+def both_intervals(samples: Array) -> str:
+    """The one that decides, and the wider one."""
+    return "  ".join(interval(samples, level) for level in LEVELS)
+
+
 # What is compared
 
 
@@ -267,7 +272,7 @@ class Comparison:
         """How much higher the rank agreement of one is than that of the other."""
         samples = self.samples[one] - self.samples[other]
         point = self.agreement(one) - self.agreement(other)
-        return f"{'  '.join(interval(samples, level) for level in LEVELS)}  {point:.3f}"
+        return f"{both_intervals(samples)}  {point:.3f}"
 
     def agreement(self, name: str) -> float:
         return rank_agreement(self.values[name], self.grades, data.units("dev"))
@@ -294,8 +299,7 @@ class Comparison:
             questions.setdefault(one.pair.question_id, []).append(one.accepted)
         samples = resampled_share([list(unit.values()) for unit in units.values()], self.times)
         yes = sum(one.accepted for one in some)
-        shown = "  ".join(interval(samples, level) for level in LEVELS)
-        return f"{shown}  {yes / len(some):.3f} ({yes} of {len(some)})"
+        return f"{both_intervals(samples)}  {yes / len(some):.3f} ({yes} of {len(some)})"
 
 
 # The text

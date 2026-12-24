@@ -492,6 +492,23 @@ def test_all_steps(quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str
     assert not {"kappa", "spearman", "agreement", "cut-off"} & set(printed.lower().split())
 
 
+def test_the_method_document_gives_the_settings_that_are_used() -> None:
+    method = Path(__file__).resolve().parents[2] / "docs/method.md"
+    text = " ".join(method.read_text(encoding="utf-8").split())
+    words = {3: "three"}
+    fits = len(tune.SEEDS) * len(data.folds())
+    for said in (
+        f"plus {tune.ANCHOR} times the mean squared distance from the untuned model's values",
+        f"training sees the {words[tune.TRAIN_WINDOWS]} windows",
+        f"The last {tune.LAST_LAYERS} of the model's 12 layers",
+        f"The learning rate is {tune.LR:g}, and".replace("e-0", "e-"),
+        f"each answer is seen {tune.EPOCHS} times",
+        f"{words[len(tune.SEEDS)]} models that differ only in the random seed, so there are {fits}",
+        f"published one on {tune.EXPORT_SAMPLE} answers",
+    ):
+        assert said in text
+
+
 def test_the_tuned_marks_come_from_the_average_of_the_seeds(quick: Parts, pinned: Path) -> None:
     everything()
     assert run("save", pinned / ".cache/marks") == 0
