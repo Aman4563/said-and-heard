@@ -2,15 +2,16 @@
 
     uv run python -m saidheard.results some-folder
 
-This is run once, and it refuses to start before all marks and all labels are there. An interval
-always stands before the figure it belongs to, and the checks right after the main figures. What a
-model has to reach stands at the end. Whether one has reached it is not said.
+This is run once, on the marks of one run on GitHub's machines. It refuses to start before all marks
+and all labels are there, and before the list of the marks, the pairs and the labels are committed.
+An interval always stands before the figure it belongs to, and the checks right after the main
+figures. What a model has to reach stands at the end. Whether one has reached it is not said.
 """
 
 import argparse
 import sys
 from collections import Counter
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ from typing import Any
 import numpy
 from numpy.typing import NDArray
 
-from saidheard import data, marks, pairs, tune
+from saidheard import data, entail, marks, pairs, tune
 from saidheard.pairs import Key, Label
 from saidheard.scheme import Scheme, combine
 from saidheard.stats import rank_agreement, spearman, weighted_kappa
@@ -43,6 +44,8 @@ LABELLED = pairs.ENOUGH
 """How many "covered" marks need labels before a share is given."""
 KAPPA = 0.6
 """Below this agreement between the readers, their labels are too weak to use."""
+USED = (marks.SEAL, pairs.PATH, pairs.MORE_PATH, pairs.LABELS)
+"""The files in the repository, besides code and schemes, on which a result rests."""
 LEVELS = (0.95, 0.983)
 RESAMPLES = 10_000
 SEED = 20261223
@@ -116,9 +119,14 @@ def resampled_share(units: Sequence[Sequence[Sequence[bool]]], times: int) -> Ar
     return share
 
 
+def shown(value: float) -> str:
+    """Six decimals, so that a figure just under a limit doesn't look as if it had reached it."""
+    return f"{value:.6f}"
+
+
 def interval(samples: Array, level: float) -> str:
     low, high = numpy.quantile(samples, [(1 - level) / 2, (1 + level) / 2])
-    return f"[{low:.3f}, {high:.3f}]"
+    return f"[{shown(low)}, {shown(high)}]"
 
 
 def both_intervals(samples: Array) -> str:
@@ -169,12 +177,54 @@ def read_all(
     folder: Path, answers: Sequence[data.Answer], schemes: Mapping[str, Scheme]
 ) -> list[Scorer]:
     """The marks of every scorer. Refuses if one is missing or they weren't made alike."""
-    missing = [name for name in SCORERS if name not in marks.listed()]
+    try:
+        listed = marks.listed()
+    except ValueError:
+        raise ResultsError(f"{marks.SEAL} is damaged") from None
+    missing = [name for name in SCORERS if name not in listed]
     if missing:
         raise ResultsError(f"no marks yet for {', '.join(missing)}")
     scorers = [read_scorer(folder, name, answers, schemes) for name in SCORERS]
     marks.check_setup(one.made for one in scorers)
+    one_run(scorers)
     return scorers
+
+
+def read_labels() -> list[Label]:
+    """What both readers say. Refuses if their pairs were drawn from other marks."""
+    if pairs.drawn_from() != {name: marks.listed()[name]["sha256"] for name in pairs.MODELS}:
+        raise ResultsError("the pairs were drawn from other marks than the listed ones")
+    return pairs.read_labels()
+
+
+def one_run(scorers: Iterable[Scorer]) -> tuple[str, str]:
+    """The run on GitHub's machines and the commit that all marks come from.
+
+    Refuses marks from more than one. Several attempts of a run are fine: a job that failed may have
+    run again.
+    """
+    runs, commits = set(), set()
+    for one in scorers:
+        parts = one.made["fits"].values() if "fits" in one.made else [one.made]
+        runs |= {str(part["run"]).split("/")[0] for part in parts}
+        commits |= {one.made["commit"], one.made["marked_by"]}
+    if len(runs) > 1 or len(commits) > 1:
+        raise ResultsError("the marks are not all from one run and one commit")
+    run, commit = runs.pop(), commits.pop()
+    if not run.isdigit():
+        raise ResultsError("the marks name no run on GitHub's machines")
+    return run, commit
+
+
+def committed() -> str:
+    """The current commit. Refuses if it lacks something on which a result rests."""
+    now = marks.commit()
+    # Git says nothing about a new file that it was told to ignore.
+    known = marks._git("ls-files", "--", *USED).splitlines()
+    for path in USED:
+        if (data.ROOT / path).exists() and path not in known:
+            raise ResultsError(f"{path} is not committed")
+    return now
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,7 +322,7 @@ class Comparison:
         """How much higher the rank agreement of one is than that of the other."""
         samples = self.samples[one] - self.samples[other]
         point = self.agreement(one) - self.agreement(other)
-        return f"{both_intervals(samples)}  {point:.3f}"
+        return f"{both_intervals(samples)}  {shown(point)}"
 
     def agreement(self, name: str) -> float:
         return rank_agreement(self.values[name], self.grades, data.units("dev"))
@@ -299,7 +349,7 @@ class Comparison:
             questions.setdefault(one.pair.question_id, []).append(one.accepted)
         samples = resampled_share([list(unit.values()) for unit in units.values()], self.times)
         yes = sum(one.accepted for one in some)
-        return f"{both_intervals(samples)}  {yes / len(some):.3f} ({yes} of {len(some)})"
+        return f"{both_intervals(samples)}  {shown(yes / len(some))} ({yes} of {len(some)})"
 
 
 # The text
@@ -307,6 +357,7 @@ class Comparison:
 
 def report(comparison: Comparison) -> str:
     lines = [
+        *_source(comparison),
         f"{len(comparison.answers)} answers, {len(data.units('dev'))} units of ranked questions, "
         f"{comparison.times} resamples.",
         *_machines(comparison),
@@ -333,6 +384,16 @@ def report(comparison: Comparison) -> str:
     lines += ["", "4. All scorers, by question", LIMIT, *_table(comparison)]
     lines += ["", "5. What a model has to reach", *_goal()]
     return "\n".join(lines) + "\n"
+
+
+def _source(comparison: Comparison) -> list[str]:
+    """What the result was made from. The labels name their pairs, and the pairs their marks."""
+    run, commit = one_run(comparison.scorers.values())
+    return [
+        f"All marks come from run {run} on GitHub's machines, at commit {commit}.",
+        f"SHA-256 of {pairs.LABELS}: {entail.digest(data.ROOT / pairs.LABELS)}",
+        f"This comparison was made at commit {committed()}.",
+    ]
 
 
 def _machines(comparison: Comparison) -> list[str]:
@@ -368,7 +429,7 @@ def _readers(comparison: Comparison) -> list[str]:
     one, two = ([float(getattr(x, who)) for x in comparison.labels] for who in ("one", "two"))
     same = sum(a == b for a, b in zip(one, two, strict=True))
     kappa = weighted_kappa(one, two)
-    return [f"The same label for {same} of {len(one)} pairs, kappa {kappa:.3f}"]
+    return [f"The same label for {same} of {len(one)} pairs, kappa {shown(kappa)}"]
 
 
 def _table(comparison: Comparison) -> list[str]:
@@ -379,10 +440,10 @@ def _table(comparison: Comparison) -> list[str]:
     grades = [grade for some in comparison.grades.values() for grade in some]
     for name, scorer in comparison.scorers.items():
         values = comparison.values[name]
-        each = [f"{spearman(values[q], comparison.grades[q]):.3f}" for q in questions]
-        mean = f"{interval(comparison.samples[name], 0.95)} {comparison.agreement(name):.3f}"
+        each = [shown(spearman(values[q], comparison.grades[q])) for q in questions]
+        mean = f"{interval(comparison.samples[name], 0.95)} {shown(comparison.agreement(name))}"
         flat = [value for q in comparison.grades for value in values[q]]
-        kappa = f"{weighted_kappa(flat, grades):.3f}" if scorer.chances else "-"
+        kappa = shown(weighted_kappa(flat, grades)) if scorer.chances else "-"
         label = f"{name} (comparison only)" if scorer.made["comparison_only"] else name
         lines.append(" | ".join([label, *each, mean, kappa]))
     return lines
@@ -395,8 +456,12 @@ def _goal() -> list[str]:
         f'At least {SHARE:.0%} of its "covered" marks accepted by both of {READERS}, among at '
         f"least {LABELLED} that they labelled. The share itself counts, not its interval. The "
         f"labels are too weak for this if the kappa between the readers is under {KAPPA}.",
-        "For a tuned model, every check has to point the same way. If one doesn't, the result is "
-        "undecided. No check can rescue a main figure that is too low.",
+        "For a tuned model, every check has to point the same way. A check does if both "
+        f"differences are at least {MORE:.2f}, both {LEVELS[0]:.0%} intervals lie above zero and, "
+        f"at other cut-offs, {READERS} both accept at least {SHARE:.0%} of the "
+        '"covered" marks that they labelled, however many are left. If none is left, it doesn\'t.',
+        "If a tuned model reaches both goals and a check doesn't point the same way, the result is "
+        "undecided, and 45 more models decide. No check can rescue a main figure that is too low.",
     ]
 
 
@@ -405,9 +470,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", type=Path, help="the saved marks")
     args = parser.parse_args(argv)
     try:
+        committed()
         first = {pair.key for pair in pairs.read()}
         answers, schemes = data.load("dev"), marks.dev_schemes()
-        scorers, labels = read_all(args.folder, answers, schemes), pairs.read_labels()
+        scorers, labels = read_all(args.folder, answers, schemes), read_labels()
         print(report(Comparison(scorers, answers, schemes, labels, first)), end="")
     except (data.DataError, marks.MarksError, pairs.LabelError, ResultsError) as error:
         print(f"saidheard: {error}", file=sys.stderr)

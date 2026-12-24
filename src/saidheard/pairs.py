@@ -10,12 +10,13 @@ import hashlib
 import json
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from saidheard import data, marks, tune
+from saidheard import data, entail, marks, tune
 from saidheard.scheme import load_scheme
 
 SEED = 20261223
@@ -36,6 +37,24 @@ Key = tuple[str, str, str]
 
 class LabelError(Exception):
     """The readers' labels are not complete, or not for these pairs."""
+
+
+@contextmanager
+def _whole(name: str) -> Iterator[None]:
+    """Says in one sentence that a file is damaged, whatever goes wrong while it is read."""
+    try:
+        yield
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise LabelError(f"{name} is damaged") from None
+
+
+def _load(path: str) -> Any:
+    """What a file in the repository holds. Refuses one that is missing or cut off."""
+    if not (data.ROOT / path).exists():
+        raise LabelError(f"{path} is not there yet")
+    with _whole(path):
+        found = json.loads((data.ROOT / path).read_text(encoding="utf-8"))
+    return found
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,10 +124,10 @@ def draw(
 
 def read(path: str = PATH) -> list[Pair]:
     """Committed pairs: the first ones, or the ones that were drawn later."""
-    if not (data.ROOT / path).exists():
-        raise LabelError(f"{path} is not there yet")
-    raw = json.loads((data.ROOT / path).read_text(encoding="utf-8"))
-    return [Pair(**pair) for pair in raw["pairs"]]
+    raw = _load(path)
+    with _whole(path):
+        found = [Pair(**pair) for pair in raw["pairs"]]
+    return found
 
 
 def write() -> None:
@@ -175,6 +194,14 @@ def write_more(folder: Path) -> None:
     _write_pairs(MORE_PATH, {"seed": MORE_SEED, "marks": hashes}, drawn)
 
 
+def drawn_from() -> dict[str, str]:
+    """The hashes of the marks from which the later pairs were drawn, for each model."""
+    raw = _load(MORE_PATH)
+    with _whole(MORE_PATH):
+        hashes = dict(raw["marks"])
+    return hashes
+
+
 # What the readers get, and what they say
 
 
@@ -198,7 +225,7 @@ def write_reader_input(path: Path, some: Iterable[Pair]) -> None:
 
 
 def join(one: Iterable[Path], two: Iterable[Path]) -> None:
-    """Put what the two readers wrote into one file. It holds only numbers, and yes or no.
+    """Put what the two readers wrote into one file: numbers, yes or no, and for which pairs.
 
     Refuses unless each of them has labelled every pair, the first ones and the later ones, once.
     """
@@ -211,31 +238,42 @@ def join(one: Iterable[Path], two: Iterable[Path]) -> None:
                 f"reader {name}: {len(missing)} labels missing, {len(others)} for other pairs"
             )
     rows = [{"pair": i, "one": said[0][i], "two": said[1][i]} for i in numbers]
-    (data.ROOT / LABELS).write_text(json.dumps({"labels": rows}, indent=1) + "\n", encoding="utf-8")
+    made = {"pairs": _pair_files(), "labels": rows}
+    (data.ROOT / LABELS).write_text(json.dumps(made, indent=1) + "\n", encoding="utf-8")
+
+
+def _pair_files() -> dict[str, str]:
+    """The hashes of both lists of pairs. Other pairs can have the same numbers."""
+    return {path: entail.digest(data.ROOT / path) for path in (PATH, MORE_PATH)}
 
 
 def _said(paths: Iterable[Path]) -> dict[int, bool]:
     """One reader's labels, from files with a list of entries like {"pair": 1, "covered": true}."""
     labels: dict[int, bool] = {}
-    for entry in (entry for path in paths for entry in json.loads(path.read_text("utf-8"))):
-        if entry["pair"] in labels:
-            raise LabelError(f"pair {entry['pair']} is labelled twice")
-        if not isinstance(entry["covered"], bool):
-            raise LabelError(f"pair {entry['pair']}: the label is neither true nor false")
-        labels[entry["pair"]] = entry["covered"]
+    for path in paths:
+        with _whole(path.name):
+            for entry in json.loads(path.read_text(encoding="utf-8")):
+                if entry["pair"] in labels:
+                    raise LabelError(f"pair {entry['pair']} is labelled twice")
+                if not isinstance(entry["covered"], bool):
+                    raise LabelError(f"pair {entry['pair']}: the label is neither true nor false")
+                labels[entry["pair"]] = entry["covered"]
     return labels
 
 
 def read_labels() -> list[Label]:
-    """Both readers' labels for all pairs."""
-    path = data.ROOT / LABELS
-    if not path.exists():
-        raise LabelError(f"{LABELS} is not there yet")
-    by_number = {pair.number: pair for pair in (*read(), *read(MORE_PATH))}
-    rows = json.loads(path.read_text(encoding="utf-8"))["labels"]
-    if sorted(row["pair"] for row in rows) != sorted(by_number):
-        raise LabelError("the labels are not for exactly the pairs that were drawn")
-    return [Label(by_number[row["pair"]], row["one"], row["two"]) for row in rows]
+    """Both readers' labels for all pairs. Refuses labels that were made for other pairs."""
+    saved, by_number = _load(LABELS), {one.number: one for one in (*read(), *read(MORE_PATH))}
+    with _whole(LABELS):
+        if saved["pairs"] != _pair_files():
+            raise LabelError("the labels were made for other pairs than the ones that are here")
+        rows = saved["labels"]
+        if sorted(row["pair"] for row in rows) != sorted(by_number):
+            raise LabelError("the labels are not for exactly the pairs that were drawn")
+        if not all(isinstance(row[reader], bool) for row in rows for reader in ("one", "two")):
+            raise LabelError("a label is neither true nor false")
+        labels = [Label(by_number[row["pair"]], row["one"], row["two"]) for row in rows]
+    return labels
 
 
 def main(argv: list[str] | None = None) -> int:
