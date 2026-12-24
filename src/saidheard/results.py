@@ -454,8 +454,9 @@ def _goal() -> list[str]:
         f"Rank agreement at least {MORE:.2f} higher than that of length and of overlap, with the "
         f"{LEVELS[0]:.0%} interval of each difference above zero.",
         f'At least {SHARE:.0%} of its "covered" marks accepted by both of {READERS}, among at '
-        f"least {LABELLED} that they labelled. The share itself counts, not its interval. The "
-        f"labels are too weak for this if the kappa between the readers is under {KAPPA}.",
+        f"least {LABELLED} that they labelled. The share itself counts, not its interval. If the "
+        f"kappa between the readers over all labelled pairs is under {KAPPA}, no model reaches "
+        "this.",
         "For a tuned model, every check has to point the same way. A check does if both "
         f"differences are at least {MORE:.2f}, both {LEVELS[0]:.0%} intervals lie above zero and, "
         f"at other cut-offs, {READERS} both accept at least {SHARE:.0%} of the "

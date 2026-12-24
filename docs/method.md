@@ -243,8 +243,9 @@ every question it has drawn, it draws as many answers as that question has, agai
 share, the labelled marks take the place of the answers. The 95% interval goes from the 2.5% to the 97.5%
 quantile. All scorers get the same draws.
 
-If this tuning falls short, there is one more attempt that changes one thing: either all layers learn, or
-`nli-small` is tuned instead. The result of that one stands. There is no third.
+If this tuning falls short, there is one further attempt that changes one thing: `nli-small` is tuned instead,
+in the same way. The last 4 of its 6 layers learn. It gets its own pairs, its own checks and, if they are
+needed, its own 45 models. The result of that one stands. There is no third.
 
 **Which marks the readers check.** Two AI readers from the same maker have labelled the 200 pairs that were
 drawn before any scorer existed, with seed 20261223. The ones that a model marks as "covered" count for it.
@@ -258,8 +259,8 @@ drawn before any scorer existed, with seed 20261223. The ones that a model marks
   drawn for, and not why it was drawn. The two readers work separately.
 - **What counts:** a model's share is taken from the first 200 pairs and those drawn for it. Pairs that were
   drawn for another model would favour marks on which the two models agree.
-- **Too little agreement:** if the kappa between the two readers is under 0.6, their labels are too weak to
-  decide this part.
+- **Too little agreement:** if the kappa between the two readers over all labelled pairs is under 0.6, no model
+  reaches the second goal. The pairs are not labelled again.
 
 **Two checks** go with it because of the limit of the cut-offs. Avoiding that limit fully would take 45 more
 models.
@@ -280,6 +281,19 @@ If the tuned model reaches both goals and every check points the same way, it ha
 a check doesn't, the result is undecided. The comparison is then repeated with the 45 models, and that decides.
 If the tuned model doesn't reach both, no check can rescue it.
 
+**How the 45 models decide.** There are 15 ways to leave out two of the six folds. For each, three models with
+the seeds 1, 2 and 3 learn from the other four folds in the same way, and mark the two. A fold's cut-off is
+then set only on marks by models that had learned neither from that fold nor from the one they mark. The 18
+models are not made again: their values stay, and only the cut-offs are new, and the marks that follow from
+them. Pairs for the readers are drawn for these new marks by the same rule. The two goals then decide, without
+the checks, because the checks are only there to find out whether the limit of the cut-offs matters.
+
+**If several models pass,** the practice tool will use the one with the smaller download. An `nli-xsmall`
+(87 MB) counts as smaller than an `nli-small` (173 MB), and a tuned model as the same size as the untuned one.
+At the same size, it will use the one with the higher rank agreement with people.
+
+There is no code yet for the 45 models or for the further attempt. It is written only if they are needed.
+
 #### Where it runs
 
 This was fixed on 24 December 2026, before a tuned model had marked an answer. On 25 December,
@@ -298,16 +312,18 @@ from the tests and the point about which run counts were added.
   points still get the same decision and 97.1% of the answers the same mark. The difference comes from learning:
   one and the same 8-bit file gives the same values on both.
 - **Limits.** One tuned model may take 5 hours and 12 GB of memory. Each of these may take 60 machine-hours of
-  its own, counting every job, failed ones too: the 18 models together with every test [before them](#runs),
-  each set of 45 models that an undecided result calls for, and the one further attempt if this tuning falls
-  short. In tests without real grades, one tuned `nli-xsmall` took 44 to 46 minutes on a Neoverse-N2, 40 or 41
-  on a Neoverse-V3, and at most 3.5 GB. So the 18 models and all marks take about 18 machine-hours, even if each
-  job gets the slower processor. The tests took 8.5. One `nli-small` took 92 minutes on a Neoverse-N2, and
-  6.2 GB.
-- **Which run counts.** The first run from a commit on main in which every part was completed. The comparison
-  takes marks from one run and one commit only. It refuses a list, a pair or a label that is not committed, and
-  it names the run, the commit and the SHA-256 of the labels. A later run is never judged, except the 45 models
-  or the one further attempt that the rule above allows. Every run that was started is [listed](#runs).
+  its own, counting every job, failed ones too: the 18 models together with every test [before them](#runs), a
+  set of 45 `nli-xsmall` if an undecided result calls for it, and the one further attempt if this tuning falls
+  short. A set of 45 `nli-small` may take 90. In tests without real grades, one tuned `nli-xsmall` took 44 to
+  46 minutes on a Neoverse-N2, 40 or 41 on a Neoverse-V3, and at most 3.5 GB. So the 18 models and all marks
+  take about 18 machine-hours, even if each job gets the slower processor. The tests took 8.5. One `nli-small`
+  took 92 minutes on a Neoverse-N2, and 6.2 GB.
+- **Which run counts.** The run that was started first from a commit on main. Its failed jobs run again until
+  it is complete. Another run counts only if that is impossible, and only after the reason has been written
+  here. The 45 models and the further attempt have runs of their own, for which the same holds. The comparison
+  takes marks from one run and one commit only; the run of the 45 models only adds the cut-offs. It refuses a
+  list, a pair or a label that is not committed, and it names the run, the commit and the SHA-256 of the
+  labels. Every run that was started is [listed](#runs).
 - **No early look.** Logs show progress and checks, never how well a scorer agrees with people. A run uses
   people's grades for two things only: the models learn from them, and each fold gets the cut-off at which the
   marks of the other folds agree with them best. That agreement is neither shown nor saved. The comparison is
@@ -342,12 +358,14 @@ The first two were made on 24 December 2026, when no tuned model had been saved,
   two results in 32 bits. The published file is not made that way, although a note in the code said so. Now
   both are made alike. Otherwise a difference between the tuned and the untuned model could come from the file
   format.
-- **The rule.** It did not say when a check points the same way, which run counts or how the intervals are made.
-  Two people could have read the same result differently. It also said that no agreement is computed before the
-  comparison, although setting the cut-offs needs one. What a model has to reach has not changed.
+- **The rule.** It did not say when a check points the same way, which run counts, how the intervals are made,
+  how the 45 models decide or what follows if the two readers agree too little. It left open what the further
+  attempt changes and which model is used if several pass. Two people could have read the same result
+  differently. It also said that no agreement is computed before the comparison, although setting the cut-offs
+  needs one. The two goals have not changed.
 - **The machine-hours.** At first, everything together was limited to 60. The 18 models, a set of 45 and the
   further attempt could need more than that. The limit would then have stopped what the rule asks for, after a
-  result was known. Now each of them has 60.
+  result was known. Now each of them has a limit of its own.
 
 ### Normalised words
 
