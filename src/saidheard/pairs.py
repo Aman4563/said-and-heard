@@ -30,7 +30,7 @@ MORE_SEED = 20261224
 MORE_PATH = "eval/labels/more-pairs.json"
 LABELS = "eval/labels/labels.json"
 
-Mark = tuple[str, str, str]
+Key = tuple[str, str, str]
 """A question, one of its points and one of its answers."""
 
 
@@ -46,7 +46,7 @@ class Pair:
     answer_id: str
 
     @property
-    def mark(self) -> Mark:
+    def key(self) -> Key:
         return self.question_id, self.point_id, self.answer_id
 
 
@@ -121,7 +121,7 @@ def _write_pairs(path: str, head: Mapping[str, Any], drawn: Iterable[Pair]) -> N
 # More pairs, from the marks of the models
 
 
-def covered_marks(saved: Mapping[str, Any]) -> dict[Mark, bool]:
+def covered_marks(saved: Mapping[str, Any]) -> dict[Key, bool]:
     """For every point of every answer in a file of marks: does it count as covered?"""
     return {
         (one["question_id"], point["point_id"], one["answer_id"]): point["covered"]
@@ -130,7 +130,7 @@ def covered_marks(saved: Mapping[str, Any]) -> dict[Mark, bool]:
     }
 
 
-def drawn_for(covered: Mapping[Mark, bool], first: Collection[Mark]) -> list[Mark]:
+def drawn_for(covered: Mapping[Key, bool], first: Collection[Key]) -> list[Key]:
     """What the readers label for one model besides the first pairs.
 
     These are the "covered" marks that are missing to ENOUGH, and as many that are not covered.
@@ -143,7 +143,7 @@ def drawn_for(covered: Mapping[Mark, bool], first: Collection[Mark]) -> list[Mar
     ]
 
 
-def in_turn(some: Iterable[Mark], count: int) -> list[Mark]:
+def in_turn(some: Iterable[Key], count: int) -> list[Key]:
     """The first marks when the questions take turns. Hashes put questions and marks in order."""
     turn: Counter[str] = Counter()
     order = []
@@ -153,9 +153,9 @@ def in_turn(some: Iterable[Mark], count: int) -> list[Mark]:
     return [one for _, _, one in sorted(order)[:count]]
 
 
-def draw_more(models: Iterable[Mapping[Mark, bool]], first: Sequence[Pair]) -> list[Pair]:
+def draw_more(models: Iterable[Mapping[Key, bool]], first: Sequence[Pair]) -> list[Pair]:
     """The pairs for all models in a mixed order. Which model a pair is for can't be seen."""
-    known = {pair.mark for pair in first}
+    known = {pair.key for pair in first}
     drawn = {one for covered in models for one in drawn_for(covered, known)}
     order = sorted(drawn, key=lambda one: _order(MORE_SEED, "pair", *one))
     return [Pair(number, *one) for number, one in enumerate(order, start=len(first) + 1)]
@@ -163,7 +163,8 @@ def draw_more(models: Iterable[Mapping[Mark, bool]], first: Sequence[Pair]) -> l
 
 def write_more(folder: Path) -> None:
     """Draw the pairs from saved marks and record their IDs, and the hashes of the marks."""
-    saved = {name: marks.read_listed(folder, name) for name in MODELS}
+    parts = data.load("dev"), marks.dev_schemes()
+    saved = {name: marks.read_listed(folder, name, *parts) for name in MODELS}
     drawn = draw_more(map(covered_marks, saved.values()), read())
     hashes = {name: marks.listed()[name]["sha256"] for name in MODELS}
     _write_pairs(MORE_PATH, {"seed": MORE_SEED, "marks": hashes}, drawn)

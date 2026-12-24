@@ -22,8 +22,15 @@ EACH = 24
 
 
 def answers() -> list[data.Answer]:
+    """Their length has nothing to do with their grade."""
+    luck = random.Random(0)
     return [
-        data.Answer(hashlib.sha256(f"{name}{i}".encode()).hexdigest(), name, f"{i}", i % 4 / 3)
+        data.Answer(
+            hashlib.sha256(f"{name}{i}".encode()).hexdigest(),
+            name,
+            "word " * luck.randrange(5, 90),
+            i % 4 / 3,
+        )
         for name in SCHEMES
         for i in range(EACH)
     ]
@@ -65,16 +72,11 @@ FIRST = pairs.draw(answers(), {q: [p.id for p in one.points()] for q, one in SCH
 @pytest.fixture(scope="session")
 def bodies() -> dict[str, dict[str, Any]]:
     """The marks of every made-up scorer."""
-    luck = random.Random(0)
-    words = [
-        {"answer_id": one.id, "question_id": one.question_id, "words": luck.randrange(5, 90)}
-        for one in answers()
-    ]
     made = {
         name: marks.window_marks(evidence(skill, seed), answers(), SCHEMES)
         for name, (skill, seed) in MADE.items()
     }
-    return {"length": {"answers": words}, **made}
+    return {"length": marks.length_marks(answers()), **made}
 
 
 def head(name: str) -> dict[str, Any]:
@@ -111,13 +113,13 @@ def compare(
     folder: Path, times: int = 400, cutoffs: dict[str, float] | None = None
 ) -> results.Comparison:
     """The whole comparison. `cutoffs` replace those of the tuned model."""
-    first = {pair.mark for pair in FIRST}
-    scorers, labels = results.read_all(folder), pairs.read_labels()
+    first = {pair.key for pair in FIRST}
+    scorers = results.read_all(folder, answers(), SCHEMES)
     if cutoffs:
         scorers = [
             replace(one, cutoffs=cutoffs) if one.name == tune.TUNED else one for one in scorers
         ]
-    return results.Comparison(scorers, answers(), SCHEMES, labels, first, times)
+    return results.Comparison(scorers, answers(), SCHEMES, pairs.read_labels(), first, times)
 
 
 def ends(text: str) -> tuple[float, float]:
@@ -271,7 +273,7 @@ def test_a_share_counts_what_both_readers_accept(saved: Path) -> None:
     assert 0 < both < count
     assert f"{both / count:.3f} ({both} of {count})" in text
     assert text.endswith(f"1.000 ({both} of {both})")
-    covered = [one for one in own if made.scorers[tune.TUNED].covered[one.pair.mark]]
+    covered = [one for one in own if made.scorers[tune.TUNED].covered[one.pair.key]]
     assert made.accepted(tune.TUNED, cutoffs)[0] == len(covered) >= results.LABELLED
     assert made.accepted(tune.TUNED, dict.fromkeys(cutoffs, 2.0))[0] == 0
 
@@ -284,9 +286,9 @@ def test_pairs_that_were_drawn_for_another_model_do_not_count(
     pairs.write_more(saved)
     label(root)
     made = compare(saved, times=20)
-    first = {pair.mark for pair in FIRST}
+    first = {pair.key for pair in FIRST}
     for name in pairs.MODELS:
-        own = {one.pair.mark for one in made.labels_of[name]}
+        own = {one.pair.key for one in made.labels_of[name]}
         assert own == first | set(pairs.drawn_for(made.scorers[name].covered, first))
         assert len(own) < len(made.labels)
 
@@ -380,11 +382,82 @@ def test_marks_that_do_not_belong_together_are_refused(
     assert captured.out == ""
 
 
-def test_marks_for_other_answers_are_refused(saved: Path) -> None:
-    first = {pair.mark for pair in FIRST}
-    scorers, labels = results.read_all(saved), pairs.read_labels()
-    with pytest.raises(results.ResultsError, match="not for these answers"):
-        results.Comparison(scorers, answers()[:-1], SCHEMES, labels, first, 10)
+def last(body: dict[str, Any]) -> dict[str, Any]:
+    entry: dict[str, Any] = body["answers"][-1]
+    return entry
+
+
+def turn(point: dict[str, Any]) -> None:
+    point["covered"] = not point["covered"]
+
+
+FOLLOW, EVERY = "doesn't follow from", "not for every development answer, once each"
+CHANGES: dict[str, tuple[Any, str]] = {
+    "an answer missing": (lambda body: body["answers"].pop(), EVERY),
+    "an answer twice": (lambda body: body["answers"].append(last(body)), EVERY),
+    "one answer twice and one missing": (
+        lambda body: body["answers"].__setitem__(0, last(body)),
+        EVERY,
+    ),
+    "a point missing": (lambda body: last(body)["points"].pop(), "damaged"),
+    "a point twice": (lambda body: last(body)["points"].append(last(body)["points"][0]), FOLLOW),
+    "another question": (lambda body: last(body).update(question_id="bridge-table"), FOLLOW),
+    "another mark": (lambda body: last(body).update(mark=0.123), FOLLOW),
+    "another decision": (lambda body: turn(last(body)["points"][0]), FOLLOW),
+    "another cut-off": (lambda body: body["cutoffs"].update({"1": 0.01}), FOLLOW),
+    "a cut-off missing": (lambda body: body["cutoffs"].pop("3"), "damaged"),
+    "no marks": (lambda body: body.pop("answers"), "damaged"),
+}
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_listed_marks_have_to_be_whole(
+    saved: Path,
+    root: Path,
+    bodies: dict[str, dict[str, Any]],
+    capsys: pytest.CaptureFixture[str],
+    change: str,
+) -> None:
+    """The list comes from the same machine as the marks. So a matching hash is not enough."""
+    make, message = CHANGES[change]
+    body = json.loads(json.dumps(bodies[tune.TUNED]))
+    make(body)
+    seal = json.loads((root / marks.SEAL).read_text())
+    seal[tune.TUNED] = marks.write(saved, tune.TUNED, head(tune.TUNED), body)
+    (root / marks.SEAL).write_text(json.dumps(seal))
+    capsys.readouterr()
+    assert results.main([str(saved)]) == 1
+    captured = capsys.readouterr()
+    assert captured.err.startswith(f"saidheard: {tune.TUNED}: ")
+    assert message in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize("damage", ["missing", "cut off", "empty"])
+def test_a_marks_file_that_is_not_whole_is_refused(
+    saved: Path, capsys: pytest.CaptureFixture[str], damage: str
+) -> None:
+    path = saved / "length.json"
+    if damage == "missing":
+        path.unlink()
+    else:
+        path.write_text(path.read_text()[: 0 if damage == "empty" else 5000])
+    assert results.main([str(saved)]) == 1
+    captured = capsys.readouterr()
+    assert "length: the file whose hash is listed is not in" in captured.err
+    assert captured.out == ""
+
+
+def test_the_number_of_words_has_to_be_that_of_the_answers(
+    saved: Path, root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    body = marks.length_marks(answers())
+    body["answers"][0]["words"] += 1
+    seal = json.loads((root / marks.SEAL).read_text())
+    seal["length"] = marks.write(saved, "length", head("length"), body)
+    (root / marks.SEAL).write_text(json.dumps(seal))
+    assert results.main([str(saved)]) == 1
+    assert "length: a mark doesn't follow from its answer" in capsys.readouterr().err
 
 
 ORDER = """

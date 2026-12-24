@@ -5,7 +5,7 @@ import json
 import random
 import shutil
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -554,31 +554,71 @@ def test_a_fit_that_was_cut_off_starts_again(
     assert tune.finished(1, 1, likeliest).head["file"] == hashlib.sha256(file.encode()).hexdigest()
 
 
-def cut(path: Path) -> None:
-    path.write_text("\n".join(path.read_text().split("\n")[:-2]) + "\n")
+def rewrite(path: Path, change: Callable[[list[str]], list[str]]) -> None:
+    path.write_text("".join(f"{line}\n" for line in change(path.read_text().splitlines())))
 
 
-DAMAGE: dict[str, Any] = {
-    "nothing found": lambda out: (out / tune.FOUND).unlink(),
-    "no 32-bit sample": lambda out: (out / tune.FOUND_FULL).unlink(),
-    "an empty file": lambda out: (out / tune.FOUND).write_text(""),
-    "half a header": lambda out: (out / tune.FOUND).write_text(
-        (out / tune.FOUND).read_text()[:200] + "\n"
+def edit_row(path: Path, change: Callable[[dict[str, Any]], object]) -> None:
+    def changed(lines: list[str]) -> list[str]:
+        row = json.loads(lines[-1])
+        change(row)
+        return [*lines[:-1], json.dumps(row)]
+
+    rewrite(path, changed)
+
+
+NONE, OTHER, ROW = "no evidence yet", "made from other code", "doesn't fit its answer or scheme"
+DAMAGE: dict[str, tuple[Callable[[Path], object], str]] = {
+    "nothing found": (lambda out: (out / tune.FOUND).unlink(), NONE),
+    "no 32-bit sample": (lambda out: (out / tune.FOUND_FULL).unlink(), NONE),
+    "an empty file": (lambda out: (out / tune.FOUND).write_text(""), NONE),
+    "half a header": (
+        lambda out: rewrite(out / tune.FOUND, lambda lines: [lines[0][:200]]),
+        "is damaged",
     ),
-    "a list": lambda out: (out / tune.FOUND).write_text("[]\n"),
-    "another fold": lambda out: edit_fit(out.name, fold=2),
-    "another seed": lambda out: edit_fit(out.name, seed=2),
-    "an unknown commit": lambda out: edit_fit(out.name, commit="0" * 40),
-    "other settings": lambda out: edit_fit(out.name, settings={"epochs": 1}),
-    "another choice of windows": lambda out: edit_fit(out.name, likeliest="0" * 64),
-    "one answer missing": lambda out: cut(out / tune.FOUND),
-    "one answer missing in the sample": lambda out: cut(out / tune.FOUND_FULL),
-    "the work of another fit": lambda out: shutil.copyfile(
-        out.parent / "f1-s2" / tune.FOUND, out / tune.FOUND
+    "another fold": (lambda out: edit_fit(out.name, fold=2), OTHER),
+    "another seed": (lambda out: edit_fit(out.name, seed=2), OTHER),
+    "a branch as commit": (lambda out: edit_fit(out.name, commit="HEAD"), "commit in full"),
+    "an unknown commit": (lambda out: edit_fit(out.name, commit="0" * 40), "that is not here"),
+    "other settings": (lambda out: edit_fit(out.name, settings={"epochs": 1}), OTHER),
+    "another choice of windows": (lambda out: edit_fit(out.name, likeliest="0" * 64), OTHER),
+    "no 8-bit file": (lambda out: edit_fit(out.name, file=None), "doesn't name its 8-bit file"),
+    "one answer missing": (
+        lambda out: rewrite(out / tune.FOUND, lambda lines: lines[:-1]),
+        "1 answers are missing",
     ),
-    "the two files swapped": lambda out: shutil.copyfile(out / tune.FOUND_FULL, out / tune.FOUND),
-    "files from two attempts": lambda out: edit(out / tune.FOUND, run="1/2"),
-    "files from two trainings": lambda out: edit(out / tune.FOUND, file="0" * 64),
+    "one answer missing in the sample": (
+        lambda out: rewrite(out / tune.FOUND_FULL, lambda lines: lines[:-1]),
+        "1 answers are missing",
+    ),
+    "one answer twice": (
+        lambda out: rewrite(out / tune.FOUND, lambda lines: [*lines, lines[-1]]),
+        "has an answer twice",
+    ),
+    "a point missing": (
+        lambda out: edit_row(out / tune.FOUND, lambda row: row["found"].pop()),
+        ROW,
+    ),
+    "a point twice": (
+        lambda out: edit_row(out / tune.FOUND, lambda row: row["found"].append(row["found"][0])),
+        ROW,
+    ),
+    "the work of another fit": (
+        lambda out: shutil.copyfile(out.parent / "f1-s2" / tune.FOUND, out / tune.FOUND),
+        OTHER,
+    ),
+    "the two files swapped": (
+        lambda out: shutil.copyfile(out / tune.FOUND_FULL, out / tune.FOUND),
+        OTHER,
+    ),
+    "files from two attempts": (
+        lambda out: edit(out / tune.FOUND, run="1/2"),
+        "come from different attempts",
+    ),
+    "files from two trainings": (
+        lambda out: edit(out / tune.FOUND, file="0" * 64),
+        "come from different attempts",
+    ),
 }
 
 
@@ -588,10 +628,40 @@ def test_only_the_fit_that_was_asked_for_counts(quick: Parts, damage: str) -> No
     assert fit(1, 1) == fit(1, 2) == 0
     likeliest, _ = tune.prepared()
     assert tune.finished(1, 1, likeliest).head["seed"] == 1
-    DAMAGE[damage](tune.folder("f1-s1"))
-    with pytest.raises(marks.MarksError):
+    change, message = DAMAGE[damage]
+    change(tune.folder("f1-s1"))
+    with pytest.raises(marks.MarksError, match=message):
         tune.finished(1, 1, likeliest)
     assert tune.finished(1, 2, likeliest).head["seed"] == 2
+
+
+def test_learning_needs_the_likeliest_windows_of_every_answer(
+    quick: Parts, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert fit(1, 1) == 1
+    assert "nli-xsmall-likeliest: no evidence yet" in capsys.readouterr().err
+    run("prepare")
+    path = marks.evidence_path(tune.LIKELIEST)
+    whole = path.read_text()
+    for change, message in (
+        (lambda lines: lines[:-2], "2 answers are missing"),
+        (lambda lines: [lines[0], *(add(line) for line in lines[1:])], ROW),
+    ):
+        path.write_text(whole)
+        rewrite(path, change)
+        assert fit(1, 1) == 1
+        assert message in capsys.readouterr().err
+    assert quick.learnt == []
+
+
+def add(line: str) -> str:
+    """A row with one more window for every point than learning looks at."""
+    row = json.loads(line)
+    found = row["found"]
+    points = dict.fromkeys(place["point_id"] for place in found)
+    times = tune.TRAIN_WINDOWS + 1
+    row["found"] = [{**found[0], "point_id": point} for point in points for _ in range(times)]
+    return json.dumps(row)
 
 
 def test_fits_do_not_count_once_the_code_behind_them_has_changed(

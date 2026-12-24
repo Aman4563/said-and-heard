@@ -386,16 +386,6 @@ def _look(
     marks.collect(path, head, some, marks.dev_schemes(), start, math.inf)
 
 
-def _read(
-    path: Path, wanted: Mapping[str, Any], answers: Iterable[data.Answer]
-) -> tuple[dict[str, Any], list[Evidence]]:
-    """Saved evidence with its header, if it was made from this and covers exactly these answers."""
-    head, found = marks.read_back(path, wanted, DECIDES)
-    if sorted(one.answer_id for one in found) != sorted(answer.id for answer in answers):
-        raise marks.MarksError(f"{path.parent.name}/{path.name} doesn't cover every answer")
-    return head, found
-
-
 def _prepared_from() -> dict[str, Any]:
     return {**origin(LIKELIEST), "input": input_hash(data.load("dev"), marks.dev_schemes())}
 
@@ -414,7 +404,8 @@ def prepare() -> None:
 
 def prepared() -> tuple[str, dict[str, Evidence]]:
     """What `prepare` found in every development answer, with the hash of the file."""
-    head, found = _read(marks.evidence_path(LIKELIEST), _prepared_from(), data.load("dev"))
+    path, answers = marks.evidence_path(LIKELIEST), data.load("dev")
+    head, found = marks.read_back(path, _prepared_from(), answers, DECIDES, TRAIN_WINDOWS)
     return head["evidence"], {one.answer_id: one for one in found}
 
 
@@ -485,8 +476,8 @@ def finished(fold: int, seed: int, likeliest: str) -> Fit:
     """A finished fit. Refuses one that is missing, broken, or not the one asked for."""
     out, own = folder(fit_name(fold, seed)), split(fold)[1]
     wanted = _fit_from(fold, seed, likeliest)
-    head, found = _read(out / FOUND, wanted, own)
-    other, full = _read(out / FOUND_FULL, _wide(wanted), marks.sample(own))
+    head, found = marks.read_back(out / FOUND, wanted, own, DECIDES)
+    other, full = marks.read_back(out / FOUND_FULL, _wide(wanted), marks.sample(own), DECIDES)
     if any(head[key] != other[key] for key in marks.OWN):
         raise marks.MarksError(f"{out.name}: its two files come from different attempts")
     return Fit(head, found, full)
@@ -567,7 +558,7 @@ def export() -> None:
 
 def exported() -> tuple[dict[str, Any], list[Evidence]]:
     path = marks.evidence_path(EXPORTED)
-    return _read(path, {**origin(EXPORTED), "file": None}, data.load("dev"))
+    return marks.read_back(path, {**origin(EXPORTED), "file": None}, data.load("dev"), DECIDES)
 
 
 # The marks

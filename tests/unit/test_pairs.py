@@ -12,8 +12,9 @@ from typing import Any
 import pytest
 
 from saidheard import data, marks, pairs, tune
-from saidheard.pairs import Mark
+from saidheard.pairs import Key
 from saidheard.scheme import load_scheme
+from saidheard.score import Evidence, Found
 
 POINTS = {name: [p.id for p in load_scheme(name).points()] for name in data.question_ids("dev")}
 
@@ -86,21 +87,21 @@ def test_readers_see_only_what_they_need(tmp_path: Path) -> None:
 # More pairs, from the marks of the models
 
 FIRST = pairs.draw(made_up(), POINTS)
-KNOWN = {pair.mark for pair in FIRST}
+KNOWN = {pair.key for pair in FIRST}
 
 
-def every_mark() -> list[Mark]:
+def every_mark() -> list[Key]:
     return [
         (one.question_id, point, one.id) for one in made_up() for point in POINTS[one.question_id]
     ]
 
 
-def covers(share: float, seed: int, first: int | None = None) -> dict[Mark, bool]:
+def covers(share: float, seed: int, first: int | None = None) -> dict[Key, bool]:
     """Marks of a made-up model, with a given number of the first pairs among the covered ones."""
     luck = random.Random(seed)
     covered = {one: luck.random() < share for one in every_mark()}
     if first is not None:
-        covered |= {pair.mark: place < first for place, pair in enumerate(FIRST)}
+        covered |= {pair.key: place < first for place, pair in enumerate(FIRST)}
     return covered
 
 
@@ -135,10 +136,10 @@ def test_the_draw_for_a_model_depends_only_on_its_own_marks_and_the_ids() -> Non
     covered = covers(0.4, seed=1, first=50)
     turned = dict(reversed(covered.items()))
     assert pairs.drawn_for(turned, KNOWN) == pairs.drawn_for(covered, KNOWN)
-    alone = {pair.mark for pair in pairs.draw_more([covered], FIRST)}
+    alone = {pair.key for pair in pairs.draw_more([covered], FIRST)}
     assert alone == set(pairs.drawn_for(covered, KNOWN))
     other = covers(0.6, seed=2, first=80)
-    together = {pair.mark for pair in pairs.draw_more([other, covered], FIRST)}
+    together = {pair.key for pair in pairs.draw_more([other, covered], FIRST)}
     assert together == alone | set(pairs.drawn_for(other, KNOWN))
 
 
@@ -146,30 +147,33 @@ def test_later_pairs_go_on_from_the_first_ones_in_a_mixed_order() -> None:
     models = [covers(0.4, seed, first=40) for seed in (1, 2, 3)]
     drawn = pairs.draw_more(models, FIRST)
     assert [pair.number for pair in drawn] == list(range(201, 201 + len(drawn)))
-    assert len({pair.mark for pair in drawn}) == len(drawn)
+    assert len({pair.key for pair in drawn}) == len(drawn)
     assert drawn == pairs.draw_more(reversed(models), FIRST)
     # A reader can't tell from the place of a pair whether a model marks it as covered.
     for covered in models:
-        own = [covered[pair.mark] for pair in drawn]
+        own = [covered[pair.key] for pair in drawn]
         half = len(own) // 2
         assert abs(sum(own[:half]) - sum(own[half:])) < len(own) / 5
 
 
-def write_marks(folder: Path, models: Mapping[str, Mapping[Mark, bool]]) -> dict[str, Any]:
-    """Files of marks as `marks` writes them, with only what is needed here."""
+def write_marks(folder: Path, models: Mapping[str, Mapping[Key, bool]]) -> None:
+    """Files of marks as `marks` writes them. A covered point has the value 0.9, others 0.1."""
     folder.mkdir(parents=True)
+    schemes = marks.dev_schemes()
+    cutoffs = dict.fromkeys(data.folds(), 0.5)
     seal = {}
     for name, covered in models.items():
-        points: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        found: dict[tuple[str, str], list[Found]] = {}
         for (question, point, answer), yes in covered.items():
-            points.setdefault((question, answer), []).append({"point_id": point, "covered": yes})
-        body = [
-            {"question_id": question, "answer_id": answer, "points": some}
-            for (question, answer), some in points.items()
-        ]
-        seal[name] = marks.write(folder, name, {}, {"answers": body})
+            one = Found(point, 0.9 if yes else 0.1, 0, 1)
+            found.setdefault((answer, question), []).append(one)
+        evidence = [Evidence(*ids, tuple(some)) for ids, some in found.items()]
+        body = {
+            "cutoffs": {str(fold): one for fold, one in cutoffs.items()},
+            "answers": marks.marked(evidence, cutoffs, schemes),
+        }
+        seal[name] = marks.write(folder, name, {}, body)
     (data.ROOT / marks.SEAL).write_text(json.dumps(seal))
-    return seal
 
 
 @pytest.fixture

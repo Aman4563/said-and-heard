@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -331,12 +332,57 @@ def test_marks_from_two_versions_of_a_library_do_not_mix(
     assert "different versions of a library" in capsys.readouterr().err
 
 
-DAMAGE: dict[str, Callable[[str], str]] = {
-    "no header": lambda text: "not json\n" + text.split("\n", 1)[1],
-    "a list as header": lambda text: "[]\n" + text.split("\n", 1)[1],
-    "a line that ends early": lambda text: text[:-40] + "\n",
-    "a line without what was found": lambda text: text + '{"answer_id": "a"}\n',
-    "an option as commit": lambda text: text.replace(marks.commit(), "--output=some-file", 1),
+def new_head(**new: object) -> Callable[[str], str]:
+    def change(text: str) -> str:
+        head, rows = text.split("\n", 1)
+        return json.dumps({**json.loads(head), **new}) + "\n" + rows
+
+    return change
+
+
+def new_row(change: Callable[[dict[str, Any]], object]) -> Callable[[str], str]:
+    """Changes the last row of evidence."""
+
+    def changed(text: str) -> str:
+        lines = text.splitlines()
+        row = json.loads(lines[-1])
+        change(row)
+        return "\n".join([*lines[:-1], json.dumps(row)]) + "\n"
+
+    return changed
+
+
+ODD = "doesn't fit its answer or scheme"
+DAMAGE: dict[str, tuple[Callable[[str], str], str]] = {
+    "no header": (lambda text: "not json\n" + text.split("\n", 1)[1], "is damaged"),
+    "a list as header": (lambda text: "[]\n" + text.split("\n", 1)[1], "made from other"),
+    "a line that ends early": (lambda text: text[:-40] + "\n", "is damaged"),
+    "a line without what was found": (lambda text: text + '{"answer_id": "a"}\n', "is damaged"),
+    "a branch as commit": (new_head(commit="HEAD"), "doesn't name its commit in full"),
+    "a short commit": (new_head(commit="abc1234"), "doesn't name its commit in full"),
+    "no commit": (new_head(commit=None), "doesn't name its commit in full"),
+    "an option as commit": (new_head(commit="--output=x"), "doesn't name its commit in full"),
+    "no machine": (new_head(machine=None), "doesn't name its machine"),
+    "no processor": (new_head(machine="Linux aarch64"), "doesn't name its machine"),
+    "no libraries": (new_head(libraries=None), "is damaged"),
+    "one library missing": (new_head(libraries={"python": "3"}), "doesn't name its libraries"),
+    "cut off within a row": (lambda text: text[:-40], "1 answers are missing"),
+    "cut off between rows": (
+        lambda text: "\n".join(text.splitlines()[:-3]) + "\n",
+        "3 answers are missing",
+    ),
+    "a row twice": (lambda text: text + text.splitlines()[-1] + "\n", "has an answer twice"),
+    "a point twice": (new_row(lambda row: row["found"].append(row["found"][-1])), ODD),
+    "every point twice": (new_row(lambda row: row["found"].extend(row["found"])), ODD),
+    "a point missing": (new_row(lambda row: row["found"].pop()), ODD),
+    "no points": (new_row(lambda row: row["found"].clear()), ODD),
+    "two points swapped": (new_row(lambda row: row["found"].reverse()), ODD),
+    "a point of another scheme": (new_row(lambda row: row["found"][0].update(point_id="x")), ODD),
+    "another question": (new_row(lambda row: row.update(question_id="bridge-table")), ODD),
+    "an unknown question": (new_row(lambda row: row.update(question_id="x")), ODD),
+    "a value above 1": (new_row(lambda row: row["found"][0].update(p=1.5)), ODD),
+    "a value that is no number": (new_row(lambda row: row["found"][0].update(p=math.nan)), ODD),
+    "a value in words": (new_row(lambda row: row["found"][0].update(p="0.5")), "is damaged"),
 }
 
 
@@ -344,12 +390,18 @@ DAMAGE: dict[str, Callable[[str], str]] = {
 def test_damaged_evidence_is_refused(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], damage: str
 ) -> None:
+    """With a clear sentence. It never crashes, and never goes on with fewer answers or points."""
     monkeypatch.chdir(root)
     run_all(monkeypatch)
+    change, message = DAMAGE[damage]
     path = marks.evidence_path("nli-small")
-    path.write_text(DAMAGE[damage](path.read_text()))
+    path.write_text(change(path.read_text()))
     assert marks.main(["save", str(root / ".cache/out")]) == 1
-    assert "nli-small" in capsys.readouterr().err
+    said = capsys.readouterr().err
+    assert said.startswith("saidheard: ")
+    assert "nli-small" in said
+    assert message in said
+    assert "emove it" not in said.replace(marks.KEEP, "")
     assert {one.name for one in root.iterdir()} == {
         ".cache",
         ".git",
@@ -357,6 +409,17 @@ def test_damaged_evidence_is_refused(
         "eval",
         "schemes",
     }
+
+
+def test_evidence_behind_saved_marks_is_not_to_be_removed(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """New code refuses it. It is still the only thing from which those marks can be repeated."""
+    run_all(monkeypatch)
+    (root / "README.md").write_text("More text.")
+    commit(root)
+    assert marks.main(["evidence", "nli-small"]) == 1
+    assert "If saved marks came from it, keep it" in capsys.readouterr().err
 
 
 def test_evidence_names_the_run_that_made_it(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -383,8 +446,7 @@ def test_evidence_that_names_an_unknown_commit_is_refused(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     run_all(monkeypatch)
-    path = marks.evidence_path("overlap")
-    path.write_text(path.read_text().replace(marks.commit(), "0" * 40, 1))
+    edit_head("overlap", commit="0" * 40)
     assert marks.main(["save", str(root / ".cache/out")]) == 1
     assert "a commit that is not here" in capsys.readouterr().err
 

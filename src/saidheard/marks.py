@@ -64,6 +64,8 @@ LIBRARIES = {
 """What runs each file of a model."""
 OWN = ("commit", "machine", "libraries", "run", "file")
 """What evidence says about its own making. The file is an 8-bit one that was made on the way."""
+KEEP = "If saved marks came from it, keep it in another folder. Otherwise remove it."
+"""What to do with evidence that can't be used now."""
 
 Look = Callable[[Scheme, str], Sequence[Found]]
 """Looks for a scheme's points in the text of an answer."""
@@ -184,12 +186,12 @@ def read(path: Path, head: dict[str, Any] | None = None) -> Iterator[Evidence]:
     """Saved evidence. With `head`, refuses evidence that was made from anything else."""
     lines = path.read_text(encoding="utf-8").split("\n")[:-1]
     if head is not None and lines and json.loads(lines[0]) != head:
-        raise MarksError(f"{path.name} was made from other code, data or files. Remove it.")
+        raise MarksError(f"{path.name} was made from other code, data or files. {KEEP}")
     seen = set()
     for line in lines[1:]:
         raw = json.loads(line)
         if raw["answer_id"] in seen:
-            raise MarksError(f"{path.name} has an answer twice. Remove it.")
+            raise MarksError(f"{path.name} has an answer twice. {KEEP}")
         seen.add(raw["answer_id"])
         found = tuple(Found(**one) for one in raw["found"])
         yield Evidence(raw["answer_id"], raw["question_id"], found)
@@ -197,35 +199,86 @@ def read(path: Path, head: dict[str, Any] | None = None) -> Iterator[Evidence]:
 
 def saved(name: str, weights: str = entail.SMALL) -> tuple[dict[str, Any], list[Evidence]]:
     """A scorer's evidence, with what it was made from and the file's own hash."""
-    return read_back(evidence_path(label(name, weights)), origin(name, weights, ""))
+    path = evidence_path(label(name, weights))
+    return read_back(path, origin(name, weights, ""), looked_at(weights))
+
+
+def looked_at(weights: str) -> list[data.Answer]:
+    """All development answers, or the sample that a model's full weights look at."""
+    answers = data.load("dev")
+    return sample(answers) if weights == entail.FULL else answers
 
 
 def read_back(
-    path: Path, wanted: Mapping[str, Any], decides: Sequence[str] = DECIDES
+    path: Path,
+    wanted: Mapping[str, Any],
+    answers: Iterable[data.Answer],
+    decides: Sequence[str] = DECIDES,
+    most: int = 1,
 ) -> tuple[dict[str, Any], list[Evidence]]:
-    """Finished evidence, with what it was made from and the file's own hash.
+    """Finished evidence for exactly these answers, with what it was made from and its own hash.
 
     It may be from another commit or machine, which it names. But nothing that it depends on may
-    have changed since that commit.
+    have changed since that commit. A point may have up to `most` windows.
     """
-    name = path.relative_to(data.ROOT / ".cache").with_suffix("")
+    name = str(path.relative_to(data.ROOT / ".cache").with_suffix(""))
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     if "\n" not in text:
         raise MarksError(f"{name}: no evidence yet")
     try:
         head = json.loads(text.split("\n", 1)[0])
         found = list(read(path, {**wanted, **{key: head[key] for key in OWN if key in head}}))
-    except (ValueError, TypeError, KeyError):
-        raise MarksError(f"{name} is damaged. Remove it.") from None
+        _check_own(name, head, wanted)
+        _check_rows(name, found, answers, most)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise MarksError(f"{name} is damaged. {KEEP}") from None
     try:
-        if not re.fullmatch("[0-9a-f]{40}", head["commit"]):
-            raise MarksError(f"{name} doesn't name its commit")
         changed = _git("diff", "--name-only", head["commit"], "--", *decides).splitlines()
     except subprocess.CalledProcessError:
         raise MarksError(f"{name} was made from a commit that is not here") from None
     if changed:
         raise MarksError(f"{name}: {changed[0]} has changed since. Make the evidence again.")
     return {**head, "evidence": entail.digest(path)}, found
+
+
+def _check_own(name: str, head: Mapping[str, Any], wanted: Mapping[str, Any]) -> None:
+    """Raise MarksError unless evidence says in full by what it was made. Nothing else shows it."""
+
+    def is_hash(text: object, digits: int) -> bool:
+        return isinstance(text, str) and bool(re.fullmatch(f"[0-9a-f]{{{digits}}}", text))
+
+    if not is_hash(head["commit"], 40):
+        raise MarksError(f"{name} doesn't name its commit in full, with 40 characters")
+    if not isinstance(head["machine"], str) or ", " not in head["machine"]:
+        raise MarksError(f"{name} doesn't name its machine")
+    versions = head["libraries"]
+    if versions.keys() != wanted["libraries"].keys() or not all(
+        isinstance(version, str) and version for version in versions.values()
+    ):
+        raise MarksError(f"{name} doesn't name its libraries")
+    if "file" in wanted and not is_hash(head["file"], 64):
+        raise MarksError(f"{name} doesn't name its 8-bit file")
+
+
+def _check_rows(
+    name: str, found: Iterable[Evidence], answers: Iterable[data.Answer], most: int
+) -> None:
+    """Raise MarksError unless every answer is there, and each row has the points of its scheme."""
+    question_of = {one.id: one.question_id for one in answers}
+    points = {name: [point.id for point in one.points()] for name, one in dev_schemes().items()}
+    missing = question_of.keys() - {one.answer_id for one in found}
+    if missing:
+        raise MarksError(f"{name}: {len(missing)} answers are missing")
+    for one in found:
+        own = points.get(one.question_id, [])
+        times = len(one.found) // len(own) if own else 0
+        if (
+            question_of.get(one.answer_id) != one.question_id
+            or not 1 <= times <= most
+            or [place.point_id for place in one.found] != [p for p in own for _ in range(times)]
+            or not all(0 <= place.p <= 1 and 0 <= place.start <= place.end for place in one.found)
+        ):
+            raise MarksError(f"{name}: a row doesn't fit its answer or scheme. {KEEP}")
 
 
 def check_setup(heads: Iterable[Mapping[str, Any]]) -> None:
@@ -255,21 +308,30 @@ def sample(answers: Sequence[data.Answer]) -> list[data.Answer]:
 
 
 def window_marks(
-    evidence: Sequence[Evidence], answers: Sequence[data.Answer], schemes: dict[str, Scheme]
+    evidence: Sequence[Evidence], answers: Sequence[data.Answer], schemes: Mapping[str, Scheme]
 ) -> dict[str, Any]:
     """Every answer's mark and points, with the cut-off that the other folds gave."""
-    folds = data.folds()
     if {one.answer_id for one in evidence} != {answer.id for answer in answers}:
         raise MarksError("the evidence doesn't cover exactly the development answers")
-    cutoffs = out_of_fold(evidence, {a.id: a.grade for a in answers}, schemes, folds)
-    fold_of = {name: fold for fold, names in folds.items() for name in names}
+    cutoffs = out_of_fold(evidence, {a.id: a.grade for a in answers}, schemes, data.folds())
+    return {
+        "cutoffs": {str(fold): value for fold, value in cutoffs.items()},
+        "answers": marked(evidence, cutoffs, schemes),
+    }
+
+
+def marked(
+    evidence: Iterable[Evidence], cutoffs: Mapping[int, float], schemes: Mapping[str, Scheme]
+) -> list[dict[str, Any]]:
+    """One entry for every answer, with the points that reach the cut-off of its fold."""
+    fold_of = {name: fold for fold, names in data.folds().items() for name in names}
     entries = []
     for one in sorted(evidence, key=lambda one: (one.question_id, one.answer_id)):
         marks = apply(one.found, cutoffs[fold_of[one.question_id]])
         mark = total(schemes[one.question_id], marks)
         entry = {"answer_id": one.answer_id, "question_id": one.question_id, "mark": mark}
         entries.append({**entry, "points": [asdict(point) for point in marks]})
-    return {"cutoffs": {str(fold): value for fold, value in cutoffs.items()}, "answers": entries}
+    return entries
 
 
 def length_marks(answers: Sequence[data.Answer]) -> dict[str, Any]:
@@ -321,13 +383,57 @@ def listed() -> dict[str, Any]:
     return entries
 
 
-def read_listed(folder: Path, name: str) -> dict[str, Any]:
-    """Saved marks, if they are the ones whose hash the repository lists."""
+def read_listed(
+    folder: Path, name: str, answers: Sequence[data.Answer], schemes: Mapping[str, Scheme]
+) -> dict[str, Any]:
+    """Saved marks, if they are the ones whose hash the repository lists.
+
+    The list may come from the same machine as the marks. So their content is checked as well:
+    every answer once, every point of its scheme once, and marks that follow from them.
+    """
     path = folder / f"{name}.json"
     if not path.exists() or entail.digest(path) != listed().get(name, {}).get("sha256"):
         raise MarksError(f"{name}: the file whose hash is listed is not in {folder}")
-    saved: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        saved: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        ids = [entry["answer_id"] for entry in saved["answers"]]
+        if sorted(ids) != sorted(answer.id for answer in answers):
+            raise MarksError(f"{name}: the marks are not for every development answer, once each")
+        if saved["answers"] != _worked_out(name, saved, answers, schemes):
+            raise MarksError(f"{name}: a mark doesn't follow from its answer, points and cut-off")
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise MarksError(f"{name}: the marks are damaged") from None
     return saved
+
+
+def _worked_out(
+    name: str,
+    saved: Mapping[str, Any],
+    answers: Sequence[data.Answer],
+    schemes: Mapping[str, Scheme],
+) -> list[dict[str, Any]]:
+    """What the entries have to be, given the answers, the values of the points and the cut-offs."""
+    if name == "length":
+        entries: list[dict[str, Any]] = length_marks(answers)["answers"]
+        return entries
+    values = {
+        entry["answer_id"]: {point["point_id"]: point for point in entry["points"]}
+        for entry in saved["answers"]
+    }
+    evidence = [
+        Evidence(
+            answer.id,
+            answer.question_id,
+            tuple(
+                Found(
+                    point.id, *(values[answer.id][point.id][key] for key in ("p", "start", "end"))
+                )
+                for point in schemes[answer.question_id].points()
+            ),
+        )
+        for answer in answers
+    ]
+    return marked(evidence, {int(fold): one for fold, one in saved["cutoffs"].items()}, schemes)
 
 
 def same_points(name: str) -> tuple[int, int]:
@@ -375,9 +481,6 @@ def model_hash(name: str, weights: str = entail.SMALL) -> str | None:
 
 def run_evidence(name: str, weights: str, minutes: float) -> int:
     """Look for points with one scorer. Returns how many answers are left."""
-    answers = data.load("dev")
-    if weights == entail.FULL:
-        answers = sample(answers)
 
     def start() -> Look:
         model = name.removesuffix(TYPED)
@@ -385,7 +488,7 @@ def run_evidence(name: str, weights: str, minutes: float) -> int:
         return partial(find, chance=chance, as_typed=name.endswith(TYPED))
 
     path, head = evidence_path(label(name, weights)), origin(name, weights, commit())
-    return collect(path, head, answers, dev_schemes(), start, minutes * 60)
+    return collect(path, head, looked_at(weights), dev_schemes(), start, minutes * 60)
 
 
 def peak() -> float:

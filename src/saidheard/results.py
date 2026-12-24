@@ -19,7 +19,7 @@ import numpy
 from numpy.typing import NDArray
 
 from saidheard import data, marks, pairs, tune
-from saidheard.pairs import Label, Mark
+from saidheard.pairs import Key, Label
 from saidheard.scheme import Scheme, combine
 from saidheard.stats import rank_agreement, spearman, weighted_kappa
 
@@ -137,12 +137,14 @@ class Scorer:
     """By answer. The number of words for length."""
     chances: Mapping[str, Mapping[str, float]]
     """By answer and point, before the cut-off. Empty for length."""
-    covered: Mapping[Mark, bool]
+    covered: Mapping[Key, bool]
     """For every point of every answer. Empty for length."""
 
 
-def read_scorer(folder: Path, name: str) -> Scorer:
-    saved = marks.read_listed(folder, name)
+def read_scorer(
+    folder: Path, name: str, answers: Sequence[data.Answer], schemes: Mapping[str, Scheme]
+) -> Scorer:
+    saved = marks.read_listed(folder, name, answers, schemes)
     entries, cutoffs = saved.pop("answers"), saved.pop("cutoffs", {})
     with_points = [one for one in entries if "points" in one]
     return Scorer(
@@ -158,12 +160,14 @@ def read_scorer(folder: Path, name: str) -> Scorer:
     )
 
 
-def read_all(folder: Path) -> list[Scorer]:
+def read_all(
+    folder: Path, answers: Sequence[data.Answer], schemes: Mapping[str, Scheme]
+) -> list[Scorer]:
     """The marks of every scorer. Refuses if one is missing or they weren't made alike."""
     missing = [name for name in SCORERS if name not in marks.listed()]
     if missing:
         raise ResultsError(f"no marks yet for {', '.join(missing)}")
-    scorers = [read_scorer(folder, name) for name in SCORERS]
+    scorers = [read_scorer(folder, name, answers, schemes) for name in SCORERS]
     marks.check_setup(one.made for one in scorers)
     return scorers
 
@@ -189,7 +193,7 @@ class Comparison:
         answers: Sequence[data.Answer],
         schemes: Mapping[str, Scheme],
         labels: Sequence[Label],
-        first: Collection[Mark],
+        first: Collection[Key],
         times: int = RESAMPLES,
     ) -> None:
         """`first` are the pairs that were drawn before any scorer existed."""
@@ -200,20 +204,16 @@ class Comparison:
         for name in (*SIMPLE, *pairs.MODELS):
             if self.scorers[name].made["comparison_only"]:
                 raise ResultsError(f"{name} is listed as a comparison only")
-        ids = {one.id for one in answers}
-        for one in scorers:
-            if one.marks.keys() != ids:
-                raise ResultsError(f"{one.name}: its marks are not for these answers")
         self.labels_of = {name: self._labels_of(name, first) for name in pairs.MODELS}
         self.grades = self._by_question(lambda answer: answer.grade)
         self.values = {one.name: self._own(one) for one in scorers}
         self.checks = {name: self._checks(name, start) for name, start in TUNED.items()}
         self.samples = resampled(self.values, self.grades, data.units("dev"), times)
 
-    def _labels_of(self, name: str, first: Collection[Mark]) -> list[Label]:
+    def _labels_of(self, name: str, first: Collection[Key]) -> list[Label]:
         """The first pairs and those that were drawn for this model. Others don't count for it."""
         own = {*first, *pairs.drawn_for(self.scorers[name].covered, first)}
-        labels = [one for one in self.labels if one.pair.mark in own]
+        labels = [one for one in self.labels if one.pair.key in own]
         if len(labels) != len(own):
             raise ResultsError(f"{name}: {len(own) - len(labels)} pairs have no label")
         return labels
@@ -401,9 +401,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("folder", type=Path, help="the saved marks")
     args = parser.parse_args(argv)
     try:
-        first = {pair.mark for pair in pairs.read()}
-        parts = read_all(args.folder), data.load("dev"), marks.dev_schemes(), pairs.read_labels()
-        print(report(Comparison(*parts, first)), end="")
+        first = {pair.key for pair in pairs.read()}
+        answers, schemes = data.load("dev"), marks.dev_schemes()
+        scorers, labels = read_all(args.folder, answers, schemes), pairs.read_labels()
+        print(report(Comparison(scorers, answers, schemes, labels, first)), end="")
     except (data.DataError, marks.MarksError, pairs.LabelError, ResultsError) as error:
         print(f"saidheard: {error}", file=sys.stderr)
         return 1
