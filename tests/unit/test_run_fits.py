@@ -54,11 +54,11 @@ def step(folder: Path, name: str, code: str, minutes: float = 0, **more: Any) ->
     return runner.Step(name, command, (sys.executable, "-c", check), minutes, **more)
 
 
-def run(folder: Path, lock: Lock, *steps: Any, **limits: float) -> None:
+def run(folder: Path, lock: Lock, *steps: Any, ready: Any = (), **limits: float) -> None:
     allowed = {"turn": 30 * SHORT, "spare": 0, "pause": 0, "disk": 0, "look": 0.05, **limits}
     notes = folder / "run.json"
     with runner.alone(notes):
-        runner.run(steps, [str(lock.path)], "me", runner.Limits(**allowed), notes)
+        runner.run(steps, [str(lock.path)], "me", runner.Limits(**allowed), notes, ready)
 
 
 GOOD = "file.write_text('right')"
@@ -170,6 +170,41 @@ def test_a_busy_lock_is_asked_again_and_a_broken_one_is_not(tmp_path: Path, lock
     with pytest.raises(runner.Stopped, match="lock script failed"):
         run(tmp_path, lock, step(tmp_path, "two", GOOD))
     assert not (tmp_path / "two").exists()
+
+
+def machine(folder: Path, *busy_at: int) -> list[str]:
+    """Says whether the machine is free enough. It is busy at the looks with these numbers."""
+    code = (
+        f"import pathlib, sys; file = pathlib.Path({str(folder / 'looks')!r}); "
+        "look = int(file.read_text()) + 1 if file.exists() else 1; file.write_text(str(look)); "
+        f"busy = look in {busy_at!r}; print('swap is full' if busy else ''); sys.exit(busy)"
+    )
+    return [sys.executable, "-c", code]
+
+
+def test_a_busy_machine_is_waited_for_without_the_lock(
+    tmp_path: Path, lock: Lock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(tmp_path, lock, step(tmp_path, "one", GOOD), ready=machine(tmp_path, 1, 2), poll=0)
+    assert lock.asked() == ONE_TURN
+    printed = capsys.readouterr().out
+    assert printed.count("waiting for the machine: swap is full") == 2
+    assert printed.index("waiting for the machine") < printed.index("has the lock")
+
+
+def test_a_machine_that_got_busy_while_waiting_for_the_lock(tmp_path: Path, lock: Lock) -> None:
+    """The lock goes back at once and nothing starts, until a later turn."""
+    code = f"(file.parent / 'turns').write_text((file.parent / 'lock.log').read_text()); {GOOD}"
+    run(tmp_path, lock, step(tmp_path, "one", code), ready=machine(tmp_path, 2), poll=0)
+    assert lock.asked() == ONE_TURN * 2
+    assert (tmp_path / "turns").read_text().splitlines() == [*ONE_TURN, "acquire me"]
+
+
+def test_a_machine_that_stays_busy_ends_the_run(tmp_path: Path, lock: Lock) -> None:
+    ready = machine(tmp_path, *range(1, 1000))
+    with pytest.raises(runner.Stopped, match="stayed too busy: swap is full"):
+        run(tmp_path, lock, step(tmp_path, "one", GOOD), ready=ready, poll=0, patience=SHORT)
+    assert lock.asked() == []
 
 
 def test_nothing_starts_on_a_full_disk(tmp_path: Path, lock: Lock) -> None:

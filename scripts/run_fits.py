@@ -3,6 +3,8 @@
     uv run python scripts/run_fits.py --lock path/to/lock-script --who some-name
 
 The lock script has to know "acquire <who>", which waits for its turn, and "release <who>".
+With --ready, a command is asked before every turn whether the machine is free enough. It ends with
+0 if so, and otherwise says why not. The lock is not held while waiting for that.
 
 A step counts as done only if its check finds the right result, whatever its exit code was. If a
 step fails, takes too long or needs too much memory, its process is stopped by its number, the lock
@@ -52,8 +54,12 @@ class Limits:
     """Minutes from getting the lock to giving it back."""
     spare: float = 1
     """Minutes before the end of a turn at which a running step is stopped."""
-    pause: float = 0.75
+    pause: float = 5
     """Minutes between two turns, so that others can have one."""
+    poll: float = 10
+    """Minutes between two looks at a machine that is busy."""
+    patience: float = 180
+    """Minutes to wait for the machine before giving up."""
     memory: float = 4
     """Gigabytes that a step may use."""
     disk: float = 12
@@ -157,28 +163,65 @@ def turn(lock: Sequence[str], who: str, limits: Limits) -> Iterator[None]:
         subprocess.run([*lock, "release", who], check=False)
 
 
-def run(steps: Sequence[Step], lock: Sequence[str], who: str, limits: Limits, notes: Path) -> None:
+def why_busy(ready: Sequence[str]) -> str | None:
+    """None if the machine is free enough, or else what the command says about it."""
+    if not ready:
+        return None
+    asked = subprocess.run(ready, capture_output=True, text=True, timeout=600)
+    if asked.returncode == 0:
+        return None
+    return (asked.stdout + asked.stderr).strip() or f"code {asked.returncode}"
+
+
+def wait_until_free(ready: Sequence[str], limits: Limits) -> None:
+    begun = time.monotonic()
+    while reason := why_busy(ready):
+        if time.monotonic() - begun >= limits.patience * 60:
+            raise Stopped(f"the machine stayed too busy: {reason}")
+        say(f"waiting for the machine: {reason}")
+        time.sleep(limits.poll * 60)
+
+
+def run(
+    steps: Sequence[Step],
+    lock: Sequence[str],
+    who: str,
+    limits: Limits,
+    notes: Path,
+    ready: Sequence[str] = (),
+) -> None:
     """Do all steps that are not done yet. Raises Stopped at the first thing that goes wrong."""
     if any(step.minutes > limits.turn - limits.spare for step in steps):
         raise Stopped("a step needs more time than a turn has")
     left = [step for step in steps if why_not_done(step)]
     say(f"{len(steps) - len(left)} of {len(steps)} steps are done, this is process {os.getpid()}")
     while left:
+        wait_until_free(ready, limits)
         free = shutil.disk_usage(ROOT).free / 1e9
         if free < limits.disk:
             raise Stopped(f"only {free:.0f} GB of disk are free")
         with turn(lock, who, limits):
             begun = time.monotonic()
-            until = begun + (limits.turn - limits.spare) * 60
             say("has the lock")
-            while left and until - time.monotonic() >= (left[0].minutes - limits.spare) * 60:
-                if not do(left[0], until, limits, notes):
-                    break
-                left.pop(0)
+            # Getting it can take a while, so look again.
+            if reason := why_busy(ready):
+                say(f"starts nothing: {reason}")
+            else:
+                left = work(left, begun + (limits.turn - limits.spare) * 60, limits, notes)
         say(f"gave the lock back after {(time.monotonic() - begun) / 60:.1f} minutes")
         if left:
             time.sleep(limits.pause * 60)
     say("all steps are done")
+
+
+def work(steps: Sequence[Step], until: float, limits: Limits, notes: Path) -> list[Step]:
+    """Do as many steps as fit into this turn. Returns the others."""
+    left = [*steps]
+    while left and until - time.monotonic() >= (left[0].minutes - limits.spare) * 60:
+        if not do(left[0], until, limits, notes):
+            break
+        left.pop(0)
+    return left
 
 
 def do(step: Step, until: float, limits: Limits, notes: Path) -> bool:
@@ -232,11 +275,13 @@ def main() -> int:
     parser.add_argument("--lock", required=True, help="the script that lends the lock")
     parser.add_argument("--who", required=True, help="the name to ask for the lock with")
     parser.add_argument("--fit-minutes", type=float, default=44, help="the most a fit should take")
+    parser.add_argument("--ready", help="a command that says whether the machine is free enough")
     args = parser.parse_args()
     end_cleanly()
     try:
         with alone(NOTES):
-            run(tuning_steps(args.fit_minutes), [args.lock], args.who, Limits(), NOTES)
+            steps, ready = tuning_steps(args.fit_minutes), [args.ready] if args.ready else []
+            run(steps, [args.lock], args.who, Limits(), NOTES, ready)
     except Stopped as error:
         say(f"stopped: {error}")
         return 1
