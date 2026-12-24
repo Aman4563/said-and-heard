@@ -113,10 +113,16 @@ def test_cut_offs_fit_the_other_folds() -> None:
 
 
 def test_a_folds_own_grades_never_reach_its_cut_off() -> None:
-    evidence, grades, schemes, folds = planted()
-    cutoffs = out_of_fold(evidence, grades, schemes, folds)
-    turned = {key: 1 - g if key.startswith("a") else g for key, g in grades.items()}
-    assert out_of_fold(evidence, turned, schemes, folds)[1] == cutoffs[1]
+    """Folds 1 and 2 pull two ways, so a fold's own grades would decide if they were looked at."""
+    evidence, grades, schemes, _ = planted()
+    evidence = [one for one in evidence if one.question_id != "c"]
+    folds = {1: ["a"], 2: ["b"], 3: []}
+    other = {key: float(i % 4 == 3) for i, key in enumerate(grades) if key.startswith("a")}
+    before = out_of_fold(evidence, grades, schemes, folds)
+    after = out_of_fold(evidence, {**grades, **other}, schemes, folds)
+    assert after[1] == before[1]
+    # An empty fold learns from all answers. There, the new grades do move the cut-off.
+    assert after[3] != before[3]
 
 
 def test_tied_cut_offs_give_the_middle_one() -> None:

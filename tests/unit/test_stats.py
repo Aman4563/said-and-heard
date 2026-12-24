@@ -22,6 +22,11 @@ def test_weighted_kappa() -> None:
     assert weighted_kappa([0, 1], [1, 0]) == pytest.approx(-1)
     # Observed (0 + 0 + 1 + 0) / 4. By chance: 0 or 1 at one half each against 1/4 and 3/4 is 1/2.
     assert weighted_kappa([0, 1, 0, 1], [0, 1, 1, 1]) == pytest.approx(1 - 0.25 / 0.5)
+    # Half a step apart counts a quarter. Observed (1/4 + 1/4) / 4. By chance, the 16 pairs of a
+    # left and a right value are 6.5 apart in all: 6.5 / 16.
+    assert weighted_kappa([0, 0.5, 1, 0], [0, 1, 1, 0.5]) == pytest.approx(
+        1 - (0.5 / 4) / (6.5 / 16)
+    )
     assert weighted_kappa([1, 1], [1, 1]) == 0
 
 
