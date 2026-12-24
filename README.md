@@ -19,7 +19,7 @@ Run it from a copy of this repository. The locked answers stay shut until the pl
 
 Each question also has a [marking scheme](schemes): the points an answer can cover and what each is worth. One AI reader wrote them from the reference answers and compared them with the separate list of a second AI reader from the same maker. No person has checked them. They are frozen, so a changed scheme is refused. The [method](docs/method.md) says how they were written and what they can't express.
 
-Simple baselines and two small models look for each point in a typed answer. The [method](docs/method.md#marking-an-answer) describes them and how to run them.
+Simple baselines and two small models look for each point in a typed answer. One of the models can also be tuned on the grades that people gave. The [method](docs/method.md#marking-an-answer) describes them and how to run them.
 
 ## Limits on use
 

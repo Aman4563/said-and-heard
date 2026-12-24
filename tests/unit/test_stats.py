@@ -3,7 +3,11 @@
 import pytest
 
 from saidheard import data
-from saidheard.stats import rank_agreement, spearman, weighted_kappa
+from saidheard.stats import (
+    rank_agreement,
+    spearman,
+    weighted_kappa,
+)
 
 
 def test_spearman_with_ties() -> None:

@@ -2,20 +2,21 @@
 
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
+from made_up import SCHEMES, commit
 
 from saidheard import data, entail, marks
-from saidheard.scheme import load_scheme
-from saidheard.score import Chance, overlap
+from saidheard.score import Chance, find, overlap
 
-SCHEMES = {name: load_scheme(name) for name in data.question_ids("dev")}
 FOLD_OF = {name: fold for fold, names in data.folds().items() for name in names}
 HEAD = {"scorer": "made-up", "commit": "abc"}
 
@@ -60,35 +61,15 @@ def made_up_model(name: str, weights: str = entail.SMALL) -> Chance:
     return chance
 
 
-def ready(chance: Chance = overlap) -> Callable[[], Chance]:
-    return lambda: chance
-
-
-def commit(folder: Path) -> str:
-    """Commit everything in a made-up repository, without the settings of this machine."""
-    who = ["user.name=Test", "user.email=test@example.com", "commit.gpgsign=false"]
-    options = [part for setting in who for part in ("-c", setting)]
-    git = ["git", "-C", str(folder)]
-    for args in (["add", "-A"], [*options, "commit", "-qm", "Made up", "--allow-empty"]):
-        subprocess.run([*git, *args], check=True, timeout=60)
-    done = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, timeout=60)
-    return done.stdout.decode().strip()
+def ready() -> Callable[[], marks.Look]:
+    return lambda: partial(find, chance=overlap)
 
 
 @pytest.fixture
-def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A repository of its own, with the schemes' hashes and the made-up answers."""
-    frozen = (data.ROOT / data.FROZEN).read_bytes()
-    for folder in ("schemes", "eval"):
-        (tmp_path / folder).mkdir()
-    (tmp_path / data.FROZEN).write_bytes(frozen)
-    (tmp_path / ".gitignore").write_text(".cache/\n")
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, timeout=60)
-    commit(tmp_path)
-    monkeypatch.setattr(data, "ROOT", tmp_path)
+def root(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The repository of its own that all tests use, with the answers of this file."""
     monkeypatch.setattr(data, "load", lambda side: answers())
-    monkeypatch.setattr(marks, "dev_schemes", lambda: SCHEMES)
-    return tmp_path
+    return root
 
 
 def test_a_stopped_run_goes_on_where_it_was(tmp_path: Path) -> None:
@@ -114,7 +95,7 @@ def test_a_finished_run_loads_no_model(tmp_path: Path) -> None:
     path = tmp_path / "some.jsonl"
     marks.collect(path, HEAD, answers(), SCHEMES, ready(), 60)
 
-    def fail() -> Chance:
+    def fail() -> marks.Look:
         raise AssertionError("the model was loaded")
 
     assert marks.collect(path, HEAD, answers(), SCHEMES, fail, 60) == 0
@@ -195,7 +176,7 @@ def test_every_scorer_has_its_own_model_text_and_cut_offs(
     """
     run_all(monkeypatch)
     out = root / ".cache/out"
-    marks.save(out)
+    marks.save(out, marks.gather())
     level_of = {
         one.id: level for one, level in zip(answers(), [*LEVELS.values()] * 12, strict=True)
     }
@@ -221,7 +202,7 @@ def test_length_counts_the_words_that_scorers_read(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run_all(monkeypatch)
-    marks.save(root / ".cache/out")
+    marks.save(root / ".cache/out", marks.gather())
     counts = {
         one["answer_id"]: one["words"]
         for one in read_marks(root / ".cache/out", "length")["answers"]
@@ -236,7 +217,7 @@ def test_marks_record_the_evidence_and_the_machine(
 ) -> None:
     run_all(monkeypatch)
     printed = capsys.readouterr().out
-    seal = marks.save(root / ".cache/out")
+    seal = marks.save(root / ".cache/out", marks.gather())
     for name, entry in seal.items():
         path = marks.evidence_path(name)
         made = None if name == "length" else hashlib.sha256(path.read_bytes()).hexdigest()
@@ -298,7 +279,7 @@ def test_evidence_from_an_earlier_commit_needs_the_same_code(
     first = marks.commit()
     (root / "README.md").write_text("More text.")
     second = commit(root)
-    seal = marks.save(root / ".cache/out")
+    seal = marks.save(root / ".cache/out", marks.gather())
     assert {entry["marked_by"] for entry in seal.values()} == {second}
     assert {name: entry["commit"] for name, entry in seal.items()} == {
         name: second if name == "length" else first for name in seal
@@ -317,6 +298,156 @@ def test_evidence_from_an_earlier_commit_needs_the_same_code(
     assert marks.main(["save", str(root / ".cache/out")]) == 0
 
 
+def edit_head(name: str, **new: object) -> None:
+    path = marks.evidence_path(name)
+    head, rows = path.read_text().split("\n", 1)
+    path.write_text(json.dumps({**json.loads(head), **new}) + "\n" + rows)
+
+
+def test_marks_from_two_types_of_machine_do_not_mix(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Another processor in the same type of machine is fine, and the marks name it."""
+    run_all(monkeypatch)
+    out = root / ".cache/out"
+    kind = marks.machine().split(",")[0]
+    edit_head("nli-small", machine=f"{kind}, Another processor")
+    seal = marks.save(out, marks.gather())
+    assert seal["nli-small"]["machine"] == f"{kind}, Another processor"
+    assert seal["nli-xsmall"]["machine"] == marks.machine()
+    commit(root)
+    before = {path.name: path.read_bytes() for path in out.iterdir()}
+    edit_head("nli-small", machine="Another system, Another processor")
+    assert marks.main(["save", str(out)]) == 1
+    assert f"different types of machine: Another system, {kind}" in capsys.readouterr().err
+    assert {path.name: path.read_bytes() for path in out.iterdir()} == before
+
+
+def test_marks_from_two_versions_of_a_library_do_not_mix(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_all(monkeypatch)
+    edit_head("overlap", libraries={"python": "3.0.0"})
+    assert marks.main(["save", str(root / ".cache/out")]) == 1
+    assert "different versions of a library" in capsys.readouterr().err
+
+
+def new_head(**new: object) -> Callable[[str], str]:
+    def change(text: str) -> str:
+        head, rows = text.split("\n", 1)
+        return json.dumps({**json.loads(head), **new}) + "\n" + rows
+
+    return change
+
+
+def new_row(change: Callable[[dict[str, Any]], object]) -> Callable[[str], str]:
+    """Changes the last row of evidence."""
+
+    def changed(text: str) -> str:
+        lines = text.splitlines()
+        row = json.loads(lines[-1])
+        change(row)
+        return "\n".join([*lines[:-1], json.dumps(row)]) + "\n"
+
+    return changed
+
+
+def moved(text: str) -> str:
+    """Gives the last answer the question of the first, with points that fit this question."""
+    lines = text.splitlines()
+    first, last = json.loads(lines[1]), json.loads(lines[-1])
+    assert first["question_id"] != last["question_id"]
+    return "\n".join([*lines[:-1], json.dumps({**first, "answer_id": last["answer_id"]})]) + "\n"
+
+
+def one_more(text: str) -> str:
+    """Adds an answer that nobody gave, with points that fit its question."""
+    row = json.loads(text.splitlines()[-1])
+    return text + json.dumps({**row, "answer_id": "0" * 64}) + "\n"
+
+
+ODD = "doesn't fit its answer or scheme"
+DAMAGE: dict[str, tuple[Callable[[str], str], str]] = {
+    "no header": (lambda text: "not json\n" + text.split("\n", 1)[1], "is damaged"),
+    "a list as header": (lambda text: "[]\n" + text.split("\n", 1)[1], "made from other"),
+    "a line that ends early": (lambda text: text[:-40] + "\n", "is damaged"),
+    "a line without what was found": (lambda text: text + '{"answer_id": "a"}\n', "is damaged"),
+    "a branch as commit": (new_head(commit="HEAD"), "doesn't name its commit in full"),
+    "a short commit": (new_head(commit="abc1234"), "doesn't name its commit in full"),
+    "no commit": (new_head(commit=None), "doesn't name its commit in full"),
+    "an option as commit": (new_head(commit="--output=x"), "doesn't name its commit in full"),
+    "no machine": (new_head(machine=None), "doesn't name its machine"),
+    "no processor": (new_head(machine="Linux aarch64"), "doesn't name its machine"),
+    "no libraries": (new_head(libraries=None), "is damaged"),
+    "one library missing": (new_head(libraries={"python": "3"}), "doesn't name its libraries"),
+    "cut off within a row": (lambda text: text[:-40], "1 answers are missing"),
+    "cut off between rows": (
+        lambda text: "\n".join(text.splitlines()[:-3]) + "\n",
+        "3 answers are missing",
+    ),
+    "a row twice": (lambda text: text + text.splitlines()[-1] + "\n", "has an answer twice"),
+    "a point twice": (new_row(lambda row: row["found"].append(row["found"][-1])), ODD),
+    "every point twice": (new_row(lambda row: row["found"].extend(row["found"])), ODD),
+    "a point missing": (new_row(lambda row: row["found"].pop()), ODD),
+    "no points": (new_row(lambda row: row["found"].clear()), ODD),
+    "two points swapped": (new_row(lambda row: row["found"].reverse()), ODD),
+    "a point of another scheme": (new_row(lambda row: row["found"][0].update(point_id="x")), ODD),
+    "another question": (new_row(lambda row: row.update(question_id="bridge-table")), ODD),
+    "an unknown question": (new_row(lambda row: row.update(question_id="x")), ODD),
+    "another question with its points": (moved, ODD),
+    "an answer too many": (one_more, ODD),
+    "a value above 1": (new_row(lambda row: row["found"][0].update(p=1.5)), ODD),
+    "a value that is no number": (new_row(lambda row: row["found"][0].update(p=math.nan)), ODD),
+    "a value in words": (new_row(lambda row: row["found"][0].update(p="0.5")), "is damaged"),
+}
+
+
+@pytest.mark.parametrize("damage", DAMAGE)
+def test_damaged_evidence_is_refused(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], damage: str
+) -> None:
+    """With a clear sentence. It never crashes, and never goes on with fewer answers or points."""
+    monkeypatch.chdir(root)
+    run_all(monkeypatch)
+    change, message = DAMAGE[damage]
+    path = marks.evidence_path("nli-small")
+    path.write_text(change(path.read_text()))
+    assert marks.main(["save", str(root / ".cache/out")]) == 1
+    said = capsys.readouterr().err
+    assert said.startswith("saidheard: ")
+    assert "nli-small" in said
+    assert message in said
+    assert "emove it" not in said.replace(marks.KEEP, "")
+    assert {one.name for one in root.iterdir()} == {
+        ".cache",
+        ".git",
+        ".gitignore",
+        "eval",
+        "schemes",
+    }
+
+
+def test_evidence_behind_saved_marks_is_not_to_be_removed(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """New code refuses it. It is still the only thing from which those marks can be repeated."""
+    run_all(monkeypatch)
+    (root / "README.md").write_text("More text.")
+    commit(root)
+    assert marks.main(["evidence", "nli-small"]) == 1
+    assert "If saved marks came from it, keep it" in capsys.readouterr().err
+
+
+def test_evidence_names_the_run_that_made_it(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for number, attempt, name in ((None, None, None), ("12", "3", "12/3")):
+        for variable, value in (("GITHUB_RUN_ID", number), ("GITHUB_RUN_ATTEMPT", attempt)):
+            if value is None:
+                monkeypatch.delenv(variable, raising=False)
+            else:
+                monkeypatch.setenv(variable, value)
+        assert marks.origin("overlap", entail.SMALL, "")["run"] == name
+
+
 def test_all_that_decides_the_evidence_is_watched() -> None:
     """Every module that marks.py loads. Only the agreement figures come after the evidence."""
     code = "import sys, saidheard.marks; print(*(m for m in sys.modules if 'saidheard.' in m))"
@@ -331,8 +462,7 @@ def test_evidence_that_names_an_unknown_commit_is_refused(
     root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     run_all(monkeypatch)
-    path = marks.evidence_path("overlap")
-    path.write_text(path.read_text().replace(marks.commit(), "0" * 40, 1))
+    edit_head("overlap", commit="0" * 40)
     assert marks.main(["save", str(root / ".cache/out")]) == 1
     assert "a commit that is not here" in capsys.readouterr().err
 
@@ -350,7 +480,7 @@ def test_a_refused_save_leaves_the_old_marks_alone(
 ) -> None:
     run_all(monkeypatch)
     out = root / ".cache/out"
-    marks.save(out)
+    marks.save(out, marks.gather())
     commit(root)
     before = {path.name: path.read_bytes() for path in out.iterdir()}
     marks.evidence_path("nli-small-typed").write_text("")
@@ -364,8 +494,8 @@ def test_a_refused_save_leaves_the_old_marks_alone(
 def test_the_documented_folder_is_ignored_by_git() -> None:
     """So that saving marks doesn't count as a change, and nobody commits them by accident."""
     method = (data.ROOT / "docs/method.md").read_text(encoding="utf-8")
-    folders = re.findall(r"saidheard\.marks save (\S+)", method)
-    assert folders
+    folders = re.findall(r"saidheard\.(?:marks|tune) save (\S+)", method)
+    assert len(folders) == 2
     for folder in folders:
         command = ["git", "-C", str(data.ROOT), "check-ignore", "-q", f"{folder}/length.json"]
         assert subprocess.run(command, timeout=60).returncode == 0
@@ -415,6 +545,18 @@ def test_a_library_that_is_missing_is_named(
     monkeypatch.setitem(marks.LIBRARIES, entail.FULL, ("not-a-library",))
     assert marks.main(["evidence", "nli-xsmall", "--full"]) == 1
     assert "not-a-library is not installed" in capsys.readouterr().err
+
+
+def test_all_models_or_one_can_be_fetched(monkeypatch: pytest.MonkeyPatch) -> None:
+    fetched: list[tuple[str, str]] = []
+    monkeypatch.setattr(entail, "fetch", lambda name, weights: fetched.append((name, weights)))
+    assert marks.main(["fetch"]) == 0
+    assert fetched == [("nli-xsmall", entail.SMALL), ("nli-small", entail.SMALL)]
+    fetched.clear()
+    assert marks.main(["fetch", "nli-small", "--full"]) == 0
+    assert fetched == [("nli-small", entail.SMALL), ("nli-small", entail.FULL)]
+    with pytest.raises(SystemExit):
+        marks.main(["fetch", "another-model"])
 
 
 def test_overlap_has_no_full_weights() -> None:

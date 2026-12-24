@@ -114,7 +114,7 @@ mark is always cut from the answer as it was written. The point is covered if it
 | Overlap | The share of the statement's content words that are in the window |
 | `nli-xsmall`, `nli-small` | The chance that the statement follows from the window, from an [entailment model](DATA_TERMS.md#models) |
 
-The models are used as published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
+Unless they are [tuned](#tuning), the models are used as published, in their 8-bit files. Each window is run alone, because in the 8-bit files a result
 can depend on what else is in the batch.
 
 **How close the 8-bit files are.** They don't always decide like a model's full weights. The two were
@@ -158,13 +158,214 @@ uv run --group full python -m saidheard.marks evidence nli-xsmall --full
 uv run python -m saidheard.marks compare nli-xsmall
 ```
 
-**What is recorded.** [marks.lock.json](../eval/marks.lock.json) holds the SHA-256 of every file of marks,
-with the commit, data, schemes and model file behind it. New files also name the machine, the library
-versions and the SHA-256 of the evidence. The six files that are listed now were made on a Mac before that,
-and so were the two percentages above. The code has changed since, so it refuses their evidence. At the
-commit that the list names, 7bebe0c, the saved evidence still gives all six files byte for byte. On 24
-December 2026, both models also scored 20 of the answers again at that commit, and every mark was the
-same.
+**What is recorded.** `save` writes the SHA-256 of every file of marks to `eval/marks.lock.json`, with the
+commit, data, schemes, model file, machine and library versions behind it, and the SHA-256 of the evidence.
+[marks-mac.lock.json](../eval/marks-mac.lock.json) is an older list, of six files that were made on a Mac. The
+two percentages above come from there as well. The code has changed since, so it refuses their evidence. At
+the commit that the list names, 7bebe0c, the saved evidence still gives all six files byte for byte. On 24
+December 2026, both models also scored 20 of the answers again at that commit, and every mark was the same.
+These six files are not used in the [comparison](#where-it-runs).
+
+### Tuning
+
+`nli-xsmall` can also be tuned on the development answers. How well the tuned model agrees with people is
+not reported yet.
+
+**What it learns from.** Only the grades that people gave to whole answers. No AI label is used. The values
+of an answer's points are summed as in marking, but without turning them into yes or no first. The loss is
+the squared difference between this soft mark and the grade, plus 0.1 times the mean squared distance from
+the untuned model's values. The second part keeps the meaning of "covered".
+
+**What it reads.** The same normalised words as in marking. One function gives both, and a test fails if they
+ever come from two. For each point, training sees the three windows that the untuned model finds likeliest.
+Marking looks at all windows.
+
+**What changes.** The last 4 of the model's 12 layers, and the pooler and the classifier on top. Adam takes a
+step after each answer. The learning rate is 2e-5, and each answer is seen 3 times.
+
+**No model marks what it has learned from.** A model learns from five folds and marks the sixth. Each fold has
+three models that differ only in the random seed, so there are 18. The seed sets the order of the answers and
+the dropout. The values of the three are averaged. An averaged mark rests on three files, so each seed's marks
+are saved as well.
+
+**8-bit files.** Every tuned model is made into an 8-bit file like the published one: each channel has its own
+scale, and all matrix products are done in 8 bits. Marks come from these files only. The 32-bit model looks
+at a sample as well, to show what the smaller file changes.
+
+The untuned model goes through this step too and looks at every answer with a file of its own. This shows what
+the step changes without tuning. Its file is compared with the published one on 40 answers, taken from each
+question in turn. They count as the same if the median difference between their values is at most 0.01, 95% are
+at most 0.05 apart, and at least 98% of the points get the same decision at the published file's cut-offs. If
+not, what tuning changes is measured against the untuned model in the file made here. In a test on both of the
+[processors](#where-it-runs), the two files gave the same values for all 257 points of 40 answers.
+
+**A limit of the cut-offs.** A fold's cut-off is set on the marks of the other folds. The tuned models that made
+those marks had learned from this fold's grades, so its grades can reach its cut-off indirectly. The untuned
+scorers don't have this problem.
+
+To repeat it, after the steps above and on a commit without changes:
+
+```sh
+uv run python -m saidheard.marks fetch nli-xsmall --full
+uv run python -m saidheard.tune prepare
+uv run python -m saidheard.tune export
+uv run python -m saidheard.tune fit --fold 1 --seed 1
+uv run python -m saidheard.tune compare
+uv run python -m saidheard.tune save .cache/marks
+```
+
+`fit` is needed for each of the 6 folds with each of the seeds 1, 2 and 3. `save` writes the marks of every
+scorer, tuned or not, and refuses to run without all 18 fits. `compare` shows how close the files of a model
+are to each other. [tuning.yml](../.github/workflows/tuning.yml) does all of this on GitHub's machines, with
+one job for each fit, when a commit from main is pushed to the branch `runs/tuning`, or when it is started by
+hand. It refuses code that is not on main.
+
+#### What the tuned model has to reach
+
+This was published on 24 December 2026, before a tuned model had marked an answer. The untuned models had
+been compared with people's grades by then. On 25 December it was made more exact, still
+[before the tuning](#corrections-before-the-tuning). The result will be published either way.
+
+The tuned model has to reach both of these:
+
+1. Its rank agreement with people is at least 0.10 higher than that of length and at least 0.10 higher than
+   that of overlap. The 95% interval of each of the two differences lies above zero.
+2. Two AI readers from the same maker both accept at least 80% of its "covered" marks, among at least 100 of
+   these marks that they have labelled. A mark on which they disagree counts as not accepted. The share is
+   always given with its interval, but it is the share itself that has to reach 80%.
+
+The same holds for the two untuned models. As three models are tried, 98.3% intervals are reported as well,
+but the 95% ones decide.
+
+**How the intervals are made.** They come from 10,000 resamples with the seed 20261223. Each resample draws as
+many questions as there are, with replacement, and the two TCP questions together as one. Then, afresh for
+every question it has drawn, it draws as many answers as that question has, again with replacement. For a
+share, the labelled marks take the place of the answers. The 95% interval goes from the 2.5% to the 97.5%
+quantile. All scorers get the same draws.
+
+If this tuning falls short, there is one further attempt that changes one thing: `nli-small` is tuned instead,
+in the same way. The last 4 of its 6 layers learn. It gets its own pairs, its own checks and, if they are
+needed, its own 45 models. The result of that one stands. There is no third.
+
+**Which marks the readers check.** Two AI readers from the same maker have labelled the 200 pairs that were
+drawn before any scorer existed, with seed 20261223. The ones that a model marks as "covered" count for it.
+
+- **Size:** if there are fewer than 100 of them, the missing ones are drawn from the model's other "covered"
+  marks. As many points that it does not count as covered are drawn in the same way and mixed in.
+- **Order:** the questions take turns. Hashes of the seed 20261224 and the IDs set the order of the questions,
+  and of the marks within each.
+- **When:** for all three models, whatever their result, and before the comparison is run.
+- **What a reader sees:** the question, the point and the answer. No grade, no mark, not which model a pair was
+  drawn for, and not why it was drawn. The two readers work separately.
+- **What counts:** a model's share is taken from the first 200 pairs and those drawn for it. Pairs that were
+  drawn for another model would favour marks on which the two models agree.
+- **Too little agreement:** if the kappa between the two readers over all labelled pairs is under 0.6, no model
+  reaches the second goal. The pairs are not labelled again.
+
+**Two checks** go with it because of the limit of the cut-offs. Avoiding that limit fully would take 45 more
+models.
+
+- **No cut-off:** the rank agreement of the soft mark, for the tuned model and for overlap. Length has no
+  cut-off anyway.
+- **Other cut-offs:** the tuned model's marks at the untuned model's cut-offs, at the lowest of its own six and
+  at the highest. The marks that the two AI readers from the same maker accept are counted again at each of
+  them, and the number of labelled marks is given. At a lower cut-off more marks count as covered, and the
+  readers have labelled a smaller part of the added ones. So their share can come out too high. In simulations
+  with invented models it was 0 to 6 points too high, and most for models that cover few points.
+
+**When a check points the same way.** Both differences are at least 0.10, both 95% intervals lie above zero
+and, at other cut-offs, the two AI readers from the same maker both accept at least 80% of the "covered" marks
+that they have labelled, however many are left. If none is left, the check doesn't point the same way.
+
+If the tuned model reaches both goals and every check points the same way, it has passed. If it reaches both and
+a check doesn't, the result is undecided. The comparison is then repeated with the 45 models, and that decides.
+If the tuned model doesn't reach both, no check can rescue it.
+
+**How the 45 models decide.** There are 15 ways to leave out two of the six folds. For each, three models with
+the seeds 1, 2 and 3 learn from the other four folds in the same way, and mark the two. A fold's cut-off is
+then set only on marks by models that had learned neither from that fold nor from the one they mark. The 18
+models are not made again: their values stay, and only the cut-offs are new, and the marks that follow from
+them. Pairs for the readers are drawn for these new marks by the same rule. The two goals then decide, without
+the checks, because the checks are only there to find out whether the limit of the cut-offs matters.
+
+**If several models pass,** the practice tool will use the one with the smaller download. An `nli-xsmall`
+(87 MB) counts as smaller than an `nli-small` (173 MB), and a tuned model as the same size as the untuned one.
+At the same size, it will use the one with the higher rank agreement with people.
+
+There is no code yet for the 45 models or for the further attempt. It is written only if they are needed.
+
+#### Where it runs
+
+This was fixed on 24 December 2026, before a tuned model had marked an answer. On 25 December,
+[before the tuning](#corrections-before-the-tuning), the limit of 60 machine-hours was changed, and the figures
+from the tests and the point about which run counts were added.
+
+- **One type of machine.** Everything that is compared runs on GitHub's `ubuntu-24.04-arm` machines: length,
+  overlap, the untuned models and all 18 tuned ones. The marks that were made on a Mac are not used.
+- **Two processors.** These machines have a Neoverse-N2 or a Neoverse-V3, and a job can't choose. Every file
+  names its processor. All 18 tuned models count, whichever they ran on. The list of marks,
+  `eval/marks.lock.json`, records which processor made each of them, by fold and seed. It is published with the
+  result, which also says how many ran on each. To see how much this matters, the tuned model of one fold and
+  one seed was made three times on each, with made-up grades. On the same processor, its 8-bit file was the same
+  every time, byte for byte. Between the two, the files differ. The values of the 298 points that it looked at
+  are 0.0024 apart in the median and 0.0131 at most. At the cut-offs where this changes most, 97.7% of the
+  points still get the same decision and 97.1% of the answers the same mark. The difference comes from learning:
+  one and the same 8-bit file gives the same values on both.
+- **Limits.** One tuned model may take 5 hours and 12 GB of memory. Each of these may take 60 machine-hours of
+  its own, counting every job, failed ones too: the 18 models together with every test [before them](#runs), a
+  set of 45 `nli-xsmall` if an undecided result calls for it, and the one further attempt if this tuning falls
+  short. A set of 45 `nli-small` may take 90. In tests without real grades, one tuned `nli-xsmall` took 44 to
+  46 minutes on a Neoverse-N2, 40 or 41 on a Neoverse-V3, and at most 3.5 GB. So the 18 models and all marks
+  take about 18 machine-hours, even if each job gets the slower processor. The tests took 8.5. One `nli-small`
+  took 92 minutes on a Neoverse-N2, and 6.2 GB.
+- **Which run counts.** The run that was started first from a commit on main. Its failed jobs run again until
+  it is complete. Another run counts only if that is impossible, and only after the reason has been written
+  here. The 45 models and the further attempt have runs of their own, for which the same holds. The comparison
+  takes marks from one run and one commit only; the run of the 45 models only adds the cut-offs. It refuses a
+  list, a pair or a label that is not committed, and it names the run, the commit and the SHA-256 of the
+  labels. Every run that was started is [listed](#runs).
+- **No early look.** Logs show progress and checks, never how well a scorer agrees with people. A run uses
+  people's grades for two things only: the models learn from them, and each fold gets the cut-off at which the
+  marks of the other folds agree with them best. That agreement is neither shown nor saved. The comparison is
+  run once, when all marks and all labels are there.
+- **What leaves a machine.** IDs, numbers and hashes. No answer, no grade and no weights of a model. Anyone
+  who is signed in to GitHub can download the marks of a job as soon as it has finished, so others could
+  compute the result earlier.
+- **One result for each tuned model.** A job that failed may run again, from the beginning. Once a model's result
+  is there, that one counts, and its job does nothing when it runs again.
+
+#### Runs
+
+Every run on these machines is listed here, whatever comes of it. These tests ran on 24 December 2026 (UTC):
+
+| Run | What it did |
+|---|---|
+| [51621544872](https://github.com/Aman4563/said-and-heard/actions/runs/51621544872) | Measured time, memory and the 8-bit files of both models. Every answer had the same placeholder as its grade |
+| [51630036637](https://github.com/Aman4563/said-and-heard/actions/runs/51630036637), [51632943997](https://github.com/Aman4563/said-and-heard/actions/runs/51632943997) | Rehearsed every step with 5 answers to each question. A very small model that began with random numbers learned from their grades. How well it marked was not looked at |
+| [51631372800](https://github.com/Aman4563/said-and-heard/actions/runs/51631372800) | Made the same tuned model three times on each processor, with made-up grades |
+| [51644569519](https://github.com/Aman4563/said-and-heard/actions/runs/51644569519) | Ran the same 8-bit files on both processors, without any grade |
+
+The tuning itself has not been started yet.
+
+#### Corrections before the tuning
+
+The first two were made on 24 December 2026, when no tuned model had been saved, and the others on 25 December.
+
+- **What training reads.** The training code first read the answers as they were typed, against
+  the rule that every scorer reads normalised words. One run with that code had started. It ended before it
+  had saved anything. Training now reads what marking reads.
+- **The 8-bit files.** The code first gave each weight matrix a single scale and left the products of
+  two results in 32 bits. The published file is not made that way, although a note in the code said so. Now
+  both are made alike. Otherwise a difference between the tuned and the untuned model could come from the file
+  format.
+- **The rule.** It did not say when a check points the same way, which run counts, how the intervals are made,
+  how the 45 models decide or what follows if the two readers agree too little. It left open what the further
+  attempt changes and which model is used if several pass. Two people could have read the same result
+  differently. It also said that no agreement is computed before the comparison, although setting the cut-offs
+  needs one. The two goals have not changed.
+- **The machine-hours.** At first, everything together was limited to 60. The 18 models, a set of 45 and the
+  further attempt could need more than that. The limit would then have stopped what the rule asks for, after a
+  result was known. Now each of them has a limit of its own.
 
 ### Normalised words
 

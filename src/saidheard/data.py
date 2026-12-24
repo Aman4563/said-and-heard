@@ -103,9 +103,13 @@ def units(side: Side) -> list[list[str]]:
     """The ranked questions as they are counted: the two TCP questions, nearly the same, as one."""
     found: dict[str, list[str]] = {}
     for name in ranked(side):
-        group = lock().questions[name].group
-        found.setdefault("tcp-phases" if group == "tcp-phases" else name, []).append(name)
+        found.setdefault(unit_of(name), []).append(name)
     return list(found.values())
+
+
+def unit_of(name: str) -> str:
+    """What a question counts as: itself, or "tcp-phases" for the two TCP questions."""
+    return "tcp-phases" if lock().questions[name].group == "tcp-phases" else name
 
 
 def load(side: Side) -> list[Answer]:

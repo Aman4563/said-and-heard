@@ -37,7 +37,7 @@ line-length = 100
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S603", "S607"]
+"tests/**" = ["S101", "S311", "S603", "S607"]
 "scripts/**" = ["S603", "S607"]
 
 [tool.mypy]
@@ -54,12 +54,13 @@ models = [
     "onnxruntime>=1.32",
     "tokenizers>=0.23.1",
 ]
-# Only for comparing the small model files with the full ones.
+# For tuning, and for comparing the small model files with the full ones.
 full = [
     "torch>=2.16",
     "transformers>=5.27",
 ]
 dev = [
+    { include-group = "full" },
     { include-group = "models" },
     "jsonschema>=4.25",
     "mypy>=2.5.0",
@@ -68,3 +69,12 @@ dev = [
     "ruff>=0.17.8",
     "types-PyYAML>=6.0",
 ]
+
+# On Linux, take the build of torch that needs no graphics card. It is far smaller.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

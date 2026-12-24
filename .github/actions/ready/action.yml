@@ -1,0 +1,57 @@
+name: Ready
+description: Installs what a job of the tuning needs, unless the run already has the job's result.
+
+inputs:
+  result:
+    description: The name under which the job uploads its result.
+    required: true
+  models:
+    description: What to download, as for `saidheard.marks fetch`. Nothing if this is left out.
+    default: ""
+
+outputs:
+  needed:
+    description: The word yes if the run has no such result yet. Every later step depends on it.
+    value: ${{ steps.look.outputs.needed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Refuse code that is not on main
+      shell: bash
+      run: git merge-base --is-ancestor HEAD origin/main
+    - name: Show the processor
+      shell: bash
+      run: lscpu | grep "Model name"
+    # GitHub accepts a second artifact with the same name when a job runs again. A later job could
+    # then get either of the two. So the first result counts, and a second one is never made.
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: ${{ inputs.result }}
+        path: ${{ runner.temp }}/earlier
+    - id: look
+      name: Look for an earlier result
+      shell: bash
+      env:
+        RESULT: ${{ inputs.result }}
+      run: |
+        if [ -n "$(ls -A "$RUNNER_TEMP/earlier" 2>/dev/null)" ]; then
+          echo "This run already has $RESULT. The first result counts, so nothing is done."
+        else
+          echo "needed=yes" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.look.outputs.needed == 'yes'
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.13.9"
+    - if: steps.look.outputs.needed == 'yes'
+      shell: bash
+      run: uv sync --locked
+    - if: steps.look.outputs.needed == 'yes'
+      shell: bash
+      run: uv run saidheard data
+    - if: steps.look.outputs.needed == 'yes' && inputs.models != ''
+      shell: bash
+      env:
+        MODELS: ${{ inputs.models }}
+      run: uv run python -m saidheard.marks fetch $MODELS
