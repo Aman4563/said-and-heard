@@ -1,5 +1,6 @@
 """The answer-point pairs that readers label."""
 
+import hashlib
 import json
 import random
 from collections import Counter
@@ -243,17 +244,26 @@ def test_what_the_readers_say_is_joined(
     assert pairs.main(["join", "--one", *one, "--two", *two]) == 0
     text = (root / pairs.LABELS).read_text()
     assert "words" not in text
+    # The file names both lists of pairs that it is for, by their hashes.
+    lists = [(root / path).read_bytes() for path in (pairs.PATH, pairs.MORE_PATH)]
+    hashes = [hashlib.sha256(raw).hexdigest() for raw in lists]
+    assert list(json.loads(text)["pairs"].values()) == hashes
     labels = pairs.read_labels()
     assert [label.pair.number for label in labels] == numbers
     assert [label.one for label in labels] == [i <= 200 for i in numbers]
     assert all(label.two for label in labels)
     capsys.readouterr()
+    cut_off = folder / "cut-off.json"
+    cut_off.write_text(Path(one[1]).read_text()[:-9])
     for paths, message in (
         (one[:1], f"reader one: {len(numbers) - 200} labels missing, 0 for other pairs"),
         ([*one, said("more", [9999], True)], "reader one: 0 labels missing, 1 for other pairs"),
         ([*one, one[0]], "pair 1 is labelled twice"),
         ([one[0], said("maybe", numbers[200:], "yes")], "neither true nor false"),
+        ([one[0], str(cut_off)], "cut-off.json is damaged"),
     ):
         assert pairs.main(["join", "--one", *paths, "--two", *two]) == 1
-        assert message in capsys.readouterr().err
+        err = capsys.readouterr().err
+        assert message in err
+        assert err.count("\n") == 1
     assert (root / pairs.LABELS).read_text() == text

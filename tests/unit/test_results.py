@@ -495,6 +495,9 @@ def test_only_committed_files_count(
     subprocess.run(["git", "-C", root, "rm", "-q", "--cached", pairs.LABELS], check=True)
     commit(root)
     assert says(f"{pairs.LABELS} is not committed")
+    # It says so before it reads any marks.
+    (saved / "length.json").unlink()
+    assert says(f"{pairs.LABELS} is not committed")
 
 
 def test_labels_from_another_run_are_refused(
