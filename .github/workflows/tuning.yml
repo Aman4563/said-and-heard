@@ -8,6 +8,10 @@ name: Tuning
 #
 # A job that failed can run again, from the beginning. It uploads only what is finished. Once the run
 # has a job's result, that one counts, and running the job again does nothing.
+#
+# There is no concurrency group on purpose. A group holds for the whole repository, and its name can
+# be read by anyone. So a workflow in somebody's pull request could use the same name and cancel this
+# run. Before starting a run, check that no other one is going: together they would run 12 jobs.
 on:
   push:
     branches: [runs/tuning]
@@ -15,10 +19,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: tuning
-  cancel-in-progress: false
 
 jobs:
   # The first three together run 6 jobs at once. Nothing else starts before they are done.

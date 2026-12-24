@@ -57,6 +57,18 @@ def test_tuning_never_starts_for_a_pull_request_or_by_the_clock() -> None:
     assert TUNING[True] == {"push": {"branches": ["runs/tuning"]}, "workflow_dispatch": None}
 
 
+def test_no_other_workflow_can_cancel_the_tuning() -> None:
+    """A concurrency group holds for the whole repository, also for a pull request's workflow."""
+    assert "concurrency" not in TUNING
+    assert not [name for name, job in JOBS.items() if "concurrency" in job]
+
+
+def test_the_document_says_how_a_run_starts() -> None:
+    method = " ".join((GITHUB.parent / "docs/method.md").read_text(encoding="utf-8").split())
+    (branch,) = TUNING[True]["push"]["branches"]
+    assert f"is pushed to the branch `{branch}`, or when it is started by hand" in method
+
+
 def test_one_type_of_machine_and_the_published_limits() -> None:
     method = " ".join((GITHUB.parent / "docs/method.md").read_text(encoding="utf-8").split())
     assert f"`{MACHINE}` machines" in method
