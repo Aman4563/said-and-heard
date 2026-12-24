@@ -1,0 +1,29 @@
+name: Ready
+description: Installs what a job of the tuning needs. Every download is checked by its hash.
+
+inputs:
+  models:
+    description: What to download, as for `saidheard.marks fetch`. Nothing if this is left out.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Refuse code that is not on main
+      shell: bash
+      run: git merge-base --is-ancestor HEAD origin/main
+    - name: Show the processor
+      shell: bash
+      run: lscpu | grep "Model name"
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.13.9"
+    - shell: bash
+      run: uv sync --locked
+    - shell: bash
+      run: uv run saidheard data
+    - if: inputs.models != ''
+      shell: bash
+      env:
+        MODELS: ${{ inputs.models }}
+      run: uv run python -m saidheard.marks fetch $MODELS

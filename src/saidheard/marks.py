@@ -7,6 +7,7 @@
 import argparse
 import hashlib
 import json
+import os
 import platform
 import re
 import resource
@@ -14,7 +15,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict
 from functools import cache as cached
 from functools import partial
@@ -61,9 +62,13 @@ LIBRARIES = {
     entail.FULL: ("tokenizers", "torch", "transformers"),
 }
 """What runs each file of a model."""
+OWN = ("commit", "machine", "libraries", "run", "file")
+"""What evidence says about its own making. The file is an 8-bit one that was made on the way."""
 
 Look = Callable[[Scheme, str], Sequence[Found]]
 """Looks for a scheme's points in the text of an answer."""
+Made = tuple[dict[str, Any], dict[str, Any]]
+"""A scorer's marks: what they were made from, and the cut-offs with the marks themselves."""
 
 
 class MarksError(Exception):
@@ -80,7 +85,7 @@ def label(name: str, weights: str) -> str:
 
 
 def origin(name: str, weights: str, commit: str) -> dict[str, Any]:
-    """What the evidence is made from: code, data, schemes, model file, machine and libraries."""
+    """What the evidence is made from and where: code, data, schemes, model, machine, libraries."""
     frozen = hashlib.sha256((data.ROOT / data.FROZEN).read_bytes()).hexdigest()
     model = model_hash(name, weights)
     return {
@@ -93,6 +98,7 @@ def origin(name: str, weights: str, commit: str) -> dict[str, Any]:
         "model": model,
         "machine": machine(),
         "libraries": libraries(LIBRARIES[weights] if model else ()),
+        "run": github_run(),
     }
 
 
@@ -121,6 +127,12 @@ def libraries(names: Iterable[str]) -> dict[str, str]:
     except metadata.PackageNotFoundError as error:
         raise MarksError(f"{error.name} is not installed, and this step needs it") from None
     return {"python": platform.python_version(), **versions}
+
+
+def github_run() -> str | None:
+    """The number of the run on GitHub's machines and of the attempt. None anywhere else."""
+    number = os.environ.get("GITHUB_RUN_ID")
+    return f"{number}/{os.environ.get('GITHUB_RUN_ATTEMPT')}" if number else None
 
 
 def _git(*args: str) -> str:
@@ -184,25 +196,51 @@ def read(path: Path, head: dict[str, Any] | None = None) -> Iterator[Evidence]:
 
 
 def saved(name: str, weights: str = entail.SMALL) -> tuple[dict[str, Any], list[Evidence]]:
-    """A scorer's evidence, with what it was made from and the file's own hash.
+    """A scorer's evidence, with what it was made from and the file's own hash."""
+    return read_back(evidence_path(label(name, weights)), origin(name, weights, ""))
+
+
+def read_back(
+    path: Path, wanted: Mapping[str, Any], decides: Sequence[str] = DECIDES
+) -> tuple[dict[str, Any], list[Evidence]]:
+    """Finished evidence, with what it was made from and the file's own hash.
 
     It may be from another commit or machine, which it names. But nothing that it depends on may
     have changed since that commit.
     """
-    path = evidence_path(label(name, weights))
+    name = path.relative_to(data.ROOT / ".cache").with_suffix("")
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     if "\n" not in text:
-        raise MarksError(f"{path.stem}: no evidence yet")
-    head = json.loads(text.split("\n", 1)[0])
-    own = {key: head.get(key) for key in ("commit", "machine", "libraries")}
-    found = list(read(path, {**origin(name, weights, ""), **own}))
+        raise MarksError(f"{name}: no evidence yet")
     try:
-        changed = _git("diff", "--name-only", head["commit"], "--", *DECIDES).splitlines()
+        head = json.loads(text.split("\n", 1)[0])
+        found = list(read(path, {**wanted, **{key: head[key] for key in OWN if key in head}}))
+    except (ValueError, TypeError, KeyError):
+        raise MarksError(f"{name} is damaged. Remove it.") from None
+    try:
+        if not re.fullmatch("[0-9a-f]{40}", head["commit"]):
+            raise MarksError(f"{name} doesn't name its commit")
+        changed = _git("diff", "--name-only", head["commit"], "--", *decides).splitlines()
     except subprocess.CalledProcessError:
-        raise MarksError(f"{path.stem} was made from a commit that is not here") from None
+        raise MarksError(f"{name} was made from a commit that is not here") from None
     if changed:
-        raise MarksError(f"{path.stem}: {changed[0]} has changed since. Make the evidence again.")
+        raise MarksError(f"{name}: {changed[0]} has changed since. Make the evidence again.")
     return {**head, "evidence": entail.digest(path)}, found
+
+
+def check_setup(heads: Iterable[Mapping[str, Any]]) -> None:
+    """Raise MarksError unless all of this was made on one type of machine, with the same libraries.
+
+    The processors may differ within a type. Each file names its own.
+    """
+    machines, versions = set(), set()
+    for head in heads:
+        machines.add(head["machine"].split(",")[0])
+        versions |= set(head["libraries"].items())
+    if len(machines) > 1:
+        raise MarksError(f"made on different types of machine: {', '.join(sorted(machines))}")
+    if len(versions) > len({name for name, _ in versions}):
+        raise MarksError("made with different versions of a library")
 
 
 def sample(answers: Sequence[data.Answer]) -> list[data.Answer]:
@@ -243,18 +281,21 @@ def length_marks(answers: Sequence[data.Answer]) -> dict[str, Any]:
     return {"answers": entries}
 
 
-def save(folder: Path) -> dict[str, Any]:
-    """Write one marks file per scorer to the folder, and their hashes to the repository.
-
-    Nothing is written unless every scorer has evidence that can be used.
-    """
+def gather() -> dict[str, Made]:
+    """The marks of all scorers that are not tuned. Refuses if one of them has no evidence."""
     answers, schemes = data.load("dev"), dev_schemes()
-    now = commit()
-    head = {**origin("length", entail.SMALL, now), "evidence": None}
+    head = {**origin("length", entail.SMALL, commit()), "evidence": None}
     made = {"length": (head, length_marks(answers))}
     for name in (*SCORERS[1:], *COMPARISONS):
         head, evidence = saved(name)
         made[name] = head, window_marks(evidence, answers, schemes)
+    return made
+
+
+def save(folder: Path, made: Mapping[str, Made]) -> dict[str, Any]:
+    """Write one marks file per scorer to the folder, and their hashes to the repository."""
+    now = commit()
+    check_setup(head for head, _ in made.values())
     folder.mkdir(parents=True, exist_ok=True)
     seal = {
         name: write(folder, name, {**head, "marked_by": now}, body)
@@ -329,6 +370,12 @@ def run_evidence(name: str, weights: str, minutes: float) -> int:
     return collect(path, head, answers, dev_schemes(), start, minutes * 60)
 
 
+def peak() -> float:
+    """The most memory that this process has used so far, in GB."""
+    unit = 1 if sys.platform == "darwin" else 1024
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m saidheard.marks", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -336,9 +383,9 @@ def main(argv: list[str] | None = None) -> int:
     one.add_argument("scorer", choices=[*SCORERS[1:], *COMPARISONS])
     one.add_argument("--full", action="store_true", help="full weights, on a sample of answers")
     one.add_argument("--minutes", type=float, default=40, help="stop after this long")
-    commands.add_parser("fetch", help="download the models").add_argument(
-        "--full", action="store_true", help="also the full weights"
-    )
+    fetch = commands.add_parser("fetch", help="download the models, or some of them")
+    fetch.add_argument("models", nargs="*", metavar="model", help=", ".join(entail.models()))
+    fetch.add_argument("--full", action="store_true", help="also the full weights")
     commands.add_parser("save", help="write the marks").add_argument("folder", type=Path)
     commands.add_parser("compare", help="8-bit file against full weights").add_argument(
         "scorer", choices=list(entail.models())
@@ -346,19 +393,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "evidence" and args.full and args.scorer == "overlap":
         parser.error("overlap has no weights")
+    if args.command == "fetch" and not set(args.models) <= entail.models().keys():
+        parser.error(f"the models are {', '.join(entail.models())}")
     try:
         if args.command == "fetch":
-            for name in entail.models():
+            for name in args.models or entail.models():
                 for weights in (entail.SMALL, entail.FULL) if args.full else (entail.SMALL,):
                     entail.fetch(name, weights)
         elif args.command == "evidence":
             start = time.monotonic()
             weights = entail.FULL if args.full else entail.SMALL
             left = run_evidence(args.scorer, weights, args.minutes)
-            unit = 1 if sys.platform == "darwin" else 1024
-            peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9
             print(f"{args.scorer}: {left} answers left, {time.monotonic() - start:.0f} s, ", end="")
-            print(f"{peak:.2f} GB at most")
+            print(f"{peak():.2f} GB at most")
             if left:
                 return 3
             path = evidence_path(label(args.scorer, weights))
@@ -367,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
             same, every = same_points(args.scorer)
             print(f"{args.scorer}: {same} of {every} points the same")
         else:
-            for name, entry in save(args.folder).items():
+            for name, entry in save(args.folder, gather()).items():
                 print(f"{name}  {entry['sha256']}")
     except (data.DataError, entail.ModelError, MarksError) as error:
         print(f"saidheard: {error}", file=sys.stderr)

@@ -1,0 +1,166 @@
+name: Tuning
+
+# Tunes the small model and makes every mark that is compared, on one type of machine. The rules are
+# in docs/method.md, under "Where it runs".
+#
+# A job leaves IDs, numbers and hashes. No answer, no grade and no weights of a model. No log shows
+# how well a scorer agrees with people.
+#
+# A job that failed can run again, from the beginning. It uploads only what is finished, and a name
+# can be used once in a run, so a second result for the same thing is refused.
+on:
+  push:
+    branches: [runs/tuning]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tuning
+  cancel-in-progress: false
+
+jobs:
+  # The first three together run 6 jobs at once. Nothing else starts before they are done.
+  untuned:
+    name: ${{ matrix.file }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - { file: nli-xsmall, scorer: nli-xsmall, model: nli-xsmall }
+          - { file: nli-small, scorer: nli-small, model: nli-small }
+          - { file: nli-xsmall-typed, scorer: nli-xsmall-typed, model: nli-xsmall }
+          - { file: nli-small-typed, scorer: nli-small-typed, model: nli-small }
+          - { file: nli-xsmall-full, scorer: nli-xsmall --full, model: nli-xsmall --full }
+          - { file: nli-small-full, scorer: nli-small --full, model: nli-small --full }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+        with:
+          models: ${{ matrix.model }}
+      - run: uv run python -m saidheard.marks evidence ${{ matrix.scorer }} --minutes 290
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.file }}
+          path: .cache/evidence/${{ matrix.file }}.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  prepare:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+        with:
+          models: nli-xsmall --full
+      - run: uv run python -m saidheard.tune prepare
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nli-xsmall-likeliest
+          path: .cache/evidence/nli-xsmall-likeliest.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  export:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+        with:
+          models: nli-xsmall --full
+      - run: uv run python -m saidheard.tune export
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nli-xsmall-exported
+          path: .cache/evidence/nli-xsmall-exported.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  fit:
+    name: fold ${{ matrix.fold }}, seed ${{ matrix.seed }}
+    needs: [untuned, prepare, export]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        seed: [1, 2, 3]
+        fold: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+        with:
+          models: nli-xsmall --full
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nli-xsmall-likeliest
+          path: .cache/evidence
+      - run: uv run python -m saidheard.tune fit --fold ${{ matrix.fold }} --seed ${{ matrix.seed }}
+      # The 8-bit file stays behind in the same folder.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f${{ matrix.fold }}-s${{ matrix.seed }}
+          path: |
+            .cache/tuned/f${{ matrix.fold }}-s${{ matrix.seed }}/evidence.jsonl
+            .cache/tuned/f${{ matrix.fold }}-s${{ matrix.seed }}/full.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  marks:
+    needs: [untuned, prepare, export, fit]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: nli-*
+          path: .cache/evidence
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: f*-s*
+          path: .cache/tuned
+      - run: uv run python -m saidheard.marks evidence overlap
+      # How close the files of a model are to each other. This is not how well they mark.
+      - run: uv run python -m saidheard.marks compare nli-xsmall
+      - run: uv run python -m saidheard.marks compare nli-small
+      - run: uv run python -m saidheard.tune compare
+      - run: uv run python -m saidheard.tune save .cache/marks
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marks
+          path: |
+            .cache/evidence/overlap.jsonl
+            .cache/marks/*.json
+            eval/marks.lock.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

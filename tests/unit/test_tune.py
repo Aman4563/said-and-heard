@@ -103,7 +103,7 @@ def pinned(root: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     }
     files[entail.SMALL] = {"sha256": "0" * 64}
     model = {"repo": "made/up", "revision": "abc", "files": files}
-    monkeypatch.setattr(entail, "models", lambda: {tune.START: model})
+    monkeypatch.setattr(entail, "models", lambda: dict.fromkeys(("nli-xsmall", "nli-small"), model))
     monkeypatch.setattr(entail, "folder", lambda name: home)
     return root
 
@@ -380,7 +380,7 @@ def quick(pinned: Path, monkeypatch: pytest.MonkeyPatch) -> Parts:
 
     def learn(model: Any, encode: Any, made: Any, schemes: Any, *, seed: int) -> str:
         parts.learnt.append((seed, made))
-        return f"tuned with seed {seed}"
+        return f"tuned with seed {seed}, attempt {len(parts.learnt)}"
 
     def export(model: str, home: Path, out: Path) -> Path:
         small = out / entail.SMALL
@@ -389,6 +389,7 @@ def quick(pinned: Path, monkeypatch: pytest.MonkeyPatch) -> Parts:
         return small
 
     monkeypatch.setattr(data, "load", lambda side: planted())
+    monkeypatch.setattr(entail, "load", lambda name, weights: overlap)
     monkeypatch.setattr(entail, "torch_model", load)
     monkeypatch.setattr(entail, "open_model", lambda home: overlap)
     monkeypatch.setattr(tune, "in_batches", lambda model, encode: look_up)
@@ -401,11 +402,31 @@ def run(*args: object) -> int:
     return tune.main([str(arg) for arg in args])
 
 
-def fit(fold: int, seed: int, *more: object) -> int:
-    return run("fit", "--fold", fold, "--seed", seed, *more)
+def fit(fold: int, seed: int) -> int:
+    return run("fit", "--fold", fold, "--seed", seed)
 
 
-def test_the_answers_of_a_fold_never_reach_its_training(quick: Parts, pinned: Path) -> None:
+def everything() -> None:
+    """All steps before the marks are saved."""
+    assert run("prepare") == run("export") == 0
+    for seed in tune.SEEDS:
+        for fold in data.folds():
+            assert fit(fold, seed) == 0
+    for name in (*marks.SCORERS[1:], *marks.COMPARISONS):
+        assert marks.main(["evidence", name]) == 0
+
+
+def edit(path: Path, **new: object) -> None:
+    head, rows = path.read_text().split("\n", 1)
+    path.write_text(json.dumps({**json.loads(head), **new}) + "\n" + rows)
+
+
+def edit_fit(name: str, **new: object) -> None:
+    for file in (tune.FOUND, tune.FOUND_FULL):
+        edit(tune.folder(name) / file, **new)
+
+
+def test_the_answers_of_a_fold_never_reach_its_training(quick: Parts) -> None:
     run("prepare")
     for fold in data.folds():
         assert fit(fold, 1) == 0
@@ -419,177 +440,218 @@ def test_the_answers_of_a_fold_never_reach_its_training(quick: Parts, pinned: Pa
 
 
 def test_all_steps(quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    others = {"length": {"sha256": "abc"}, "overlap": {"sha256": "def"}}
-    (pinned / marks.SEAL).write_text(json.dumps(others))
-    commit(pinned)
-    assert run("prepare", "--check") == 1
-    assert run("prepare") == 0
-    assert run("prepare", "--check") == 0
-    for seed in tune.SEEDS:
-        for fold in data.folds():
-            assert fit(fold, seed, "--check") == 1
-            assert fit(fold, seed) == 0
-            assert fit(fold, seed, "--check") == 0
-    assert run("combine", "--check") == 1
-    assert run("combine") == 0
-    assert run("combine", "--check") == 0
-    private = pinned / ".cache/private"
-    private.mkdir()
-    assert run("save", tune.TUNED, private) == 0
-    seal = json.loads((pinned / marks.SEAL).read_text())
-    assert {name: seal[name] for name in others} == others
-    assert set(seal) == {*others, tune.TUNED}
-    entry, body = seal[tune.TUNED], (private / f"{tune.TUNED}.json").read_bytes()
-    assert hashlib.sha256(body).hexdigest() == entry["sha256"]
-    assert len(json.loads(body)["answers"]) == len(planted())
-    assert not {"answers", "cutoffs"} & set(entry)
-    assert len(entry["files"]) == 18
-    assert entry["comparison_only"] is False
-    assert entry["model"] == marks.model_hash(tune.START, entail.FULL)
-    commit(pinned)
-    assert run("save", f"{tune.TUNED}-s2", private) == 0
-    seal = json.loads((pinned / marks.SEAL).read_text())
-    assert seal[tune.TUNED] == entry
-    assert seal[f"{tune.TUNED}-s2"]["comparison_only"] is True
-    small, full = (list(marks.read(marks.evidence_path(f"{tune.TUNED}{x}"))) for x in ("", "-full"))
-    points = marks.differences(small, full, marks.sample(planted()))
-    assert any(same for _, same in points)
+    everything()
+    capsys.readouterr()
+    assert run("compare") == 0
+    shown = capsys.readouterr().out.splitlines()
+    points = sum(len(scheme.points()) for scheme in SCHEMES.values())
+    assert [line.split(": ")[0] for line in shown[:3]] == [
+        "untuned, published file and own export, 40 answers",
+        "untuned, published file and own export, all answers",
+        "tuned, 8 bits and 32 bits, the sample",
+    ]
+    assert shown[1].endswith(
+        f" {4 * points} points, median difference 0.0000, 100.0% at most 0.05 apart, "
+        "100.0% with the same decision"
+    )
+    private = pinned / ".cache/marks"
+    assert run("save", private) == 0
     printed = capsys.readouterr().out
+    seal = json.loads((pinned / marks.SEAL).read_text())
+    alone = [f"{tune.TUNED}-s{seed}" for seed in tune.SEEDS]
+    models = [*marks.SCORERS, *marks.COMPARISONS, tune.EXPORTED, *alone, tune.TUNED]
+    assert list(seal) == models
+    assert printed.splitlines()[:-1] == [f"{name}  {seal[name]['sha256']}" for name in models]
+    assert {name for name in seal if not seal[name]["comparison_only"]} == {
+        *marks.SCORERS,
+        tune.TUNED,
+    }
+    for name, entry in seal.items():
+        body = (private / f"{name}.json").read_bytes()
+        assert hashlib.sha256(body).hexdigest() == entry["sha256"]
+        assert len(json.loads(body)["answers"]) == len(planted())
+        assert not {"answers", "cutoffs"} & set(entry)
+    for seeds, name in ((tune.SEEDS, tune.TUNED), *(((s,), n) for s, n in enumerate(alone, 1))):
+        fits = seal[name]["fits"]
+        assert set(fits) == {f"f{fold}-s{seed}" for fold in data.folds() for seed in seeds}
+        for each, entry in fits.items():
+            folder = tune.folder(each)
+            assert entry["evidence"] == entail.digest(folder / tune.FOUND)
+            assert entry["file"] == entail.digest(folder / entail.SMALL)
+            assert entry["machine"] == marks.machine()
+        assert seal[name]["model"] == marks.model_hash(tune.START, entail.FULL)
+        assert not {"fold", "seed", "file", "evidence"} & set(seal[name])
     assert not {"kappa", "spearman", "agreement", "cut-off"} & set(printed.lower().split())
 
 
-def test_the_untuned_model_runs_once(quick: Parts, pinned: Path) -> None:
+def test_the_untuned_model_runs_once(quick: Parts) -> None:
     assert run("prepare") == 0
     assert run("prepare") == 0
     assert quick.loaded == 1
-    path = marks.evidence_path(tune.LIKELIEST)
-    head = json.loads(path.read_text().split("\n", 1)[0])
+    head = json.loads(marks.evidence_path(tune.LIKELIEST).read_text().split("\n", 1)[0])
     assert head["model"] == marks.model_hash(tune.START, entail.FULL)
     assert head["input"] == tune.input_hash(planted(), SCHEMES)
 
 
 def test_work_from_other_answers_or_another_model_is_refused(
-    quick: Parts, pinned: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    quick: Parts, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     run("prepare")
     changed = [data.Answer(one.id, one.question_id, one.text + " more", 1.0) for one in planted()]
     with monkeypatch.context() as other:
         other.setattr(data, "load", lambda side: changed)
-        assert run("prepare", "--check") == 1
         assert run("prepare") == 1
         assert fit(1, 1) == 1
     with monkeypatch.context() as other:
         other.setattr(marks, "model_hash", lambda name, weights=None: "another")
-        assert run("prepare", "--check") == 1
-    assert "other code, data or files" in capsys.readouterr().err
+        assert fit(1, 1) == 1
+    assert capsys.readouterr().err.count("other code, data or files") == 3
     assert quick.learnt == []
-    assert run("prepare", "--check") == 0
+    assert fit(1, 1) == 0
 
 
-def test_a_fit_that_is_done_is_left_alone(quick: Parts, pinned: Path) -> None:
+def test_a_finished_fit_is_not_made_again(quick: Parts, capsys: pytest.CaptureFixture[str]) -> None:
     run("prepare")
     assert fit(1, 1) == 0
     saved = {path: path.read_bytes() for path in tune.folder("f1-s1").rglob("*") if path.is_file()}
-    assert fit(1, 1) == 0
+    assert fit(1, 1) == 1
+    assert "f1-s1 is finished" in capsys.readouterr().err
     assert len(quick.learnt) == 1
     assert {path: path.read_bytes() for path in saved} == saved
 
 
+@pytest.mark.parametrize("stage", ["tune_fold", "export_int8", "in_batches", "open_model"])
 def test_a_fit_that_was_cut_off_starts_again(
-    quick: Parts, pinned: Path, monkeypatch: pytest.MonkeyPatch
+    quick: Parts, monkeypatch: pytest.MonkeyPatch, stage: str
 ) -> None:
+    """Wherever it stops, it leaves nothing that counts, and the next one uses nothing of it."""
     run("prepare")
+    likeliest, _ = tune.prepared()
+    part = tune.folder("f1-s1.part")
 
-    def fail(model: str, home: Path, out: Path) -> Path:
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "half").write_text("half a file")
+    def fail(*args: Any, **more: Any) -> Any:
+        part.mkdir(parents=True, exist_ok=True)
+        (part / "half").write_text("half a file")
         raise KeyboardInterrupt
 
     with monkeypatch.context() as stopped:
-        stopped.setattr(tune, "export_int8", fail)
+        stopped.setattr(entail if stage == "open_model" else tune, stage, fail)
         with pytest.raises(KeyboardInterrupt):
             fit(1, 1)
-    assert fit(1, 1, "--check") == 1
+    with pytest.raises(marks.MarksError, match="tuned/f1-s1/evidence: no evidence yet"):
+        tune.finished(1, 1, likeliest)
+    before = len(quick.learnt)
     assert fit(1, 1) == 0
-    assert len(quick.learnt) == 2
-    assert not (tune.folder("f1-s1") / "half").exists()
+    assert len(quick.learnt) == before + 1
+    assert not part.exists()
+    assert {path.name for path in tune.folder("f1-s1").iterdir()} == {
+        tune.FOUND,
+        tune.FOUND_FULL,
+        "onnx",
+    }
+    file = (tune.folder("f1-s1") / entail.SMALL).read_text()
+    assert file == f"tuned with seed 1, attempt {before + 1}"
+    assert tune.finished(1, 1, likeliest).head["file"] == hashlib.sha256(file.encode()).hexdigest()
 
 
-def test_looking_goes_on_after_a_stop(quick: Parts, pinned: Path) -> None:
-    run("prepare")
-    assert fit(1, 1, "--minutes", 0) == 3
-    assert fit(1, 1, "--check") == 1
-    assert fit(1, 1) == 0
-    assert len(quick.learnt) == 1
-    assert fit(1, 1, "--check") == 0
-
-
-def edit_record(out: Path, **new: object) -> None:
-    path = out / tune.RECORD
-    path.write_text(json.dumps({**json.loads(path.read_text()), **new}))
+def cut(path: Path) -> None:
+    path.write_text("\n".join(path.read_text().split("\n")[:-2]) + "\n")
 
 
 DAMAGE: dict[str, Any] = {
-    "no record": lambda out: (out / tune.RECORD).unlink(),
-    "an empty record": lambda out: (out / tune.RECORD).write_text(""),
-    "half a record": lambda out: (out / tune.RECORD).write_text(
-        (out / tune.RECORD).read_text()[:200]
+    "nothing found": lambda out: (out / tune.FOUND).unlink(),
+    "no 32-bit sample": lambda out: (out / tune.FOUND_FULL).unlink(),
+    "an empty file": lambda out: (out / tune.FOUND).write_text(""),
+    "half a header": lambda out: (out / tune.FOUND).write_text(
+        (out / tune.FOUND).read_text()[:200] + "\n"
     ),
-    "a list": lambda out: (out / tune.RECORD).write_text("[]"),
-    "another fold": lambda out: edit_record(out, fold=2),
-    "another seed": lambda out: edit_record(out, seed=2),
-    "another commit": lambda out: edit_record(out, commit="0" * 40),
-    "other settings": lambda out: edit_record(out, settings={"epochs": 1}),
-    "no file": lambda out: (out / entail.SMALL).unlink(),
-    "a changed file": lambda out: (out / entail.SMALL).write_text("changed"),
-    "nothing looked at": lambda out: (out / tune.FOUND).unlink(),
-    "one answer missing": lambda out: (out / tune.FOUND).write_text(
-        "\n".join((out / tune.FOUND).read_text().split("\n")[:-2]) + "\n"
-    ),
+    "a list": lambda out: (out / tune.FOUND).write_text("[]\n"),
+    "another fold": lambda out: edit_fit(out.name, fold=2),
+    "another seed": lambda out: edit_fit(out.name, seed=2),
+    "an unknown commit": lambda out: edit_fit(out.name, commit="0" * 40),
+    "other settings": lambda out: edit_fit(out.name, settings={"epochs": 1}),
+    "another choice of windows": lambda out: edit_fit(out.name, likeliest="0" * 64),
+    "one answer missing": lambda out: cut(out / tune.FOUND),
+    "one answer missing in the sample": lambda out: cut(out / tune.FOUND_FULL),
     "the work of another fit": lambda out: shutil.copyfile(
         out.parent / "f1-s2" / tune.FOUND, out / tune.FOUND
     ),
-    "no 32-bit sample": lambda out: (out / tune.FOUND_FULL).unlink(),
+    "the two files swapped": lambda out: shutil.copyfile(out / tune.FOUND_FULL, out / tune.FOUND),
+    "files from two attempts": lambda out: edit(out / tune.FOUND, run="1/2"),
+    "files from two trainings": lambda out: edit(out / tune.FOUND, file="0" * 64),
 }
 
 
 @pytest.mark.parametrize("damage", DAMAGE)
-def test_only_the_fit_that_was_asked_for_counts(quick: Parts, pinned: Path, damage: str) -> None:
+def test_only_the_fit_that_was_asked_for_counts(quick: Parts, damage: str) -> None:
     run("prepare")
     assert fit(1, 1) == fit(1, 2) == 0
-    assert fit(1, 1, "--check") == 0
+    likeliest, _ = tune.prepared()
+    assert tune.finished(1, 1, likeliest).head["seed"] == 1
     DAMAGE[damage](tune.folder("f1-s1"))
-    assert fit(1, 1, "--check") == 1
-    assert fit(1, 2, "--check") == 0
+    with pytest.raises(marks.MarksError):
+        tune.finished(1, 1, likeliest)
+    assert tune.finished(1, 2, likeliest).head["seed"] == 2
 
 
-def test_a_new_commit_makes_old_fits_count_no_more(quick: Parts, pinned: Path) -> None:
-    run("prepare")
-    assert fit(1, 1) == 0
-    commit(pinned)
-    assert fit(1, 1, "--check") == 1
-    assert fit(1, 1) == 1
-
-
-def test_combining_needs_all_18_fits(
+def test_fits_do_not_count_once_the_code_behind_them_has_changed(
     quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     run("prepare")
-    assert run("combine") == 1
-    for seed in tune.SEEDS:
-        for fold in data.folds():
-            fit(fold, seed)
-    record = tune.folder("f4-s3") / tune.RECORD
-    text = record.read_text()
-    record.unlink()
-    capsys.readouterr()
-    assert run("combine") == 1
-    assert "f4-s3: not finished yet" in capsys.readouterr().err
-    record.write_text(text.replace('"seed": 3', '"seed": 2'))
-    assert run("combine") == 1
-    assert not marks.evidence_path(tune.TUNED).exists()
-    record.write_text(text)
-    assert run("combine") == 0
+    assert fit(1, 1) == 0
+    likeliest, _ = tune.prepared()
+    (pinned / "README.md").write_text("More text.")
+    commit(pinned)
+    assert tune.finished(1, 1, likeliest)
+    (pinned / "src/saidheard").mkdir(parents=True)
+    (pinned / "src/saidheard/tune.py").write_text("changed")
+    commit(pinned)
+    with pytest.raises(marks.MarksError, match=r"tune\.py has changed since"):
+        tune.finished(1, 1, likeliest)
+    assert fit(1, 2) == 1
+    assert "tune.py has changed since" in capsys.readouterr().err
+
+
+def test_saving_needs_all_18_fits_from_one_run(
+    quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    everything()
+    private = pinned / ".cache/marks"
+
+    def refused(message: str) -> bool:
+        capsys.readouterr()
+        done = run("save", private), run("compare")
+        return done == (1, 1) and capsys.readouterr().err.count(message) == 2
+
+    out, away = tune.folder("f4-s3"), pinned / ".cache/away"
+    out.rename(away)
+    assert refused("tuned/f4-s3/evidence: no evidence yet")
+    away.rename(out)
+    for name in (tune.fit_name(fold, seed) for fold in data.folds() for seed in tune.SEEDS):
+        edit_fit(name, run="7/1")
+    edit_fit("f4-s3", run="8/1")
+    assert refused("not all from one commit and one run")
+    edit_fit("f4-s3", run="7/2")
+    kind = marks.machine().split(",")[0]
+    edit_fit("f4-s3", machine="Another system, Another processor")
+    assert refused("different types of machine")
+    edit_fit("f4-s3", machine=f"{kind}, Another processor")
+    first = marks.commit()
+    (pinned / "README.md").write_text("More text.")
+    second = commit(pinned)
+    edit_fit("f4-s3", commit=second)
+    assert refused("not all from one commit and one run")
+    edit_fit("f4-s3", commit=first)
+    assert not private.exists()
+    assert not (pinned / marks.SEAL).exists()
+
+    assert run("save", private) == 0
+    entry = json.loads((pinned / marks.SEAL).read_text())[tune.TUNED]
+    processors = {"Another processor", marks.machine().split(", ", 1)[1]}
+    assert entry["machine"].startswith(f"{kind}, ")
+    assert set(entry["machine"].removeprefix(f"{kind}, ").split("; ")) == processors
+    assert entry["fits"]["f4-s3"]["machine"] == f"{kind}, Another processor"
+    assert entry["fits"]["f4-s3"]["run"] == "7/2"
 
 
 def test_seeds_are_averaged_and_the_surest_window_is_kept() -> None:
@@ -628,20 +690,15 @@ def test_answers_are_taken_from_each_question_in_turn() -> None:
     assert some[0].id == min(ids)
 
 
-def test_the_untuned_model_goes_through_the_same_export(
-    pinned: Path, home: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """The untuned file is compared point by point with the evidence of the published one."""
-    published = marks.evidence_path(tune.START)
-    chances = tune.in_batches(entail.torch_model(home), entail.encoder(home))
-    look = partial(tune.likeliest, chances=chances, keep=1)
-    made_from = marks.origin(tune.START, entail.SMALL, marks.commit())
-    marks.collect(published, made_from, answers(), SCHEMES, lambda: look, 60)
-    assert run("export", "--answers", 12) == 0
-    points = sum(len(scheme.points()) for scheme in SCHEMES.values())
-    assert f"points: {points}, median difference" in capsys.readouterr().out
-    head = json.loads(marks.evidence_path(tune.EXPORTED).read_text().split("\n", 1)[0])
+def test_the_untuned_model_goes_through_the_same_export(pinned: Path, home: Path) -> None:
+    assert run("export") == 0
+    head, found = tune.exported()
+    file = tune.folder("untuned") / entail.SMALL
+    assert head["file"] == entail.digest(file)
     assert head["comparison_only"] is True
+    look = partial(find, chance=entail.open_model(tune.folder("untuned")))
+    again = {one.id: look(SCHEMES[one.question_id], one.text) for one in answers()}
+    assert {one.answer_id: list(one.found) for one in found} == again
 
 
 def test_one_real_fit(pinned: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -676,7 +733,6 @@ def test_one_real_fit(pinned: Path, home: Path, monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(tune, "tune_fold", tuning)
     assert run("prepare") == 0
     assert fit(4, 2) == 0
-    assert fit(4, 2, "--check") == 0
     words = {word for window in read for word in window.split()}
     assert words & set(FRUIT.values()) == set(FRUIT.values()) - {FRUIT[4]}
     own = [one for one in planted() if one.question_id in data.folds()[4]]
@@ -687,7 +743,7 @@ def test_one_real_fit(pinned: Path, home: Path, monkeypatch: pytest.MonkeyPatch)
         for text in score.window_texts(one.text, windows(one.text))
     }
     assert set(read) <= allowed
-    done = tune.finished(4, 2)
+    done = tune.finished(4, 2, tune.prepared()[0])
     assert {one.answer_id for one in done.found} == {one.id for one in own}
     # What was saved is what the 8-bit file says, and what the model said with 32 bits. The two are
     # not compared with each other: on some processors, sums in an 8-bit file overflow.
@@ -700,4 +756,4 @@ def test_one_real_fit(pinned: Path, home: Path, monkeypatch: pytest.MonkeyPatch)
         again = {one.id: look(SCHEMES[one.question_id], one.text) for one in own}
         assert {one.answer_id: list(one.found) for one in saved} == again
     untuned = tune.export_int8(entail.torch_model(home), home, pinned / ".cache/untuned")
-    assert entail.digest(untuned) != done.file
+    assert entail.digest(untuned) != done.head["file"]

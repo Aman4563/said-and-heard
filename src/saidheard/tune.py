@@ -4,23 +4,26 @@ People graded whole answers, not single points. So the loss compares the mark th
 up to with the grade. It also keeps the chances near the untuned model's, so that "covered" keeps
 its meaning.
 
-`prepare` runs the untuned model once over all answers. `fit` learns from all folds but one, saves
-an 8-bit file and looks for the points in the fold it left out. `combine` averages the seeds and
-`save` writes the marks. `export` puts the untuned model through the same export, to see what that
-changes. None of them prints how well a scorer agrees with people.
+`prepare` runs the untuned model once over all answers. `fit` learns from all folds but one, makes
+an 8-bit file and looks for the points in the fold it left out. `export` puts the untuned model
+through the same export and looks for the points with that file. `save` averages the seeds and
+writes the marks of every scorer, and `compare` shows how close the files of a model are to each
+other. None of them shows how well a scorer agrees with people.
+
+The steps can run on several machines of one type. What they leave are IDs, numbers and hashes.
 """
 
 import argparse
 import hashlib
 import json
+import math
 import random
-import resource
 import shutil
 import statistics
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -59,9 +62,13 @@ also the ones between two results. Its structure shows this."""
 BATCH = 64
 CHECKED_LENGTHS = (4, 9, 33, 130)
 """Token counts at which an exported file has to give the model's own results."""
-RECORD, FOUND, FOUND_FULL = "fit.json", "evidence.jsonl", "full.jsonl"
-"""In a fit's folder: what it was made from, and what its 8-bit file and its 32 bits found."""
+FOUND, FOUND_FULL = "evidence.jsonl", "full.jsonl"
+"""In a fit's folder: what its 8-bit file found in its fold, and its 32 bits in a sample of it."""
+EXPORT_SAMPLE = 40
+"""How many answers were set beforehand to compare the published file with one made here."""
 
+DECIDES = (*marks.DECIDES, "src/saidheard/tune.py")
+"""What the evidence from these steps depends on."""
 LIBRARIES = sorted({*marks.LIBRARIES[entail.SMALL], *marks.LIBRARIES[entail.FULL], "onnx"})
 
 Pair = tuple[str, str]
@@ -252,7 +259,7 @@ def tune_fold(
     order = list(range(len(examples)))
     mixer = random.Random(seed)  # noqa: S311
     model.train()
-    for _ in range(epochs):
+    for turn in range(1, epochs + 1):
         mixer.shuffle(order)
         for i in order:
             loss = example_loss(model, encode, examples[i], schemes[examples[i].question_id])
@@ -261,6 +268,7 @@ def tune_fold(
             optimiser.zero_grad()
             torch.autograd.backward(loss)
             optimiser.step()
+        print(f"learnt from every answer, {turn} of {epochs} times", flush=True)
     return model.eval()
 
 
@@ -371,12 +379,29 @@ def input_hash(answers: Iterable[data.Answer], schemes: Mapping[str, Scheme]) ->
     return digest.hexdigest()
 
 
+def _look(
+    path: Path, head: dict[str, Any], some: Sequence[data.Answer], start: Callable[[], marks.Look]
+) -> None:
+    """Look for the points of these answers and save what is found."""
+    marks.collect(path, head, some, marks.dev_schemes(), start, math.inf)
+
+
+def _read(
+    path: Path, wanted: Mapping[str, Any], answers: Iterable[data.Answer]
+) -> tuple[dict[str, Any], list[Evidence]]:
+    """Saved evidence with its header, if it was made from this and covers exactly these answers."""
+    head, found = marks.read_back(path, wanted, DECIDES)
+    if sorted(one.answer_id for one in found) != sorted(answer.id for answer in answers):
+        raise marks.MarksError(f"{path.parent.name}/{path.name} doesn't cover every answer")
+    return head, found
+
+
 def _prepared_from() -> dict[str, Any]:
     return {**origin(LIKELIEST), "input": input_hash(data.load("dev"), marks.dev_schemes())}
 
 
-def prepare(minutes: float) -> int:
-    """Find the untuned model's likeliest windows in every answer. Returns how many are left."""
+def prepare() -> None:
+    """Find the untuned model's likeliest windows in every answer."""
 
     def start() -> marks.Look:
         entail.check(START, entail.FULL)
@@ -384,15 +409,13 @@ def prepare(minutes: float) -> int:
         chances = in_batches(entail.torch_model(home), entail.encoder(home))
         return partial(likeliest, chances=chances, keep=TRAIN_WINDOWS)
 
-    path, schemes = marks.evidence_path(LIKELIEST), marks.dev_schemes()
-    return marks.collect(path, _prepared_from(), data.load("dev"), schemes, start, minutes * 60)
+    _look(marks.evidence_path(LIKELIEST), _prepared_from(), data.load("dev"), start)
 
 
-def prepared() -> dict[str, Evidence]:
-    """What `prepare` found, once it covers every development answer."""
-    path = marks.evidence_path(LIKELIEST)
-    found = _read(path, _prepared_from(), data.load("dev"))
-    return {one.answer_id: one for one in found}
+def prepared() -> tuple[str, dict[str, Evidence]]:
+    """What `prepare` found in every development answer, with the hash of the file."""
+    head, found = _read(marks.evidence_path(LIKELIEST), _prepared_from(), data.load("dev"))
+    return head["evidence"], {one.answer_id: one for one in found}
 
 
 def split(fold: int) -> tuple[list[data.Answer], list[data.Answer]]:
@@ -403,39 +426,44 @@ def split(fold: int) -> tuple[list[data.Answer], list[data.Answer]]:
     return learn, [answer for answer in answers if answer.question_id in own]
 
 
-def _tuned_from(name: str) -> dict[str, Any]:
-    path = marks.evidence_path(LIKELIEST)
-    if not path.exists():
-        raise marks.MarksError("the untuned model has not been run over the answers yet")
-    return {**origin(name), "likeliest": entail.digest(path)}
+def fit_name(fold: int, seed: int) -> str:
+    return f"f{fold}-s{seed}"
 
 
-def _fit_from(fold: int, seed: int) -> tuple[Path, dict[str, Any]]:
-    return folder(f"f{fold}-s{seed}"), {**_tuned_from(TUNED), "fold": fold, "seed": seed}
+def _fit_from(fold: int, seed: int, likeliest: str) -> dict[str, Any]:
+    return {**origin(TUNED), "likeliest": likeliest, "fold": fold, "seed": seed, "file": None}
 
 
-def fit(fold: int, seed: int, minutes: float) -> int:
-    """Learn from the other folds and look for the points in this one. Returns how many are left.
+def fit(fold: int, seed: int) -> None:
+    """Learn from the other folds, make an 8-bit file and look for the points in this fold.
 
-    Learning starts again if it was cut off. Looking goes on where it stopped.
+    A fit counts from the moment its folder has its own name. One that was cut off starts again
+    from the beginning, and one that is finished can't be replaced.
     """
-    stop = time.monotonic() + minutes * 60
-    out, made_from = _fit_from(fold, seed)
+    out = folder(fit_name(fold, seed))
+    if out.exists():
+        raise marks.MarksError(f"{out.name} is finished. It counts, so it isn't made again.")
+    part = folder(f"{out.name}.part")
+    shutil.rmtree(part, ignore_errors=True)
+    file_hash, found = prepared()
+    head = _fit_from(fold, seed, file_hash)
     learn, own = split(fold)
     schemes = marks.dev_schemes()
-    if not (out / RECORD).exists():
-        examples = training_examples(learn, schemes, prepared())
-        entail.check(START, entail.FULL)
-        home = entail.folder(START)
-        encode = entail.encoder(home)
-        shutil.rmtree(out, ignore_errors=True)
-        model = tune_fold(entail.torch_model(home), encode, examples, schemes, seed=seed)
-        look = partial(likeliest, chances=in_batches(model, encode), keep=1)
-        some, path = marks.sample(own), out / FOUND_FULL
-        marks.collect(path, made_from, some, schemes, lambda: look, float("inf"))
-        _write_record(out, made_from, export_int8(model, home, out))
-    head = read_record(out, made_from)
-    return marks.collect(out / FOUND, head, own, schemes, _with_file(out), stop - time.monotonic())
+    examples = training_examples(learn, schemes, found)
+    entail.check(START, entail.FULL)
+    home = entail.folder(START)
+    encode = entail.encoder(home)
+    model = tune_fold(entail.torch_model(home), encode, examples, schemes, seed=seed)
+    head["file"] = entail.digest(export_int8(model, home, part))
+    wide = partial(likeliest, chances=in_batches(model, encode), keep=1)
+    _look(part / FOUND_FULL, _wide(head), marks.sample(own), lambda: wide)
+    _look(part / FOUND, head, own, _with_file(part))
+    part.rename(out)
+
+
+def _wide(head: dict[str, Any]) -> dict[str, Any]:
+    """The header for what the model itself found, with its 32 bits."""
+    return {**head, "scorer": marks.label(head["scorer"], entail.FULL)}
 
 
 def _with_file(out: Path) -> Callable[[], marks.Look]:
@@ -443,82 +471,55 @@ def _with_file(out: Path) -> Callable[[], marks.Look]:
     return lambda: partial(find, chance=entail.open_model(out))
 
 
-def _write_record(out: Path, made_from: dict[str, Any], file: Path) -> None:
-    """Written at the very end. A folder without it was cut off."""
-    part = out / f"{RECORD}.part"
-    part.write_text(
-        json.dumps({**made_from, "file": entail.digest(file)}, indent=1) + "\n", "utf-8"
-    )
-    part.replace(out / RECORD)
-
-
-def read_record(out: Path, made_from: dict[str, Any]) -> dict[str, Any]:
-    """The record of a finished export. Refuses one that isn't what was asked for."""
-    try:
-        text = (out / RECORD).read_text(encoding="utf-8")
-    except FileNotFoundError:
-        raise marks.MarksError(f"{out.name}: not finished yet") from None
-    try:
-        record: Any = json.loads(text)
-    except ValueError:
-        raise marks.MarksError(f"{out.name}: {RECORD} can't be read. Remove the folder.") from None
-    small = out / entail.SMALL
-    if not isinstance(record, dict) or record != {**made_from, "file": record.get("file")}:
-        raise marks.MarksError(f"{out.name} was made from something else. Remove the folder.")
-    if not small.is_file() or entail.digest(small) != record["file"]:
-        raise marks.MarksError(f"{out.name}: the 8-bit file isn't the one that was saved")
-    return record
-
-
 @dataclass(frozen=True, slots=True)
 class Fit:
-    file: str
-    """The SHA-256 of its 8-bit file."""
+    head: dict[str, Any]
+    """What it was made from and where, with the hashes of its 8-bit file and its evidence."""
     found: list[Evidence]
-    """What that file found in every answer of the fold it did not learn from."""
+    """What the 8-bit file found in every answer of the fold it did not learn from."""
     full: list[Evidence]
     """What the model found with 32 bits, in the sample."""
 
 
-def finished(fold: int, seed: int) -> Fit:
+def finished(fold: int, seed: int, likeliest: str) -> Fit:
     """A finished fit. Refuses one that is missing, broken, or not the one asked for."""
-    out, made_from = _fit_from(fold, seed)
-    head = read_record(out, made_from)
-    own = split(fold)[1]
-    full = _read(out / FOUND_FULL, made_from, marks.sample(own))
-    return Fit(head["file"], _read(out / FOUND, head, own), full)
+    out, own = folder(fit_name(fold, seed)), split(fold)[1]
+    wanted = _fit_from(fold, seed, likeliest)
+    head, found = _read(out / FOUND, wanted, own)
+    other, full = _read(out / FOUND_FULL, _wide(wanted), marks.sample(own))
+    if any(head[key] != other[key] for key in marks.OWN):
+        raise marks.MarksError(f"{out.name}: its two files come from different attempts")
+    return Fit(head, found, full)
 
 
 def every_fit() -> dict[tuple[int, int], Fit]:
-    """A finished fit for every fold and seed. Refuses if one of them is not there."""
-    return {(fold, seed): finished(fold, seed) for seed in SEEDS for fold in data.folds()}
+    """A finished fit for every fold and seed. Refuses if one is missing or from another run."""
+    likeliest, _ = prepared()
+    fits = {(f, seed): finished(f, seed, likeliest) for seed in SEEDS for f in data.folds()}
+    marks.check_setup(fit.head for fit in fits.values())
+    if len({(fit.head["commit"], _run_of(fit.head)) for fit in fits.values()}) > 1:
+        raise marks.MarksError("the fits are not all from one commit and one run")
+    return fits
 
 
-def _files(fits: Mapping[tuple[int, int], Fit]) -> dict[str, Any]:
-    return {"files": {f"f{fold}-s{seed}": one.file for (fold, seed), one in fits.items()}}
+def _run_of(head: Mapping[str, Any]) -> str:
+    """The run without the attempt: a job that failed may have run again."""
+    return str(head["run"]).split("/")[0]
 
 
-def _read(path: Path, head: dict[str, Any], answers: Iterable[data.Answer]) -> list[Evidence]:
-    """Saved evidence, if it is made from what is here now and covers exactly these answers."""
-    if not path.exists():
-        raise marks.MarksError(f"{path.parent.name}/{path.name}: not there yet")
-    found = list(marks.read(path, head))
-    if sorted(one.answer_id for one in found) != sorted(answer.id for answer in answers):
-        raise marks.MarksError(f"{path.parent.name}/{path.name} doesn't cover every answer")
-    return found
-
-
-def combine() -> None:
-    """Average the seeds, and also keep each seed alone. Refuses unless every fit is finished."""
-    fits, folds = every_fit(), data.folds()
-    small = [[one for fold in folds for one in fits[fold, seed].found] for seed in SEEDS]
-    full = [[one for fold in folds for one in fits[fold, seed].full] for seed in SEEDS]
-    found = {TUNED: average_seeds(small), f"{TUNED}-full": average_seeds(full)}
-    found |= {f"{TUNED}-s{seed}": one for seed, one in zip(SEEDS, small, strict=True)}
-    for name, evidence in found.items():
-        lines = [{**_tuned_from(name), **_files(fits)}, *map(asdict, evidence)]
-        text = "\n".join(map(json.dumps, lines)) + "\n"
-        marks.evidence_path(name).write_text(text, encoding="utf-8")
+def joined(name: str, fits: Mapping[tuple[int, int], Fit]) -> dict[str, Any]:
+    """The header of what several fits found together, and what each of them says about itself."""
+    heads = {fit_name(*key): fit.head for key, fit in fits.items()}
+    shared = {**next(iter(heads.values())), "scorer": name, "comparison_only": name != TUNED}
+    kinds = sorted({head["machine"] for head in heads.values()})
+    for key in ("fold", "seed", "run", "file", "evidence"):
+        del shared[key]
+    each = ("machine", "run", "file", "evidence")
+    return {
+        **shared,
+        "machine": "; ".join([kinds[0], *(kind.split(", ", 1)[1] for kind in kinds[1:])]),
+        "fits": {name: {key: head[key] for key in each} for name, head in heads.items()},
+    }
 
 
 def average_seeds(seeds: Sequence[Sequence[Evidence]]) -> list[Evidence]:
@@ -553,113 +554,103 @@ def spread(answers: Iterable[data.Answer], count: int) -> list[data.Answer]:
     return [answer for _, _, answer in sorted(order, key=lambda one: one[:2])[:count]]
 
 
-def export_untuned(count: int, minutes: float) -> int:
-    """Make an 8-bit file of the untuned model and look for the points of some answers with it.
+def export() -> None:
+    """Make an 8-bit file of the untuned model and look for the points of all answers with it."""
+    out = folder("untuned")
+    entail.check(START, entail.FULL)
+    home = entail.folder(START)
+    shutil.rmtree(out, ignore_errors=True)
+    file = export_int8(entail.torch_model(home), home, out)
+    head = {**origin(EXPORTED), "file": entail.digest(file)}
+    _look(marks.evidence_path(EXPORTED), head, data.load("dev"), _with_file(out))
 
-    Returns how many of them are left.
+
+def exported() -> tuple[dict[str, Any], list[Evidence]]:
+    path = marks.evidence_path(EXPORTED)
+    return _read(path, {**origin(EXPORTED), "file": None}, data.load("dev"))
+
+
+# The marks
+
+
+def gather() -> dict[str, marks.Made]:
+    """The marks of the tuned model, of each seed alone, and of the untuned model's own export."""
+    fits, answers, schemes = every_fit(), data.load("dev"), marks.dev_schemes()
+    found = {EXPORTED: exported()}
+    seeds = []
+    for seed in SEEDS:
+        own = {key: fit for key, fit in fits.items() if key[1] == seed}
+        seeds.append([one for fit in own.values() for one in fit.found])
+        found[f"{TUNED}-s{seed}"] = joined(f"{TUNED}-s{seed}", own), seeds[-1]
+    found[TUNED] = joined(TUNED, fits), average_seeds(seeds)
+    return {
+        name: (head, marks.window_marks(evidence, answers, schemes))
+        for name, (head, evidence) in found.items()
+    }
+
+
+def save(private: Path) -> dict[str, Any]:
+    """Write the marks of every scorer to the folder, and their hashes to the repository.
+
+    Nothing is written unless all of them are there and were made on one type of machine.
     """
-    stop = time.monotonic() + minutes * 60
-    out, made_from = folder("untuned"), origin(EXPORTED)
-    if not (out / RECORD).exists():
-        entail.check(START, entail.FULL)
-        home = entail.folder(START)
-        shutil.rmtree(out, ignore_errors=True)
-        _write_record(out, made_from, export_int8(entail.torch_model(home), home, out))
-    head, some = read_record(out, made_from), spread(data.load("dev"), count)
-    path, schemes = marks.evidence_path(EXPORTED), marks.dev_schemes()
-    return marks.collect(path, head, some, schemes, _with_file(out), stop - time.monotonic())
+    return marks.save(private, {**marks.gather(), **gather()})
 
 
-def save(name: str, private: Path) -> str:
-    """Write a scorer's marks to the folder and add their hash to the list in the repository.
-
-    What the list says about other scorers stays as it is.
-    """
-    path = marks.evidence_path(name)
-    if not path.exists():
-        raise marks.MarksError(f"{name}: no evidence yet")
-    head = json.loads(path.read_text(encoding="utf-8").split("\n", 1)[0])
-    # Made at an earlier commit is fine. The marks name that commit, and the files' hashes.
-    kept = {key: head[key] for key in ("commit", "likeliest", "files", "file") if key in head}
-    found = list(marks.read(path, {**origin(name), **kept}))
-    body = marks.window_marks(found, data.load("dev"), marks.dev_schemes())
-    listed = data.ROOT / marks.SEAL
-    seal = json.loads(listed.read_text(encoding="utf-8"))
-    seal[name] = marks.write(private, name, {**head, "marked_by": marks.commit()}, body)
-    listed.write_text(json.dumps(seal, indent=2) + "\n", encoding="utf-8")
-    return str(seal[name]["sha256"])
+def compare() -> list[str]:
+    """How close the files of a model are to each other. This says nothing about the grades."""
+    answers, folds, fits = data.load("dev"), data.folds(), every_fit()
+    published, own = marks.saved(START)[1], exported()[1]
+    small = average_seeds([[x for f in folds for x in fits[f, seed].found] for seed in SEEDS])
+    full = average_seeds([[x for f in folds for x in fits[f, seed].full] for seed in SEEDS])
+    some = spread(answers, EXPORT_SAMPLE)
+    pairs = {
+        f"untuned, published file and own export, {len(some)} answers": (published, own, some),
+        "untuned, published file and own export, all answers": (published, own, answers),
+        "tuned, 8 bits and 32 bits, the sample": (small, full, marks.sample(answers)),
+    }
+    return [f"{text}: {_apart(marks.differences(*three))}" for text, three in pairs.items()]
 
 
-def _is_done(args: argparse.Namespace) -> None:
-    """Raise MarksError unless the step's result is there and is the one asked for."""
-    if args.step == "prepare":
-        prepared()
-    elif args.step == "fit":
-        finished(args.fold, args.seed)
-    else:
-        head = {**_tuned_from(TUNED), **_files(every_fit())}
-        _read(marks.evidence_path(TUNED), head, data.load("dev"))
+def _apart(points: Sequence[tuple[float, bool]]) -> str:
+    distances = [distance for distance, _ in points]
+    near = sum(distance <= 0.05 for distance in distances) / len(points)
+    same = sum(agree for _, agree in points) / len(points)
+    return (
+        f"{len(points)} points, median difference {statistics.median(distances):.4f}, "
+        f"{near:.1%} at most 0.05 apart, {same:.1%} with the same decision"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m saidheard.tune", description=__doc__)
     steps = parser.add_subparsers(dest="step", required=True)
-    one = {
-        "prepare": steps.add_parser("prepare", help="run the untuned model over all answers"),
-        "fit": steps.add_parser("fit", help="learn from all folds but one, and mark that one"),
-        "combine": steps.add_parser("combine", help="average the seeds"),
-        "export": steps.add_parser("export", help="see what the export changes, without tuning"),
-        "save": steps.add_parser("save", help="write a scorer's marks"),
-    }
-    for name in ("prepare", "fit", "export"):
-        one[name].add_argument("--minutes", type=float, default=40, help="stop after this long")
-    for name in ("prepare", "fit", "combine"):
-        one[name].add_argument("--check", action="store_true", help="only say whether it is done")
-    one["fit"].add_argument("--fold", type=int, required=True, choices=sorted(data.folds()))
-    one["fit"].add_argument("--seed", type=int, required=True, choices=SEEDS)
-    one["export"].add_argument("--answers", type=int, default=40, help="how many answers")
-    names = (TUNED, *(f"{TUNED}-s{seed}" for seed in SEEDS), EXPORTED)
-    one["save"].add_argument("scorer", choices=names)
-    one["save"].add_argument("folder", type=Path)
+    steps.add_parser("prepare", help="run the untuned model over all answers")
+    one = steps.add_parser("fit", help="learn from all folds but one, and mark that one")
+    one.add_argument("--fold", type=int, required=True, choices=sorted(data.folds()))
+    one.add_argument("--seed", type=int, required=True, choices=SEEDS)
+    steps.add_parser("export", help="run the untuned model from an 8-bit file that is made here")
+    steps.add_parser("save", help="write the marks").add_argument("folder", type=Path)
+    steps.add_parser("compare", help="how close the files of a model are to each other")
     args = parser.parse_args(argv)
-    begun, left = time.monotonic(), 0
-    what = f"fold {args.fold} seed {args.seed}" if args.step == "fit" else args.step
+    begun = time.monotonic()
     try:
-        if getattr(args, "check", False):
-            _is_done(args)
-            print(f"{what}: done")
-            return 0
         if args.step == "prepare":
-            left = prepare(args.minutes)
+            prepare()
         elif args.step == "fit":
-            left = fit(args.fold, args.seed, args.minutes)
-        elif args.step == "combine":
-            combine()
+            fit(args.fold, args.seed)
         elif args.step == "export":
-            left = export_untuned(args.answers, args.minutes)
-            if left == 0:
-                some = spread(data.load("dev"), args.answers)
-                other = list(marks.read(marks.evidence_path(EXPORTED)))
-                print(_apart(marks.differences(marks.saved(START)[1], other, some)))
+            export()
+        elif args.step == "save":
+            for name, entry in save(args.folder).items():
+                print(f"{name}  {entry['sha256']}")
         else:
-            print(f"{args.scorer}  {save(args.scorer, args.folder)}")
+            print("\n".join(compare()))
     except (data.DataError, entail.ModelError, marks.MarksError) as error:
         print(f"saidheard: {error}", file=sys.stderr)
         return 1
-    unit = 1 if sys.platform == "darwin" else 1024
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * unit / 1e9
-    print(f"{what}: {left} answers left, {time.monotonic() - begun:.0f} s, {peak:.2f} GB at most")
-    return 3 if left else 0
-
-
-def _apart(points: Sequence[tuple[float, bool]]) -> str:
-    distances = [distance for distance, _ in points]
-    near = sum(distance <= 0.05 for distance in distances)
-    same = sum(agree for _, agree in points)
-    return (
-        f"points: {len(points)}, median difference {statistics.median(distances):.4f}, "
-        f"{near} at most 0.05 apart, {same} with the same decision"
-    )
+    print(f"{args.step}: {time.monotonic() - begun:.0f} s, {marks.peak():.2f} GB at most")
+    return 0
 
 
 if __name__ == "__main__":

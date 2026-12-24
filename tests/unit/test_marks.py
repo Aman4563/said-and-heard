@@ -175,7 +175,7 @@ def test_every_scorer_has_its_own_model_text_and_cut_offs(
     """
     run_all(monkeypatch)
     out = root / ".cache/out"
-    marks.save(out)
+    marks.save(out, marks.gather())
     level_of = {
         one.id: level for one, level in zip(answers(), [*LEVELS.values()] * 12, strict=True)
     }
@@ -201,7 +201,7 @@ def test_length_counts_the_words_that_scorers_read(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run_all(monkeypatch)
-    marks.save(root / ".cache/out")
+    marks.save(root / ".cache/out", marks.gather())
     counts = {
         one["answer_id"]: one["words"]
         for one in read_marks(root / ".cache/out", "length")["answers"]
@@ -216,7 +216,7 @@ def test_marks_record_the_evidence_and_the_machine(
 ) -> None:
     run_all(monkeypatch)
     printed = capsys.readouterr().out
-    seal = marks.save(root / ".cache/out")
+    seal = marks.save(root / ".cache/out", marks.gather())
     for name, entry in seal.items():
         path = marks.evidence_path(name)
         made = None if name == "length" else hashlib.sha256(path.read_bytes()).hexdigest()
@@ -278,7 +278,7 @@ def test_evidence_from_an_earlier_commit_needs_the_same_code(
     first = marks.commit()
     (root / "README.md").write_text("More text.")
     second = commit(root)
-    seal = marks.save(root / ".cache/out")
+    seal = marks.save(root / ".cache/out", marks.gather())
     assert {entry["marked_by"] for entry in seal.values()} == {second}
     assert {name: entry["commit"] for name, entry in seal.items()} == {
         name: second if name == "length" else first for name in seal
@@ -295,6 +295,78 @@ def test_evidence_from_an_earlier_commit_needs_the_same_code(
         commit(root)
     assert (root / marks.SEAL).read_text() == sealed
     assert marks.main(["save", str(root / ".cache/out")]) == 0
+
+
+def edit_head(name: str, **new: object) -> None:
+    path = marks.evidence_path(name)
+    head, rows = path.read_text().split("\n", 1)
+    path.write_text(json.dumps({**json.loads(head), **new}) + "\n" + rows)
+
+
+def test_marks_from_two_types_of_machine_do_not_mix(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Another processor in the same type of machine is fine, and the marks name it."""
+    run_all(monkeypatch)
+    out = root / ".cache/out"
+    kind = marks.machine().split(",")[0]
+    edit_head("nli-small", machine=f"{kind}, Another processor")
+    seal = marks.save(out, marks.gather())
+    assert seal["nli-small"]["machine"] == f"{kind}, Another processor"
+    assert seal["nli-xsmall"]["machine"] == marks.machine()
+    commit(root)
+    before = {path.name: path.read_bytes() for path in out.iterdir()}
+    edit_head("nli-small", machine="Another system, Another processor")
+    assert marks.main(["save", str(out)]) == 1
+    assert f"different types of machine: Another system, {kind}" in capsys.readouterr().err
+    assert {path.name: path.read_bytes() for path in out.iterdir()} == before
+
+
+def test_marks_from_two_versions_of_a_library_do_not_mix(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_all(monkeypatch)
+    edit_head("overlap", libraries={"python": "3.0.0"})
+    assert marks.main(["save", str(root / ".cache/out")]) == 1
+    assert "different versions of a library" in capsys.readouterr().err
+
+
+DAMAGE: dict[str, Callable[[str], str]] = {
+    "no header": lambda text: "not json\n" + text.split("\n", 1)[1],
+    "a list as header": lambda text: "[]\n" + text.split("\n", 1)[1],
+    "a line that ends early": lambda text: text[:-40] + "\n",
+    "a line without what was found": lambda text: text + '{"answer_id": "a"}\n',
+    "an option as commit": lambda text: text.replace(marks.commit(), "--output=some-file", 1),
+}
+
+
+@pytest.mark.parametrize("damage", DAMAGE)
+def test_damaged_evidence_is_refused(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], damage: str
+) -> None:
+    monkeypatch.chdir(root)
+    run_all(monkeypatch)
+    path = marks.evidence_path("nli-small")
+    path.write_text(DAMAGE[damage](path.read_text()))
+    assert marks.main(["save", str(root / ".cache/out")]) == 1
+    assert "nli-small" in capsys.readouterr().err
+    assert {one.name for one in root.iterdir()} == {
+        ".cache",
+        ".git",
+        ".gitignore",
+        "eval",
+        "schemes",
+    }
+
+
+def test_evidence_names_the_run_that_made_it(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for number, attempt, name in ((None, None, None), ("12", "3", "12/3")):
+        for variable, value in (("GITHUB_RUN_ID", number), ("GITHUB_RUN_ATTEMPT", attempt)):
+            if value is None:
+                monkeypatch.delenv(variable, raising=False)
+            else:
+                monkeypatch.setenv(variable, value)
+        assert marks.origin("overlap", entail.SMALL, "")["run"] == name
 
 
 def test_all_that_decides_the_evidence_is_watched() -> None:
@@ -330,7 +402,7 @@ def test_a_refused_save_leaves_the_old_marks_alone(
 ) -> None:
     run_all(monkeypatch)
     out = root / ".cache/out"
-    marks.save(out)
+    marks.save(out, marks.gather())
     commit(root)
     before = {path.name: path.read_bytes() for path in out.iterdir()}
     marks.evidence_path("nli-small-typed").write_text("")
@@ -344,8 +416,8 @@ def test_a_refused_save_leaves_the_old_marks_alone(
 def test_the_documented_folder_is_ignored_by_git() -> None:
     """So that saving marks doesn't count as a change, and nobody commits them by accident."""
     method = (data.ROOT / "docs/method.md").read_text(encoding="utf-8")
-    folders = re.findall(r"saidheard\.marks save (\S+)", method)
-    assert folders
+    folders = re.findall(r"saidheard\.(?:marks|tune) save (\S+)", method)
+    assert len(folders) == 2
     for folder in folders:
         command = ["git", "-C", str(data.ROOT), "check-ignore", "-q", f"{folder}/length.json"]
         assert subprocess.run(command, timeout=60).returncode == 0
@@ -395,6 +467,18 @@ def test_a_library_that_is_missing_is_named(
     monkeypatch.setitem(marks.LIBRARIES, entail.FULL, ("not-a-library",))
     assert marks.main(["evidence", "nli-xsmall", "--full"]) == 1
     assert "not-a-library is not installed" in capsys.readouterr().err
+
+
+def test_all_models_or_one_can_be_fetched(monkeypatch: pytest.MonkeyPatch) -> None:
+    fetched: list[tuple[str, str]] = []
+    monkeypatch.setattr(entail, "fetch", lambda name, weights: fetched.append((name, weights)))
+    assert marks.main(["fetch"]) == 0
+    assert fetched == [("nli-xsmall", entail.SMALL), ("nli-small", entail.SMALL)]
+    fetched.clear()
+    assert marks.main(["fetch", "nli-small", "--full"]) == 0
+    assert fetched == [("nli-small", entail.SMALL), ("nli-small", entail.FULL)]
+    with pytest.raises(SystemExit):
+        marks.main(["fetch", "another-model"])
 
 
 def test_overlap_has_no_full_weights() -> None:

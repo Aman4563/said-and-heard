@@ -157,11 +157,12 @@ uv run --group full python -m saidheard.marks evidence nli-xsmall --full
 uv run python -m saidheard.marks compare nli-xsmall
 ```
 
-**What is recorded.** [marks.lock.json](../eval/marks.lock.json) holds the SHA-256 of every file of marks,
-with the commit, data, schemes and model file behind it. New files also name the machine, the library
-versions and the SHA-256 of the evidence. The six files that are listed now were made on a Mac before that,
-and so were the two percentages above. The code has changed since, so it refuses their evidence. At the
-commit that the list names, 7bebe0c, both can still be repeated.
+**What is recorded.** `save` writes the SHA-256 of every file of marks to `eval/marks.lock.json`, with the
+commit, data, schemes, model file, machine and library versions behind it, and the SHA-256 of the evidence.
+[marks-mac.lock.json](../eval/marks-mac.lock.json) is an older list, of six files that were made on a Mac. The
+two percentages above come from there as well. The code has changed since, so it refuses their evidence. At
+the commit that the list names, 7bebe0c, both can still be repeated. These six files are not used in the
+[comparison](#where-it-runs).
 
 ### Tuning
 
@@ -186,11 +187,13 @@ averaged mark rests on three files, so each seed's marks are saved as well.
 
 **8-bit files.** Every tuned model is made into an 8-bit file like the published one: each channel has its own
 scale, and all matrix products are done in 8 bits. Marks come from these files only. The 32-bit model looks
-at a sample as well, to show what the smaller file changes. To see what this step changes without tuning, the untuned model goes through it too and is compared with the published file on 40
-answers, taken from each question in turn. No grade is used for that. It counts as the same if the median
-difference between their values is at most 0.01, 95% are at most 0.05 apart, and at least 98% of the points
-get the same decision at the published file's cut-offs. If not, what tuning changes is measured against the
-untuned model in the file made here.
+at a sample as well, to show what the smaller file changes.
+
+The untuned model goes through this step too and looks at every answer with a file of its own. This shows what
+the step changes without tuning. Its file is compared with the published one on 40 answers, taken from each
+question in turn. They count as the same if the median difference between their values is at most 0.01, 95% are
+at most 0.05 apart, and at least 98% of the points get the same decision at the published file's cut-offs. If
+not, what tuning changes is measured against the untuned model in the file made here.
 
 **A limit of the cut-offs.** A fold's cut-off is set on the marks of the other folds. The tuned models that made
 those marks had learned from this fold's grades, so its grades can reach its cut-off indirectly. The untuned
@@ -199,16 +202,18 @@ scorers don't have this problem.
 To repeat it, after the steps above and on a commit without changes:
 
 ```sh
-uv run python -m saidheard.marks fetch --full
-uv run python -m saidheard.tune export
+uv run python -m saidheard.marks fetch nli-xsmall --full
 uv run python -m saidheard.tune prepare
+uv run python -m saidheard.tune export
 uv run python -m saidheard.tune fit --fold 1 --seed 1
-uv run python -m saidheard.tune combine
-uv run python -m saidheard.tune save nli-xsmall-tuned some-folder
+uv run python -m saidheard.tune compare
+uv run python -m saidheard.tune save .cache/marks
 ```
 
-`fit` is needed for each of the 6 folds with each of the seeds 1, 2 and 3, and `combine` refuses to run without
-all 18. [run_fits.py](../scripts/run_fits.py) does everything from `prepare` to `combine`.
+`fit` is needed for each of the 6 folds with each of the seeds 1, 2 and 3. `save` writes the marks of every
+scorer, tuned or not, and refuses to run without all 18 fits. `compare` shows how close the files of a model
+are to each other. [tuning.yml](../.github/workflows/tuning.yml) does all of this on GitHub's machines, with
+one job for each fit, when a commit from main is pushed to the branch `runs/tuning`.
 
 #### What the tuned model has to reach
 
