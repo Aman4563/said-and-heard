@@ -141,6 +141,33 @@ def test_the_sum_in_training_is_the_sum_in_marking(scheme: Scheme) -> None:
         assert float(tune.soft_combine(scheme, tensors)) == pytest.approx(combine(scheme, values))
 
 
+@pytest.mark.parametrize("scheme", EVERY_SCHEME, ids=lambda s: s.question_id)
+def test_the_slopes_in_training_are_those_of_the_mark(scheme: Scheme) -> None:
+    """Moving a chance a little shows its slope. A lead point's covers all that counts with it."""
+    rng = random.Random(scheme.question_id)
+    step = 1e-6
+    for _ in range(20):
+        values = {point.id: rng.uniform(0.05, 0.95) for point in scheme.points()}
+        tensors = {
+            point: torch.tensor(value, dtype=torch.float64, requires_grad=True)
+            for point, value in values.items()
+        }
+        tune.soft_combine(scheme, tensors).backward()
+        for point, value in values.items():
+            above, below = (
+                combine(scheme, {**values, point: moved}) for moved in (value + step, value - step)
+            )
+            assert float(tensors[point].grad) == pytest.approx(
+                (above - below) / (2 * step), abs=1e-6
+            )
+
+
+def test_some_schemes_have_a_lead_point() -> None:
+    """The two tests above would say nothing about leads otherwise."""
+    leads = [item for one in EVERY_SCHEME for group in one.groups for item in group.items]
+    assert sum(item.lead for item in leads) >= 5
+
+
 def test_covering_more_never_lowers_the_mark() -> None:
     values = {point.id: torch.tensor(0.3, requires_grad=True) for point in SCHEME.points()}
     tune.soft_combine(SCHEME, values).backward()
@@ -154,16 +181,23 @@ def test_the_loss_by_hand() -> None:
     items = tuple(Item((point,), lead=False) for point in points)
     scheme = Scheme("made-up", "Made up?", 2, (Group("all", 2, items),))
 
-    def loss(grade: float, one: list[float], two: list[float], untuned: float) -> float:
-        now = {"one": torch.tensor(one), "two": torch.tensor(two)}
-        before = {name: torch.full_like(values, untuned) for name, values in now.items()}
-        return float(tune.answer_loss(scheme, now, before, grade))
+    def loss(grade: float, now: list[list[float]], untuned: list[list[float]]) -> float:
+        one, two = (
+            {name: torch.tensor(each) for name, each in zip(("one", "two"), values, strict=True)}
+            for values in (now, untuned)
+        )
+        return float(tune.answer_loss(scheme, one, two, grade))
 
     # The mark is the mean of the two points, each with its likeliest window: (0.6 + 0.2) / 2.
-    assert loss(0.4, [0.6, 0.6], [0.2], 0.6) == pytest.approx(0.1 * (0 + 0.4**2) / 2)
-    assert loss(1.0, [0.6, 0.6], [0.6], 0.6) == pytest.approx(0.4**2)
+    same = [[0.6, 0.6], [0.6]]
+    assert loss(0.4, [[0.6, 0.6], [0.2]], same) == pytest.approx(0.1 * (0 + 0.4**2) / 2)
+    assert loss(1.0, [[0.6, 0.6], [0.6]], same) == pytest.approx(0.4**2)
     # Every window counts for the distance, but only the likeliest one for the mark.
-    assert loss(0.6, [0.6, 0.2], [0.6], 0.6) == pytest.approx(0.1 * (0.4**2 / 2 + 0) / 2)
+    assert loss(0.6, [[0.6, 0.2], [0.6]], same) == pytest.approx(0.1 * (0.4**2 / 2 + 0) / 2)
+    # Each window is compared with its own untuned value: 0.6 with 0.5, and 0.2 with 0.4.
+    assert loss(0.6, [[0.6, 0.2], [0.6]], [[0.5, 0.4], [0.6]]) == pytest.approx(
+        0.1 * ((0.1**2 + 0.2**2) / 2 + 0) / 2
+    )
 
 
 # What the model reads
@@ -237,6 +271,25 @@ def test_the_likeliest_window_is_the_one_that_marking_finds(chance: score.Chance
         assert three[::count] == best
 
 
+def test_a_model_that_has_not_learned_yet_has_not_moved(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It says of every window what it said before. So nothing is left but the mark's own part."""
+    monkeypatch.setattr(tune, "ANCHOR", 1e4)
+    model, encode = entail.torch_model(home), entail.encoder(home)
+    answer = data.Answer("a", SCHEME.question_id, TRICKY, 0.5)
+    (made,) = examples([answer], tune.in_batches(model, encode))
+    for point in made.points:
+        assert len(point.untuned) == tune.TRAIN_WINDOWS
+        # With so much weight on the distance, another window's value would change the loss by more
+        # than 0.001.
+        assert point.untuned[0] - point.untuned[-1] > 1e-3
+    with torch.inference_mode():
+        loss = float(tune.example_loss(model, encode, made, SCHEME))
+    mark = combine(SCHEME, {point.point_id: point.untuned[0] for point in made.points})
+    assert loss == pytest.approx((mark - 0.5) ** 2, abs=1e-5)
+
+
 def test_an_answer_without_words_teaches_nothing() -> None:
     assert examples([data.Answer("a", SCHEME.question_id, "...", 0.0)]) == []
 
@@ -283,6 +336,59 @@ def test_a_fit_can_be_repeated(home: Path) -> None:
     def run(seed: int) -> dict[str, Any]:
         model = entail.torch_model(home)
         made = examples(answers()[:6])
+        return weights(tune.tune_fold(model, entail.encoder(home), made, SCHEMES, seed=seed))
+
+    first, again, other = run(1), run(1), run(2)
+    assert all(torch.equal(first[name], again[name]) for name in first)
+    assert not all(torch.equal(first[name], other[name]) for name in first)
+
+
+def test_learning_takes_the_steps_that_the_document_names(home: Path) -> None:
+    """The same steps written out: Adam, one answer at a time, each with its own gradient."""
+    seed, rate, epochs = 7, 1e-3, 2
+    made, encode = examples(answers()[1:4]), entail.encoder(home)
+    learnt = tune.tune_fold(
+        entail.torch_model(home), encode, made, SCHEMES, seed=seed, lr=rate, epochs=epochs
+    )
+
+    model = entail.torch_model(home)
+    names = tune.freeze_to_last(model)
+    own = {name: one for name, one in model.named_parameters() if name in names}
+    first = {name: torch.zeros_like(one) for name, one in own.items()}
+    second = {name: torch.zeros_like(one) for name, one in own.items()}
+    model.train()
+    torch.manual_seed(seed)
+    mixer, order, step = random.Random(seed), [0, 1, 2], 0
+    orders = [(0, 1, 2)]
+    for _ in range(epochs):
+        mixer.shuffle(order)
+        orders.append(tuple(order))
+        for i in order:
+            step += 1
+            loss = tune.example_loss(model, encode, made[i], SCHEMES[made[i].question_id])
+            slopes = torch.autograd.grad(loss, list(own.values()))
+            with torch.no_grad():
+                for (name, one), slope in zip(own.items(), slopes, strict=True):
+                    first[name] = 0.9 * first[name] + 0.1 * slope
+                    second[name] = 0.999 * second[name] + 0.001 * slope**2
+                    mean = first[name] / (1 - 0.9**step)
+                    size = (second[name] / (1 - 0.999**step)).sqrt()
+                    one -= rate * mean / (size + 1e-8)
+    assert step == len(made) * epochs == 6
+    assert len(set(orders)) == 3, "with this seed, every epoch has an order of its own"
+    by_hand, untuned = weights(model), weights(entail.torch_model(home))
+    apart = {name: (one - by_hand[name]).abs().max() for name, one in weights(learnt).items()}
+    assert max(apart.values()) < rate / 20
+    assert min((by_hand[name] - untuned[name]).abs().max() for name in names) > rate
+
+
+def test_dropout_is_on_while_a_model_learns(home: Path) -> None:
+    """One answer has only one order. So another seed can change nothing but the dropout."""
+
+    def run(seed: int) -> dict[str, Any]:
+        model, made = entail.torch_model(home), examples(answers()[3:4])
+        assert model.config.hidden_dropout_prob == model.config.attention_probs_dropout_prob == 0.1
+        assert len(made) == 1
         return weights(tune.tune_fold(model, entail.encoder(home), made, SCHEMES, seed=seed))
 
     first, again, other = run(1), run(1), run(2)
