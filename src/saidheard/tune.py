@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from saidheard import data, entail
 from saidheard.scheme import Scheme, load_scheme
@@ -68,7 +68,7 @@ def _earned(item: Any, covered: "Mapping[str, torch.Tensor]") -> "torch.Tensor":
     values = [point.units * covered[point.id] for point in item.points]
     rest = sum(values[1:], values[0].new_zeros(()))
     earned = values[0] + rest * (covered[item.points[0].id] if item.lead else 1.0)
-    return earned  # type: ignore[no-any-return]
+    return cast("torch.Tensor", earned)
 
 
 def training_examples(
@@ -180,7 +180,8 @@ def tune_fold(
                 untuned[point.point_id] = torch.tensor(point.untuned)
             loss = answer_loss(schemes[example.question_id], probs, untuned, example.grade)
             optimiser.zero_grad()
-            loss.backward()  # type: ignore[no-untyped-call]
+            backward: Any = loss.backward
+            backward()
             optimiser.step()
     return model.eval()
 
