@@ -441,6 +441,7 @@ def test_the_answers_of_a_fold_never_reach_its_training(quick: Parts) -> None:
 
 def test_all_steps(quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str]) -> None:
     everything()
+    assert [seed for seed, _ in quick.learnt] == [s for s in tune.SEEDS for _ in data.folds()]
     capsys.readouterr()
     assert run("compare") == 0
     shown = capsys.readouterr().out.splitlines()
