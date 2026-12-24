@@ -89,8 +89,8 @@ people who graded the answers is not reported yet.
 
 **What a scorer reads.** Every scorer reads normalised words: lower case, no punctuation, one space
 between words. A typed answer goes in the way a perfect transcript of it would. Typed and heard answers go
-through the same function, so a mark doesn't depend on capitals, unless one text has "ß" and the other
-"SS". Punctuation can matter in numbers, abbreviations, list marks, signs such as "->" and words such as
+through the same function, so a mark doesn't depend on capitals, except for a few letters such as "ß" and
+"Σ". Punctuation can matter in numbers, abbreviations, list marks, signs such as "->" and words such as
 "its" and "it's": "10,000" is one word, and "10 000" is two.
 A contraction keeps its apostrophe in the text a model reads ("doesn't", not "doesnt"), because the
 models were trained on ordinary text; words are still matched without the apostrophe, so "dont" and
@@ -148,8 +148,9 @@ uv run python -m saidheard.marks evidence nli-small-typed
 uv run python -m saidheard.marks save .cache/marks
 ```
 
-A long run stops after 40 minutes and goes on when it is started again. Saved work is refused if the
-schemes or the code behind it have changed since. To compare the 8-bit file of a model with its full weights:
+A long run stops after 40 minutes and goes on when it is started again on the same commit. Finished work
+is refused if the schemes or the code behind it have changed since. To compare the 8-bit file of a model
+with its full weights:
 
 ```sh
 uv run python -m saidheard.marks fetch --full
@@ -161,7 +162,9 @@ uv run python -m saidheard.marks compare nli-xsmall
 with the commit, data, schemes and model file behind it. New files also name the machine, the library
 versions and the SHA-256 of the evidence. The six files that are listed now were made on a Mac before that,
 and so were the two percentages above. The code has changed since, so it refuses their evidence. At the
-commit that the list names, 7bebe0c, both can still be repeated.
+commit that the list names, 7bebe0c, the saved evidence still gives all six files byte for byte. On 24
+December 2026, both models also scored 20 of the answers again at that commit, and every mark was the
+same.
 
 ### Normalised words
 
