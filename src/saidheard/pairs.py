@@ -58,6 +58,11 @@ class Label:
     one: bool
     two: bool
 
+    @property
+    def accepted(self) -> bool:
+        """Both readers say covered. If they disagree, the mark is not accepted."""
+        return self.one and self.two
+
 
 def _order(seed: int, *parts: str) -> str:
     """Puts things in an order on which texts, grades and the order of the input have no effect."""

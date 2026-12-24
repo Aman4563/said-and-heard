@@ -272,6 +272,8 @@ def test_a_share_counts_what_both_readers_accept(saved: Path) -> None:
     both = sum(one.pair.number % 10 != 0 for one in own)
     assert 0 < both < count
     assert f"{both / count:.3f} ({both} of {count})" in text
+    low, high = map(float, re.findall(r"[\d.]+", text)[:2])
+    assert low < both / count < high < 1
     assert text.endswith(f"1.000 ({both} of {both})")
     covered = [one for one in own if made.scorers[tune.TUNED].covered[one.pair.key]]
     assert made.accepted(tune.TUNED, cutoffs)[0] == len(covered) >= results.LABELLED

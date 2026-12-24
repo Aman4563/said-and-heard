@@ -291,9 +291,9 @@ class Comparison:
         units: dict[str, dict[str, list[bool]]] = {}
         for one in some:
             questions = units.setdefault(data.unit_of(one.pair.question_id), {})
-            questions.setdefault(one.pair.question_id, []).append(one.one and one.two)
+            questions.setdefault(one.pair.question_id, []).append(one.accepted)
         samples = resampled_share([list(unit.values()) for unit in units.values()], self.times)
-        yes = sum(one.one and one.two for one in some)
+        yes = sum(one.accepted for one in some)
         shown = "  ".join(interval(samples, level) for level in LEVELS)
         return f"{shown}  {yes / len(some):.3f} ({yes} of {len(some)})"
 

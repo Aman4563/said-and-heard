@@ -655,6 +655,15 @@ def test_only_the_fit_that_was_asked_for_counts(quick: Parts, damage: str) -> No
     assert tune.finished(1, 2, likeliest).head["seed"] == 2
 
 
+def test_a_fit_counts_only_with_the_windows_that_it_learned_from(quick: Parts) -> None:
+    run("prepare")
+    assert fit(1, 1) == 0
+    likeliest, _ = tune.prepared()
+    assert tune.finished(1, 1, likeliest).head["likeliest"] == likeliest
+    with pytest.raises(marks.MarksError, match=OTHER):
+        tune.finished(1, 1, "0" * 64)
+
+
 def test_learning_needs_the_likeliest_windows_of_every_answer(
     quick: Parts, capsys: pytest.CaptureFixture[str]
 ) -> None:
