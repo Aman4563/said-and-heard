@@ -89,8 +89,8 @@ people who graded the answers is not reported yet.
 
 **What a scorer reads.** Every scorer reads normalised words: lower case, no punctuation, one space
 between words. A typed answer goes in the way a perfect transcript of it would. Typed and heard answers go
-through the same function, so a mark doesn't depend on capitals, unless one text has "ß" and the other
-"SS". Punctuation can matter in numbers, abbreviations, list marks, signs such as "->" and words such as
+through the same function, so a mark doesn't depend on capitals, except for a few letters such as "ß" and
+"Σ". Punctuation can matter in numbers, abbreviations, list marks, signs such as "->" and words such as
 "its" and "it's": "10,000" is one word, and "10 000" is two.
 A contraction keeps its apostrophe in the text a model reads ("doesn't", not "doesnt"), because the
 models were trained on ordinary text; words are still matched without the apostrophe, so "dont" and
@@ -148,8 +148,9 @@ uv run python -m saidheard.marks evidence nli-small-typed
 uv run python -m saidheard.marks save .cache/marks
 ```
 
-A long run stops after 40 minutes and goes on when it is started again. Saved work is refused if the
-schemes or the code behind it have changed since. To compare the 8-bit file of a model with its full weights:
+A long run stops after 40 minutes and goes on when it is started again on the same commit. Finished work
+is refused if the schemes or the code behind it have changed since. To compare the 8-bit file of a model
+with its full weights:
 
 ```sh
 uv run python -m saidheard.marks fetch --full
@@ -161,8 +162,9 @@ uv run python -m saidheard.marks compare nli-xsmall
 commit, data, schemes, model file, machine and library versions behind it, and the SHA-256 of the evidence.
 [marks-mac.lock.json](../eval/marks-mac.lock.json) is an older list, of six files that were made on a Mac. The
 two percentages above come from there as well. The code has changed since, so it refuses their evidence. At
-the commit that the list names, 7bebe0c, both can still be repeated. These six files are not used in the
-[comparison](#where-it-runs).
+the commit that the list names, 7bebe0c, the saved evidence still gives all six files byte for byte. On 24
+December 2026, both models also scored 20 of the answers again at that commit, and every mark was the same.
+These six files are not used in the [comparison](#where-it-runs).
 
 ### Tuning
 
@@ -241,11 +243,14 @@ drawn before any scorer existed, with seed 20261223. The ones that a model marks
   marks. As many points that it does not count as covered are drawn in the same way and mixed in.
 - **Order:** the questions take turns. Hashes of the seed 20261224 and the IDs set the order of the questions,
   and of the marks within each.
-- **When:** for all three models, whatever their result, and before any mark is compared with a grade.
+- **When:** for all three models, whatever their result, and before any of the new marks is compared with a
+  grade.
 - **What a reader sees:** the question, the point and the answer. No grade, no mark, not which model a pair was
   drawn for, and not why it was drawn. The two readers work separately.
 - **What counts:** a model's share is taken from the first 200 pairs and those drawn for it. Pairs that were
   drawn for another model would favour marks on which the two models agree.
+- **Too little agreement:** if the kappa between the two readers is under 0.6, their labels are too weak to
+  decide this part.
 
 **Two checks** go with it because of the limit of the cut-offs. Avoiding that limit fully would take 45 more
 models.
