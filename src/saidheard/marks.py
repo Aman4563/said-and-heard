@@ -14,13 +14,13 @@ import time
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from saidheard import data, entail
 from saidheard.scheme import Scheme, load_scheme
 from saidheard.score import (
-    Chance,
     Evidence,
     Found,
     apply,
@@ -38,6 +38,9 @@ SCORERS = ("length", "overlap", "nli-xsmall", "nli-small")
 COMPARISONS = tuple(f"{name}{TYPED}" for name in SCORERS[2:])
 SAMPLE = 20
 """Answers per question on which the full weights are compared with the 8-bit file."""
+
+Look = Callable[[Scheme, str], Sequence[Found]]
+"""Looks for a scheme's points in the text of an answer."""
 
 
 class MarksError(Exception):
@@ -80,18 +83,20 @@ def collect(
     head: dict[str, Any],
     answers: Sequence[data.Answer],
     schemes: dict[str, Scheme],
-    chance: Callable[[], Chance],
+    start: Callable[[], Look],
     seconds: float,
-    as_typed: bool = False,
 ) -> int:
-    """Add evidence for answers that have none, until the time is up. Returns how many are left."""
+    """Add evidence for answers that have none, until the time is up. Returns how many are left.
+
+    `start` loads whatever is needed to look. It isn't called if nothing is left to do.
+    """
     done = {one.answer_id for one in read(path, head)} if path.exists() else set()
     todo = [answer for answer in answers if answer.id not in done]
     if not todo:
         return 0
     path.parent.mkdir(parents=True, exist_ok=True)
     stop = time.monotonic() + seconds
-    look = chance()
+    look = start()
     if path.exists():
         # A run that was cut off may have left half a line, which `read` leaves out.
         whole = path.read_bytes()
@@ -102,7 +107,7 @@ def collect(
         for place, answer in enumerate(todo):
             if time.monotonic() >= stop:
                 return len(todo) - place
-            found = find(schemes[answer.question_id], answer.text, look, as_typed=as_typed)
+            found = look(schemes[answer.question_id], answer.text)
             one = Evidence(answer.id, answer.question_id, tuple(found))
             file.write(json.dumps(asdict(one)) + "\n")
             file.flush()
@@ -163,7 +168,7 @@ def save(folder: Path) -> dict[str, Any]:
     answers, schemes = data.load("dev"), dev_schemes()
     now = commit()
     folder.mkdir(parents=True, exist_ok=True)
-    seal = {}
+    seal: dict[str, Any] = {}
     for name in (*SCORERS, *COMPARISONS):
         if name == "length":
             head, body = origin(name, None), length_marks(answers)
@@ -174,12 +179,16 @@ def save(folder: Path) -> dict[str, Any]:
             head = json.loads(path.read_text(encoding="utf-8").split("\n", 1)[0])
             wanted = {**origin(name, model_hash(name)), "commit": head["commit"]}
             body = window_marks(list(read(path, wanted)), answers, schemes)
-        text = json.dumps({**head, "marked_by": now, **body}, indent=1) + "\n"
-        (folder / f"{name}.json").write_text(text, encoding="utf-8")
-        digest = hashlib.sha256(text.encode()).hexdigest()
-        seal[name] = {"sha256": digest, **head, "marked_by": now}
+        seal[name] = write(folder, name, {**head, "marked_by": now}, body)
     (data.ROOT / SEAL).write_text(json.dumps(seal, indent=2) + "\n", encoding="utf-8")
     return seal
+
+
+def write(folder: Path, name: str, head: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Save one marks file. Returns what the repository records about it: hashes, no marks."""
+    text = json.dumps({**head, **body}, indent=1) + "\n"
+    (folder / f"{name}.json").write_text(text, encoding="utf-8")
+    return {"sha256": hashlib.sha256(text.encode()).hexdigest(), **head}
 
 
 def same_points(name: str) -> tuple[int, int]:
@@ -218,24 +227,19 @@ def model_hash(name: str, weights: str = entail.SMALL) -> str | None:
 def run_evidence(name: str, full: bool, minutes: float) -> int:
     """Look for points with one scorer. Returns how many answers are left."""
     answers = data.load("dev")
-    if name == "overlap":
-        chance: Callable[[], Chance] = lambda: overlap  # noqa: E731
-        label, digest = name, None
-    else:
-        weights = entail.FULL if full else entail.SMALL
-        chance = lambda: entail.load(name.removesuffix(TYPED), weights)  # noqa: E731
-        label, digest = f"{name}-full" if full else name, model_hash(name, weights)
-        answers = sample(answers) if full else answers
-    head = origin(label, digest)
-    return collect(
-        evidence_path(label),
-        head,
-        answers,
-        dev_schemes(),
-        chance,
-        minutes * 60,
-        name.endswith(TYPED),
-    )
+    full = full and name != "overlap"
+    weights = entail.FULL if full else entail.SMALL
+    label = f"{name}-full" if full else name
+
+    def start() -> Look:
+        model = name.removesuffix(TYPED)
+        chance = overlap if name == "overlap" else entail.load(model, weights)
+        return partial(find, chance=chance, as_typed=name.endswith(TYPED))
+
+    if full:
+        answers = sample(answers)
+    head = origin(label, model_hash(name, weights))
+    return collect(evidence_path(label), head, answers, dev_schemes(), start, minutes * 60)
 
 
 def main(argv: list[str] | None = None) -> int:

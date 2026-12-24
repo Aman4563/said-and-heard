@@ -9,7 +9,7 @@ from typing import Protocol
 
 from saidheard.scheme import Scheme, combine
 from saidheard.stats import weighted_kappa
-from saidheard.windows import forms, quote, windows
+from saidheard.windows import Window, forms, quote, windows
 from saidheard.words import reading
 
 Chance = Callable[[str, str], float]
@@ -63,6 +63,14 @@ class WindowScorer:
         return apply(find(scheme, answer, self.chance), self.cutoff)
 
 
+def window_texts(answer: str, places: Sequence[Window], *, as_typed: bool = False) -> list[str]:
+    """What a scorer reads in each window. Marking and training both use this function."""
+    if as_typed:
+        return [quote(answer, place.start, place.end) for place in places]
+    words = reading(answer)
+    return [" ".join(words[place.start : place.end]) for place in places]
+
+
 def find(scheme: Scheme, answer: str, chance: Chance, *, as_typed: bool = False) -> list[Found]:
     """Every point's likeliest window. Of equal ones, a short one, then the earliest.
 
@@ -70,11 +78,7 @@ def find(scheme: Scheme, answer: str, chance: Chance, *, as_typed: bool = False)
     answers. `as_typed` gives it the original text of those windows, to see what that changes.
     """
     places = windows(answer)
-    if as_typed:
-        texts = [quote(answer, place.start, place.end) for place in places]
-    else:
-        words = reading(answer)
-        texts = [" ".join(words[place.start : place.end]) for place in places]
+    texts = window_texts(answer, places, as_typed=as_typed)
     found = []
     for point in scheme.points():
         best = Found(point.id, 0.0, 0, 0)

@@ -4,6 +4,7 @@ import hashlib
 import json
 import subprocess
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,7 @@ import pytest
 
 from saidheard import data, entail, marks
 from saidheard.scheme import load_scheme
-from saidheard.score import Chance, overlap
+from saidheard.score import find, overlap
 
 SCHEMES = {name: load_scheme(name) for name in data.question_ids("dev")}
 HEAD = {"scorer": "made-up", "commit": "abc"}
@@ -31,8 +32,8 @@ def answers() -> list[data.Answer]:
     return made
 
 
-def ready(chance: Chance = overlap) -> Callable[[], Chance]:
-    return lambda: chance
+def ready() -> Callable[[], marks.Look]:
+    return lambda: partial(find, chance=overlap)
 
 
 @pytest.fixture
@@ -82,7 +83,7 @@ def test_a_finished_run_loads_no_model(tmp_path: Path) -> None:
     path = tmp_path / "some.jsonl"
     marks.collect(path, HEAD, answers(), SCHEMES, ready(), 60)
 
-    def fail() -> Chance:
+    def fail() -> marks.Look:
         raise AssertionError("the model was loaded")
 
     assert marks.collect(path, HEAD, answers(), SCHEMES, fail, 60) == 0

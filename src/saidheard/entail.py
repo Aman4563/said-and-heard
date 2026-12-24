@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from functools import cache as cached
 from importlib.resources import files
 from pathlib import Path
@@ -61,14 +61,42 @@ def fetch(name: str, weights: str) -> None:
 
 def load(name: str, weights: str = SMALL) -> "Entailment":
     """Open a downloaded model after checking the hash of every file it reads."""
+    check(name, weights)
+    return open_model(folder(name), weights)
+
+
+def check(name: str, weights: str) -> None:
+    """Raise ModelError unless every file that is read is here and is the pinned one."""
     for file in ("config.json", "tokenizer.json", weights):
         path = folder(name) / file
         if not path.is_file():
             raise ModelError(f"{name}: {file} is not here")
         if _digest(path) != models()[name]["files"][file]["sha256"]:
             raise ModelError(f"{name}: {file} doesn't have the hash in models.lock")
+
+
+def open_model(home: Path, weights: str = SMALL) -> "Entailment":
+    """Open the model in a folder. Its files are not checked here."""
     logits = onnx_logits if weights == SMALL else torch_logits
-    return Entailment(folder(name), logits(folder(name) / weights))
+    return Entailment(home, logits(home / weights))
+
+
+def encoder(home: Path) -> Callable[[str, str], list[int]]:
+    """Turns a window and a statement into the model's tokens. Only the window can get shortened."""
+    from tokenizers import Tokenizer
+
+    tokenizer = Tokenizer.from_file(str(home / "tokenizer.json"))
+    tokenizer.no_padding()
+    tokenizer.enable_truncation(MAX_TOKENS, strategy="only_first")
+    return lambda window, statement: list(tokenizer.encode(window, statement).ids)
+
+
+def entailment_place(labels: Mapping[Any, Any]) -> int:
+    """Where the model puts the entailment value. Read from the model, never assumed."""
+    places = [int(i) for i, label in labels.items() if str(label).casefold() == "entailment"]
+    if len(places) != 1:
+        raise ModelError("the model names no single entailment label")
+    return places[0]
 
 
 class Entailment:
@@ -79,20 +107,13 @@ class Entailment:
     """
 
     def __init__(self, home: Path, logits: Logits) -> None:
-        from tokenizers import Tokenizer
-
-        labels = json.loads((home / "config.json").read_text(encoding="utf-8")).get("id2label", {})
-        places = [int(i) for i, label in labels.items() if str(label).casefold() == "entailment"]
-        if len(places) != 1:
-            raise ModelError("config.json names no single entailment label")
-        self._place = places[0]
+        config = json.loads((home / "config.json").read_text(encoding="utf-8"))
+        self._place = entailment_place(config.get("id2label", {}))
         self._logits = logits
-        self._tokenizer = Tokenizer.from_file(str(home / "tokenizer.json"))
-        self._tokenizer.no_padding()
-        self._tokenizer.enable_truncation(MAX_TOKENS, strategy="only_first")
+        self._encode = encoder(home)
 
     def __call__(self, window: str, statement: str) -> float:
-        values = self._logits(self._tokenizer.encode(window, statement).ids)
+        values = self._logits(self._encode(window, statement))
         top = max(values)
         powers = [math.exp(value - top) for value in values]
         return powers[self._place] / sum(powers)
@@ -114,15 +135,22 @@ def onnx_logits(path: Path) -> Logits:
     return run
 
 
-def torch_logits(path: Path) -> Logits:
+def torch_model(home: Path) -> Any:
+    """The 32-bit model in a folder. Weights come from safetensors, and no code is loaded."""
     import torch
     from transformers import AutoModelForSequenceClassification
 
     torch.set_num_threads(THREADS)
     model = AutoModelForSequenceClassification.from_pretrained(
-        path.parent, use_safetensors=True, local_files_only=True, trust_remote_code=False
+        home, use_safetensors=True, local_files_only=True, trust_remote_code=False
     )
-    model = model.float().eval()
+    return model.float()
+
+
+def torch_logits(path: Path) -> Logits:
+    import torch
+
+    model = torch_model(path.parent).eval()
 
     def run(ids: Sequence[int]) -> list[float]:
         tokens = torch.tensor([list(ids)])

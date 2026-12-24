@@ -292,11 +292,11 @@ def fit(fold: int, seed: int) -> Path:  # pragma: no cover - needs the real mode
         local_files_only=True,
         trust_remote_code=False,
     ).float()
-    tokenizer = untuned._tokenizer
+    tokens = entail.encoder(entail.folder(CANDIDATE))
 
     def encode(window: str, statement: str) -> tuple[Sequence[int], Sequence[int]]:
-        enc = tokenizer.encode(window, statement)
-        return enc.ids, [1] * len(enc.ids)
+        ids = tokens(window, statement)
+        return ids, [1] * len(ids)
 
     tune_fold(model, encode, examples, schemes, seed=seed)
     with tempfile.TemporaryDirectory() as tmp:
