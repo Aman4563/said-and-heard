@@ -2,62 +2,22 @@
 
 import hashlib
 import json
-import subprocess
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
+from made_up import SCHEMES, answers
 
 from saidheard import data, entail, marks
-from saidheard.scheme import load_scheme
 from saidheard.score import find, overlap
 
-SCHEMES = {name: load_scheme(name) for name in data.question_ids("dev")}
 HEAD = {"scorer": "made-up", "commit": "abc"}
-
-
-def answers() -> list[data.Answer]:
-    """For each question, 4 answers that say from none to all of its points."""
-    made = []
-    for name, scheme in SCHEMES.items():
-        statements = [point.statement for point in scheme.points()]
-        for i in range(4):
-            said = statements[: len(statements) * i // 3]
-            text = " ".join(["Well, let me think.", *said])
-            made.append(
-                data.Answer(hashlib.sha256(f"{name}{i}".encode()).hexdigest(), name, text, i / 3)
-            )
-    return made
 
 
 def ready() -> Callable[[], marks.Look]:
     return lambda: partial(find, chance=overlap)
-
-
-@pytest.fixture
-def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A repository of its own, with the schemes' hashes and the made-up answers."""
-    frozen = (data.ROOT / data.FROZEN).read_bytes()
-    for folder in ("schemes", "eval"):
-        (tmp_path / folder).mkdir()
-    (tmp_path / data.FROZEN).write_bytes(frozen)
-    (tmp_path / ".gitignore").write_text(".cache/\n")
-    who = [
-        "-c",
-        "user.name=Test",
-        "-c",
-        "user.email=test@example.com",
-        "-c",
-        "commit.gpgsign=false",
-    ]
-    for args in (["init", "-q"], ["add", "-A"], [*who, "commit", "-qm", "Start"]):
-        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, timeout=60)
-    monkeypatch.setattr(data, "ROOT", tmp_path)
-    monkeypatch.setattr(data, "load", lambda side: answers())
-    monkeypatch.setattr(marks, "dev_schemes", lambda: SCHEMES)
-    return tmp_path
 
 
 def test_a_stopped_run_goes_on_where_it_was(tmp_path: Path) -> None:

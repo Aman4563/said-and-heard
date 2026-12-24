@@ -1,250 +1,698 @@
-"""Round-1 tuning, checked on the real schemes and a tiny model."""
+"""Tuning, with made-up answers and a very small model of the real kind. Nothing is downloaded."""
 
+import hashlib
+import json
 import random
+import shutil
+from collections import Counter
+from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
+from typing import Any
 
+import onnx
 import pytest
+import torch
+from made_up import SCHEMES, answers, commit
+from tokenizers import Tokenizer, normalizers
+from tokenizers.models import WordLevel
+from tokenizers.pre_tokenizers import Whitespace
+from tokenizers.processors import TemplateProcessing
+from transformers import DebertaV2Config, DebertaV2ForSequenceClassification
 
-from saidheard import data, entail, tune
-from saidheard.scheme import Scheme, combine, load_scheme
-from saidheard.tune import soft_combine
+from saidheard import data, entail, marks, score, tune
+from saidheard.scheme import Group, Item, Point, Scheme, combine, load_scheme
+from saidheard.score import Evidence, Found, find, overlap
+from saidheard.windows import windows
 
-torch = pytest.importorskip("torch")
+EVERY_SCHEME = [
+    load_scheme(name) for name in (*data.question_ids("dev"), *data.question_ids("locked"))
+]
+SCHEME = SCHEMES["tcp-phases-a"]
+TRICKY = """Slow-Start: the cwnd DOUBLES each RTT (it's exponential!), doesn't it? Until
+cwnd >= ssthresh; then Congestion Avoidance adds 1 MSS/RTT - i.e. linear growth. On a time-out,
+ssthresh = cwnd/2 & cwnd := 1; that's why the graph looks like a SAW-TOOTH, isn't it?
 
-SCHEMES = [load_scheme(name) for name in (*data.question_ids("dev"), *data.question_ids("locked"))]
+1. Slow start
+2. AIMD"""
+"""Capitals, punctuation, contractions, symbols, numbers and list marks, in several windows."""
+PADDING_TOLERANCE = 1e-4
+"""Fixed before it was measured. It is a hundredth of the step between two cut-offs."""
+FRUIT = {1: "apple", 2: "banana", 3: "cherry", 4: "damson", 5: "elderberry", 6: "fig"}
+"""A word that every answer in a fold ends with, to follow the fold's answers around."""
+
+
+def tokenizer() -> Tokenizer:
+    text = " ".join(point.statement for scheme in SCHEMES.values() for point in scheme.points())
+    text = f"{text} {TRICKY} well let me think {' '.join(FRUIT.values())}"
+    words = sorted({word for word, _ in Whitespace().pre_tokenize_str(text.lower())})
+    vocabulary = {word: i for i, word in enumerate(["[PAD]", "[CLS]", "[SEP]", "[UNK]", *words])}
+    made = Tokenizer(WordLevel(vocabulary, unk_token="[UNK]"))  # noqa: S106
+    made.normalizer = normalizers.Lowercase()
+    made.pre_tokenizer = Whitespace()
+    made.post_processor = TemplateProcessing(
+        single="[CLS] $A [SEP]",
+        pair="[CLS] $A [SEP] $B [SEP]",
+        special_tokens=[("[CLS]", 1), ("[SEP]", 2)],
+    )
+    return made
+
+
+@pytest.fixture(scope="session")
+def home(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Like the folder of a downloaded model: the real kind of network, small, random weights."""
+    folder = tmp_path_factory.mktemp("small-model")
+    words = tokenizer()
+    words.save(str(folder / "tokenizer.json"))
+    labels = {0: "contradiction", 1: "entailment", 2: "neutral"}
+    config = DebertaV2Config(
+        vocab_size=words.get_vocab_size(),
+        hidden_size=16,
+        num_hidden_layers=6,
+        num_attention_heads=2,
+        intermediate_size=32,
+        max_position_embeddings=512,
+        relative_attention=True,
+        max_relative_positions=-1,
+        position_buckets=32,
+        norm_rel_ebd="layer_norm",
+        share_att_key=True,
+        pos_att_type=["p2c", "c2p"],
+        position_biased_input=False,
+        type_vocab_size=0,
+        pooler_hidden_size=16,
+        pooler_dropout=0,
+        pad_token_id=0,
+        # Large enough that the results differ clearly from one text to the next.
+        initializer_range=0.5,
+        id2label=labels,
+        label2id={label: i for i, label in labels.items()},
+    )
+    torch.manual_seed(0)
+    DebertaV2ForSequenceClassification(config).save_pretrained(folder)
+    assert (folder / entail.FULL).is_file()
+    return folder
+
+
+@pytest.fixture
+def pinned(root: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The small model stands in for the pinned one, in a repository of its own."""
+    files = {
+        name: {"sha256": hashlib.sha256((home / name).read_bytes()).hexdigest()}
+        for name in ("config.json", "tokenizer.json", entail.FULL)
+    }
+    model = {"repo": "made/up", "revision": "abc", "files": files}
+    monkeypatch.setattr(entail, "models", lambda: {tune.START: model})
+    monkeypatch.setattr(entail, "folder", lambda name: home)
+    return root
+
+
+def weights(model: Any) -> dict[str, Any]:
+    return {name: parameter.detach().clone() for name, parameter in model.named_parameters()}
+
+
+def look_up(pairs: Sequence[tuple[str, str]]) -> list[float]:
+    return [overlap(window, statement) for window, statement in pairs]
+
+
+def examples(some: Sequence[data.Answer], chances: tune.Chances = look_up) -> list[Any]:
+    prepared = {}
+    for one in some:
+        found = tune.likeliest(SCHEMES[one.question_id], one.text, chances, tune.TRAIN_WINDOWS)
+        prepared[one.id] = Evidence(one.id, one.question_id, tuple(found))
+    return tune.training_examples(some, SCHEMES, prepared)
+
+
+# The loss
 
 
 def covered(scheme: Scheme, rng: random.Random) -> dict[str, float]:
     return {point.id: rng.choice([0.0, 0.25, 0.5, 0.75, 1.0]) for point in scheme.points()}
 
 
-@pytest.mark.parametrize("scheme", SCHEMES, ids=lambda s: s.question_id)
-def test_soft_combine_matches_combine(scheme: Scheme) -> None:
-    rng = random.Random(scheme.question_id.encode().hex())
+@pytest.mark.parametrize("scheme", EVERY_SCHEME, ids=lambda s: s.question_id)
+def test_the_sum_in_training_is_the_sum_in_marking(scheme: Scheme) -> None:
+    rng = random.Random(scheme.question_id)
     for _ in range(20):
         values = covered(scheme, rng)
-        tensors = {pid: torch.tensor(value) for pid, value in values.items()}
-        assert float(soft_combine(scheme, tensors)) == pytest.approx(combine(scheme, values))
+        tensors = {point: torch.tensor(value) for point, value in values.items()}
+        assert float(tune.soft_combine(scheme, tensors)) == pytest.approx(combine(scheme, values))
 
 
-def test_soft_combine_has_a_gradient_toward_a_higher_grade() -> None:
-    scheme = next(s for s in SCHEMES if s.question_id == "tcp-phases-a")
-    values = {point.id: torch.tensor(0.3, requires_grad=True) for point in scheme.points()}
-    mark = soft_combine(scheme, values)
-    mark.backward()
-    # Covering more never lowers the mark, so no point has a negative gradient.
-    assert all(value.grad >= 0 for value in values.values())
-    assert any(value.grad > 0 for value in values.values())
+def test_covering_more_never_lowers_the_mark() -> None:
+    values = {point.id: torch.tensor(0.3, requires_grad=True) for point in SCHEME.points()}
+    tune.soft_combine(SCHEME, values).backward()
+    slopes = [float(value.grad) for value in values.values()]
+    assert min(slopes) >= 0
+    assert max(slopes) > 0
 
 
-def test_training_examples_keep_the_three_best_windows() -> None:
-    long = " ".join(f"word{i}" for i in range(80))
-    text = f"the window doubles {long} the threshold halves"
-    answers = [data.Answer("a1", "tcp-phases-a", text, 0.5)]
-    schemes = {"tcp-phases-a": next(s for s in SCHEMES if s.question_id == "tcp-phases-a")}
+def test_the_loss_by_hand() -> None:
+    points = tuple(Point(name, f"{name}.", 1, name) for name in ("one", "two"))
+    items = tuple(Item((point,), lead=False) for point in points)
+    scheme = Scheme("made-up", "Made up?", 2, (Group("all", 2, items),))
+
+    def loss(grade: float, one: list[float], two: list[float], untuned: float) -> float:
+        now = {"one": torch.tensor(one), "two": torch.tensor(two)}
+        before = {name: torch.full_like(values, untuned) for name, values in now.items()}
+        return float(tune.answer_loss(scheme, now, before, grade))
+
+    # The mark is the mean of the two points, each with its likeliest window: (0.6 + 0.2) / 2.
+    assert loss(0.4, [0.6, 0.6], [0.2], 0.6) == pytest.approx(0.1 * (0 + 0.4**2) / 2)
+    assert loss(1.0, [0.6, 0.6], [0.6], 0.6) == pytest.approx(0.4**2)
+    # Every window counts for the distance, but only the likeliest one for the mark.
+    assert loss(0.6, [0.6, 0.2], [0.6], 0.6) == pytest.approx(0.1 * (0.4**2 / 2 + 0) / 2)
+
+
+# What the model reads
+
+
+def test_training_and_marking_get_their_words_from_one_function(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The one function is changed here. Words that come from anywhere else lack the change."""
+    real = score.window_texts
+    monkeypatch.setattr(
+        score, "window_texts", lambda *args, **more: [f"<{text}>" for text in real(*args, **more)]
+    )
+    marked: set[str] = set()
+    prepared: set[str] = set()
 
     def chance(window: str, statement: str) -> float:
-        return sum(word in window for word in ("window", "threshold")) / 2 or 0.01
+        marked.add(window)
+        return 0.5
 
-    examples = tune.training_examples(answers, schemes, chance)  # type: ignore[arg-type]
-    assert len(examples) == 1
-    one = examples[0]
-    assert {point.point_id for point in one.points} == {
-        p.id for p in schemes["tcp-phases-a"].points()
-    }
-    for point in one.points:
-        assert len(point.windows) <= tune.TRAIN_WINDOWS
-        assert list(point.untuned) == sorted(point.untuned)
-        assert point.statement
+    def chances(pairs: Sequence[tuple[str, str]]) -> list[float]:
+        prepared.update(window for window, _ in pairs)
+        return look_up(pairs)
 
-
-def tiny_model() -> object:
-    """A model whose logits are a linear layer over the mean token embedding. Trains fast on CPU."""
-
-    class Tiny(torch.nn.Module):
-        def __init__(self) -> None:
-            super().__init__()
-            self.embed = torch.nn.Embedding(8, 4)
-            self.head = torch.nn.Linear(4, 3)
-
-        def forward(self, input_ids: object, attention_mask: object) -> object:
-            weight = attention_mask.unsqueeze(-1).float()
-            pooled = (self.embed(input_ids) * weight).sum(dim=1) / weight.sum(dim=1)
-            return self.head(pooled)
-
-    return Tiny()
+    find(SCHEME, TRICKY, chance)
+    made = examples([data.Answer("a", SCHEME.question_id, TRICKY, 0.5)], chances)
+    learnt = {window for point in made[0].points for window in point.windows}
+    for words in (marked, prepared, learnt):
+        assert words
+        assert all(window.startswith("<") and window.endswith(">") for window in words)
 
 
-def test_export_quantizes_to_an_int8_file(tmp_path: Path) -> None:
-    home = tmp_path / "home"
-    home.mkdir()
-    (home / "config.json").write_text(
-        '{"id2label": {"0": "contradiction", "1": "entailment", "2": "neutral"}}'
+def test_training_reads_the_words_that_marking_reads() -> None:
+    read: dict[str, list[str]] = {}
+
+    def chance(window: str, statement: str) -> float:
+        read.setdefault(statement, []).append(window)
+        return overlap(window, statement)
+
+    find(SCHEME, TRICKY, chance)
+    asked: list[tuple[str, str]] = []
+
+    def chances(pairs: Sequence[tuple[str, str]]) -> list[float]:
+        asked.extend(pairs)
+        return look_up(pairs)
+
+    made = examples([data.Answer("a", SCHEME.question_id, TRICKY, 0.5)], chances)
+    assert asked == [(window, statement) for statement, some in read.items() for window in some]
+    for point in made[0].points:
+        assert len(point.windows) == tune.TRAIN_WINDOWS
+        assert set(point.windows) <= set(read[point.statement])
+        assert list(point.untuned) == [
+            pytest.approx(overlap(window, point.statement), abs=1e-6) for window in point.windows
+        ]
+        assert list(point.untuned) == sorted(point.untuned, reverse=True)
+    assert "doubles" in read[SCHEME.points()[0].statement][0]
+    assert not any(mark in window for some in read.values() for window in some for mark in "(;!=")
+
+
+@pytest.mark.parametrize("chance", [overlap, lambda window, statement: 0.4], ids=["mixed", "ties"])
+def test_the_likeliest_window_is_the_one_that_marking_finds(chance: score.Chance) -> None:
+    def chances(pairs: Sequence[tuple[str, str]]) -> list[float]:
+        return [chance(*pair) for pair in pairs]
+
+    for text in (TRICKY, "short", ""):
+        best = tune.likeliest(SCHEME, text, chances, 1)
+        assert best == find(SCHEME, text, chance)
+        three = tune.likeliest(SCHEME, text, chances, 3)
+        count = min(3, max(1, len(windows(text))))
+        assert Counter(one.point_id for one in three) == {p.id: count for p in SCHEME.points()}
+        assert three[::count] == best
+
+
+def test_an_answer_without_words_teaches_nothing() -> None:
+    assert examples([data.Answer("a", SCHEME.question_id, "...", 0.0)]) == []
+
+
+# The model
+
+
+def test_a_short_window_scores_the_same_alone_and_in_a_mixed_batch(home: Path) -> None:
+    model, encode = entail.torch_model(home).eval(), entail.encoder(home)
+    statements = [point.statement for point in SCHEME.points()]
+    places = windows(TRICKY)
+    texts = ["cwnd", "slow start", *score.window_texts(TRICKY, places)]
+    pairs = [(text, statement) for statement in statements for text in texts]
+    lengths = [len(encode(*pair)) for pair in pairs]
+    assert max(lengths) > 2 * min(lengths)
+    with torch.inference_mode():
+        together = tune.probabilities(model, encode, pairs)
+        alone = torch.cat([tune.probabilities(model, encode, [pair]) for pair in pairs])
+        rows = [encode(*pair) for pair in pairs]
+        tokens = torch.tensor([row + [0] * (max(lengths) - len(row)) for row in rows])
+        unmasked = model(input_ids=tokens, attention_mask=torch.ones_like(tokens)).logits
+    assert (together - alone).abs().max() <= PADDING_TOLERANCE
+    # Without the mask the same check fails by far, so it can tell.
+    assert (unmasked.softmax(-1)[:, 1] - alone).abs().max() > 100 * PADDING_TOLERANCE
+    assert tune.in_batches(model, encode)(pairs) == pytest.approx(
+        alone.tolist(), abs=PADDING_TOLERANCE
     )
-    (home / "tokenizer.json").write_text("{}")
-    out = tmp_path / "out"
-    path = tune.export_int8(tiny_model(), home, out)
-    assert path.name == entail.SMALL.rsplit("/", 1)[-1]
-    assert (out / "config.json").read_bytes() == (home / "config.json").read_bytes()
-    # The quantized file loads and runs, naming its output "logits" (it shrinks on real models).
-    assert len(entail.onnx_logits(path)([1, 2, 3])) == 3
 
 
-def test_answer_loss_is_zero_on_a_perfect_fit() -> None:
-    scheme = next(s for s in SCHEMES if s.question_id == "dqdb-problem")
-    grade = 1.0
-    probs = {p.id: torch.tensor([0.9, 1.0]) for p in scheme.points()}
-    assert float(tune.answer_loss(scheme, probs, probs, grade)) == pytest.approx(0.0, abs=1e-6)
+def test_only_the_last_layers_learn(home: Path) -> None:
+    model, encode = entail.torch_model(home), entail.encoder(home)
+    before = weights(model)
+    tune.tune_fold(model, encode, examples(answers()[:4]), SCHEMES, seed=1, epochs=1)
+    changed = {name for name, now in weights(model).items() if not torch.equal(now, before[name])}
+    learning = {name for name, one in model.named_parameters() if one.requires_grad}
+    assert changed == learning
+    layers = {name.split(".layer.")[1].split(".")[0] for name in learning if ".layer." in name}
+    assert layers == {"2", "3", "4", "5"}
+    others = {name.split(".")[0] for name in learning if ".layer." not in name}
+    assert others == {"pooler", "classifier"}
 
 
-def test_answer_loss_falls_as_the_mark_approaches_the_grade() -> None:
-    scheme = next(s for s in SCHEMES if s.question_id == "dqdb-problem")
-    untuned = {p.id: torch.tensor([0.4, 0.4]) for p in scheme.points()}
-    near = {p.id: torch.tensor([0.45, 0.45]) for p in scheme.points()}
-    far = {p.id: torch.tensor([0.9, 0.9]) for p in scheme.points()}
-    # The grade is 0.5; the mark is the best window, so equal windows keep the anchor term small.
-    assert float(tune.answer_loss(scheme, near, untuned, 0.5)) < float(
-        tune.answer_loss(scheme, far, untuned, 0.5)
-    )
+def test_a_fit_can_be_repeated(home: Path) -> None:
+    def run(seed: int) -> dict[str, Any]:
+        model = entail.torch_model(home)
+        made = examples(answers()[:6])
+        return weights(tune.tune_fold(model, entail.encoder(home), made, SCHEMES, seed=seed))
+
+    first, again, other = run(1), run(1), run(2)
+    assert all(torch.equal(first[name], again[name]) for name in first)
+    assert not all(torch.equal(first[name], other[name]) for name in first)
 
 
-def test_answer_loss_pulls_back_toward_the_untuned_probabilities() -> None:
-    scheme = next(s for s in SCHEMES if s.question_id == "dqdb-problem")
-    grade = 1.0
-    untuned = {p.id: torch.tensor([0.2, 0.2]) for p in scheme.points()}
-    close = {p.id: torch.tensor([1.0, 0.2]) for p in scheme.points()}
-    drifted = {p.id: torch.tensor([1.0, 0.9]) for p in scheme.points()}
-    # Both reach full marks (best window 1.0), so only the anchor term differs.
-    assert float(tune.answer_loss(scheme, drifted, untuned, grade)) > float(
-        tune.answer_loss(scheme, close, untuned, grade)
-    )
+def test_tuning_lowers_the_loss(home: Path) -> None:
+    model, encode = entail.torch_model(home), entail.encoder(home)
+    made = examples(answers()[:4])
 
-
-def test_freeze_to_last_keeps_only_the_top_layers() -> None:
-    class Config:
-        num_hidden_layers = 12
-
-    class Fake(torch.nn.Module):
-        config = Config()
-
-        def __init__(self) -> None:
-            super().__init__()
-            self.encoder = torch.nn.ModuleDict(
-                {f"layer_{i}": torch.nn.Linear(2, 2) for i in range(12)}
+    def loss() -> float:
+        with torch.inference_mode():
+            return sum(
+                float(tune.example_loss(model, encode, one, SCHEMES[one.question_id]))
+                for one in made
             )
-            self.classifier = torch.nn.Linear(2, 3)
 
-        def named_parameters(self, *a: object, **k: object):  # type: ignore[no-untyped-def]
-            for i in range(12):
-                yield f"encoder.layer.{i}.weight", getattr(self.encoder, f"layer_{i}").weight
-            yield "classifier.weight", self.classifier.weight
-
-    trainable = tune.freeze_to_last(Fake(), 4)
-    assert trainable == [f"encoder.layer.{i}.weight" for i in (8, 9, 10, 11)] + [
-        "classifier.weight"
-    ]
+    model.eval()
+    before = loss()
+    tune.tune_fold(model, encode, made, SCHEMES, seed=1, lr=0.003, epochs=20)
+    assert loss() < before
 
 
-def char_tiny() -> tuple[object, object]:
-    """A tiny trainable entailment model and a character encoder, for a fast end-to-end run."""
+# The 8-bit file
 
-    class Config:
-        num_hidden_layers = 2
-        id2label = {0: "contradiction", 1: "entailment", 2: "neutral"}  # noqa: RUF012
 
-    class Tiny(torch.nn.Module):
-        config = Config()
+def test_the_export_has_the_form_of_the_published_file(home: Path, tmp_path: Path) -> None:
+    """The published one has a scale for every channel and no matrix product left in 32 bits."""
+    model = entail.torch_model(home).eval()
+    file = tune.export_int8(model, home, tmp_path)
+    assert file == tmp_path / entail.SMALL
+    assert {path.name for path in tmp_path.iterdir()} == {"config.json", "tokenizer.json", "onnx"}
+    graph = onnx.load(str(file))
+    assert [one.version for one in graph.opset_import if not one.domain] == [12]
+    kinds = Counter(node.op_type for node in graph.graph.node)
+    made = {one.name: one for one in graph.graph.initializer}
+    small = [one for one in made.values() if one.data_type == onnx.TensorProto.INT8]
+    learnt = [one.name.removesuffix("_quantized") for one in small if "_quantized" in one.name]
+    # Each of the 6 layers multiplies 6 pairs of results, besides the products with weights.
+    assert kinds["MatMul"] == 0
+    assert kinds["MatMulInteger"] == len(learnt) + 6 * 6
+    assert learnt
+    assert all(list(made[f"{name}_scale"].dims) != [] for name in learnt)
+    run = entail.open_model(tmp_path)
+    for text in ("cwnd", " ".join(["slow start"] * 40)):
+        assert 0 < run(text, SCHEME.points()[0].statement) < 1
+
+
+def test_an_export_that_fits_one_length_only_is_refused(home: Path, tmp_path: Path) -> None:
+    class OneLength(torch.nn.Module):
+        """Uses the length of the text as a number, which an export turns into a constant."""
 
         def __init__(self) -> None:
             super().__init__()
-            self.embed = torch.nn.Embedding(128, 8)
-            self.encoder = torch.nn.ModuleDict({"layer": torch.nn.Linear(8, 8)})
-            self.classifier = torch.nn.Linear(8, 3)
+            self.config = DebertaV2Config(vocab_size=50)
+            self.words = torch.nn.Embedding(50, 3)
 
-        def named_parameters(self, *a: object, **k: object):  # type: ignore[no-untyped-def]
-            yield "encoder.layer.1.weight", self.encoder["layer"].weight
-            yield "encoder.layer.1.bias", self.encoder["layer"].bias
-            yield "classifier.weight", self.classifier.weight
-            yield "classifier.bias", self.classifier.bias
-            yield "embed.weight", self.embed.weight
+        def forward(self, input_ids: Any, attention_mask: Any) -> Any:
+            total = (self.words(input_ids) * attention_mask.unsqueeze(-1)).sum(1)
 
-        def forward(self, input_ids: object, attention_mask: object):  # type: ignore[no-untyped-def]
-            weight = attention_mask.unsqueeze(-1).float()
-            pooled = (self.embed(input_ids) * weight).sum(1) / weight.sum(1).clamp(min=1)
-            hidden = torch.relu(self.encoder["layer"](pooled))
+            class Result:
+                logits = total / int(input_ids.shape[1])
 
-            class Out:
-                logits = self.classifier(hidden)
+            return Result
 
-            return Out()
-
-    def encode(window: str, statement: str) -> tuple[list[int], list[int]]:
-        ids = [ord(c) % 128 for c in f"{window} || {statement}"][:24] or [0]
-        return ids, [1] * len(ids)
-
-    return Tiny(), encode
+    with pytest.raises(entail.ModelError, match="differs from the model at"):
+        tune.export_int8(OneLength().eval(), home, tmp_path)
+    assert not (tmp_path / entail.SMALL).exists()
 
 
-def test_tuning_lowers_the_loss_and_exports(tmp_path: Path) -> None:
-    scheme = next(s for s in SCHEMES if s.question_id == "dqdb-problem")
-    long = " ".join(f"w{i}" for i in range(40))
-    answers = [
-        data.Answer("hit", "dqdb-problem", f"stations have a disadvantage by position {long}", 1.0),
-        data.Answer("miss", "dqdb-problem", f"something unrelated entirely {long}", 0.0),
-    ]
-    model, encode = char_tiny()
-    examples = tune.training_examples(answers, {"dqdb-problem": scheme}, lambda w, s: 0.3)  # type: ignore[arg-type]
-    schemes = {"dqdb-problem": scheme}
-
-    def total_loss(m: object) -> float:
-        import torch as t
-
-        value = 0.0
-        for ex in examples:
-            probs, unt = {}, {}
-            for pt in ex.points:
-                ids = [encode(w, pt.statement) for w in pt.windows]
-                out = m(  # type: ignore[operator]
-                    input_ids=t.tensor([a for a, _ in ids]),
-                    attention_mask=t.tensor([b for _, b in ids]),
-                )
-                probs[pt.point_id] = out.logits.softmax(-1)[:, 1]
-                unt[pt.point_id] = t.tensor(pt.untuned)
-            value += float(tune.answer_loss(schemes[ex.question_id], probs, unt, ex.grade))
-        return value
-
-    before = total_loss(model)
-    trained = tune.tune_fold(model, encode, examples, schemes, seed=1, lr=0.05, epochs=40)
-    assert total_loss(trained) < before
-    # Only the last-layer and head parameters moved; the embedding stayed frozen.
-    assert tune.freeze_to_last(trained) == [
-        "encoder.layer.1.weight",
-        "encoder.layer.1.bias",
-        "classifier.weight",
-        "classifier.bias",
-    ]
+# The steps, with stand-ins for the slow parts
 
 
-def test_average_seeds_means_the_probability_and_keeps_the_best_window() -> None:
-    from saidheard.score import Evidence, Found
+class Parts:
+    """Stand-ins that note what they were given."""
 
+    def __init__(self) -> None:
+        self.learnt: list[tuple[int, list[Any]]] = []
+        self.loaded = 0
+
+
+def planted() -> list[data.Answer]:
+    fold_of = {name: fold for fold, names in data.folds().items() for name in names}
+    return answers(also={name: FRUIT[fold] for name, fold in fold_of.items()})
+
+
+@pytest.fixture
+def quick(pinned: Path, monkeypatch: pytest.MonkeyPatch) -> Parts:
+    """All 18 fits in seconds: nothing learns, and word overlap stands in for the model."""
+    parts = Parts()
+
+    def load(home: Path) -> str:
+        parts.loaded += 1
+        return "a model"
+
+    def learn(model: Any, encode: Any, made: Any, schemes: Any, *, seed: int) -> str:
+        parts.learnt.append((seed, made))
+        return f"tuned with seed {seed}"
+
+    def export(model: str, home: Path, out: Path) -> Path:
+        small = out / entail.SMALL
+        small.parent.mkdir(parents=True, exist_ok=True)
+        small.write_text(model)
+        return small
+
+    monkeypatch.setattr(data, "load", lambda side: planted())
+    monkeypatch.setattr(entail, "torch_model", load)
+    monkeypatch.setattr(entail, "open_model", lambda home: overlap)
+    monkeypatch.setattr(tune, "in_batches", lambda model, encode: look_up)
+    monkeypatch.setattr(tune, "tune_fold", learn)
+    monkeypatch.setattr(tune, "export_int8", export)
+    return parts
+
+
+def run(*args: object) -> int:
+    return tune.main([str(arg) for arg in args])
+
+
+def fit(fold: int, seed: int, *more: object) -> int:
+    return run("fit", "--fold", fold, "--seed", seed, *more)
+
+
+def test_the_answers_of_a_fold_never_reach_its_training(quick: Parts, pinned: Path) -> None:
+    run("prepare")
+    for fold in data.folds():
+        assert fit(fold, 1) == 0
+    assert len(quick.learnt) == len(data.folds())
+    for fold, (_, made) in zip(data.folds(), quick.learnt, strict=True):
+        text = " ".join(window for one in made for point in one.points for window in point.windows)
+        seen = {number for number, fruit in FRUIT.items() if fruit in text.split()}
+        assert seen == set(data.folds()) - {fold}
+        assert not {one.question_id for one in made} & set(data.folds()[fold])
+        assert len(made) == len(planted()) - 4 * len(data.folds()[fold])
+
+
+def test_all_steps(quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    others = {"length": {"sha256": "abc"}, "overlap": {"sha256": "def"}}
+    (pinned / marks.SEAL).write_text(json.dumps(others))
+    commit(pinned)
+    assert run("prepare", "--check") == 1
+    assert run("prepare") == 0
+    assert run("prepare", "--check") == 0
+    for seed in tune.SEEDS:
+        for fold in data.folds():
+            assert fit(fold, seed, "--check") == 1
+            assert fit(fold, seed) == 0
+            assert fit(fold, seed, "--check") == 0
+    assert run("combine", "--check") == 1
+    assert run("combine") == 0
+    assert run("combine", "--check") == 0
+    private = pinned / ".cache/private"
+    private.mkdir()
+    assert run("save", tune.TUNED, private) == 0
+    seal = json.loads((pinned / marks.SEAL).read_text())
+    assert {name: seal[name] for name in others} == others
+    assert set(seal) == {*others, tune.TUNED}
+    entry, body = seal[tune.TUNED], (private / f"{tune.TUNED}.json").read_bytes()
+    assert hashlib.sha256(body).hexdigest() == entry["sha256"]
+    assert len(json.loads(body)["answers"]) == len(planted())
+    assert not {"answers", "cutoffs"} & set(entry)
+    assert len(entry["files"]) == 18
+    assert entry["comparison_only"] is False
+    assert entry["model"] == marks.model_hash(tune.START, entail.FULL)
+    commit(pinned)
+    assert run("save", f"{tune.TUNED}-s2", private) == 0
+    seal = json.loads((pinned / marks.SEAL).read_text())
+    assert seal[tune.TUNED] == entry
+    assert seal[f"{tune.TUNED}-s2"]["comparison_only"] is True
+    assert marks.same_points(tune.TUNED)[0] > 0
+    printed = capsys.readouterr().out
+    assert not {"kappa", "spearman", "agreement", "cut-off"} & set(printed.lower().split())
+
+
+def test_the_untuned_model_runs_once(quick: Parts, pinned: Path) -> None:
+    assert run("prepare") == 0
+    assert run("prepare") == 0
+    assert quick.loaded == 1
+    path = marks.evidence_path(tune.LIKELIEST)
+    head = json.loads(path.read_text().split("\n", 1)[0])
+    assert head["model"] == marks.model_hash(tune.START, entail.FULL)
+    assert head["input"] == tune.input_hash(planted(), SCHEMES)
+
+
+def test_work_from_other_answers_or_another_model_is_refused(
+    quick: Parts, pinned: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run("prepare")
+    changed = [data.Answer(one.id, one.question_id, one.text + " more", 1.0) for one in planted()]
+    with monkeypatch.context() as other:
+        other.setattr(data, "load", lambda side: changed)
+        assert run("prepare", "--check") == 1
+        assert run("prepare") == 1
+        assert fit(1, 1) == 1
+    with monkeypatch.context() as other:
+        other.setattr(marks, "model_hash", lambda name, weights=None: "another")
+        assert run("prepare", "--check") == 1
+    assert "other code, data or files" in capsys.readouterr().err
+    assert quick.learnt == []
+    assert run("prepare", "--check") == 0
+
+
+def test_a_fit_that_is_done_is_left_alone(quick: Parts, pinned: Path) -> None:
+    run("prepare")
+    assert fit(1, 1) == 0
+    saved = {path: path.read_bytes() for path in tune.folder("f1-s1").rglob("*") if path.is_file()}
+    assert fit(1, 1) == 0
+    assert len(quick.learnt) == 1
+    assert {path: path.read_bytes() for path in saved} == saved
+
+
+def test_a_fit_that_was_cut_off_starts_again(
+    quick: Parts, pinned: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run("prepare")
+
+    def fail(model: str, home: Path, out: Path) -> Path:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "half").write_text("half a file")
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as stopped:
+        stopped.setattr(tune, "export_int8", fail)
+        with pytest.raises(KeyboardInterrupt):
+            fit(1, 1)
+    assert fit(1, 1, "--check") == 1
+    assert fit(1, 1) == 0
+    assert len(quick.learnt) == 2
+    assert not (tune.folder("f1-s1") / "half").exists()
+
+
+def test_looking_goes_on_after_a_stop(quick: Parts, pinned: Path) -> None:
+    run("prepare")
+    assert fit(1, 1, "--minutes", 0) == 3
+    assert fit(1, 1, "--check") == 1
+    assert fit(1, 1) == 0
+    assert len(quick.learnt) == 1
+    assert fit(1, 1, "--check") == 0
+
+
+def edit_record(out: Path, **new: object) -> None:
+    path = out / tune.RECORD
+    path.write_text(json.dumps({**json.loads(path.read_text()), **new}))
+
+
+DAMAGE: dict[str, Any] = {
+    "no record": lambda out: (out / tune.RECORD).unlink(),
+    "an empty record": lambda out: (out / tune.RECORD).write_text(""),
+    "half a record": lambda out: (out / tune.RECORD).write_text(
+        (out / tune.RECORD).read_text()[:200]
+    ),
+    "a list": lambda out: (out / tune.RECORD).write_text("[]"),
+    "another fold": lambda out: edit_record(out, fold=2),
+    "another seed": lambda out: edit_record(out, seed=2),
+    "another commit": lambda out: edit_record(out, commit="0" * 40),
+    "other settings": lambda out: edit_record(out, settings={"epochs": 1}),
+    "no file": lambda out: (out / entail.SMALL).unlink(),
+    "a changed file": lambda out: (out / entail.SMALL).write_text("changed"),
+    "nothing looked at": lambda out: (out / tune.FOUND).unlink(),
+    "one answer missing": lambda out: (out / tune.FOUND).write_text(
+        "\n".join((out / tune.FOUND).read_text().split("\n")[:-2]) + "\n"
+    ),
+    "the work of another fit": lambda out: shutil.copyfile(
+        out.parent / "f1-s2" / tune.FOUND, out / tune.FOUND
+    ),
+    "no 32-bit sample": lambda out: (out / tune.FOUND_FULL).unlink(),
+}
+
+
+@pytest.mark.parametrize("damage", DAMAGE)
+def test_only_the_fit_that_was_asked_for_counts(quick: Parts, pinned: Path, damage: str) -> None:
+    run("prepare")
+    assert fit(1, 1) == fit(1, 2) == 0
+    assert fit(1, 1, "--check") == 0
+    DAMAGE[damage](tune.folder("f1-s1"))
+    assert fit(1, 1, "--check") == 1
+    assert fit(1, 2, "--check") == 0
+
+
+def test_a_new_commit_makes_old_fits_count_no_more(quick: Parts, pinned: Path) -> None:
+    run("prepare")
+    assert fit(1, 1) == 0
+    commit(pinned)
+    assert fit(1, 1, "--check") == 1
+    assert fit(1, 1) == 1
+
+
+def test_combining_needs_all_18_fits(
+    quick: Parts, pinned: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run("prepare")
+    assert run("combine") == 1
+    for seed in tune.SEEDS:
+        for fold in data.folds():
+            fit(fold, seed)
+    record = tune.folder("f4-s3") / tune.RECORD
+    text = record.read_text()
+    record.unlink()
+    capsys.readouterr()
+    assert run("combine") == 1
+    assert "f4-s3: not finished yet" in capsys.readouterr().err
+    record.write_text(text.replace('"seed": 3', '"seed": 2'))
+    assert run("combine") == 1
+    assert not marks.evidence_path(tune.TUNED).exists()
+    record.write_text(text)
+    assert run("combine") == 0
+
+
+def test_seeds_are_averaged_and_the_surest_window_is_kept() -> None:
     seeds = [
         [Evidence("a", "q", (Found("p", 0.2, 0, 4), Found("r", 0.9, 0, 4)))],
-        [Evidence("a", "q", (Found("p", 0.8, 8, 12), Found("r", 0.3, 0, 4)))],
+        [Evidence("a", "q", (Found("p", 0.8, 8, 12), Found("r", 0.3, 5, 9)))],
     ]
-    combined = tune.average_seeds(seeds)
-    assert len(combined) == 1
-    probs = {f.point_id: (f.p, f.start, f.end) for f in combined[0].found}
-    assert probs["p"] == (0.5, 8, 12)  # mean 0.5, window from the seed with p=0.8
-    assert probs["r"] == (0.6, 0, 4)
+    found = (Found("p", 0.5, 8, 12), Found("r", 0.6, 0, 4))
+    assert tune.average_seeds(seeds) == [Evidence("a", "q", found)]
 
 
-def test_average_seeds_refuses_mismatched_points() -> None:
-    from saidheard.score import Evidence, Found
-
-    seeds = [
-        [Evidence("a", "q", (Found("p", 0.2, 0, 4),))],
+@pytest.mark.parametrize(
+    "other",
+    [
         [Evidence("a", "q", (Found("x", 0.8, 0, 4),))],
+        [Evidence("b", "q", (Found("p", 0.8, 0, 4),))],
+        [],
+    ],
+    ids=["other points", "another answer", "nothing"],
+)
+def test_seeds_that_do_not_match_are_refused(other: list[Evidence]) -> None:
+    one = [Evidence("a", "q", (Found("p", 0.2, 0, 4),))]
+    with pytest.raises(marks.MarksError, match="different answers or points"):
+        tune.average_seeds([one, other])
+
+
+# What the export changes, and one real fit
+
+
+def test_answers_are_taken_from_each_question_in_turn() -> None:
+    some = tune.spread(answers(), 14)
+    count = Counter(one.question_id for one in some)
+    assert sorted(count.values()) == [1] * 10 + [2] * 2
+    assert some == tune.spread(reversed(answers()), 14)
+    ids = [one.id for one in answers() if one.question_id == some[0].question_id]
+    assert some[0].id == min(ids)
+
+
+def test_the_untuned_model_goes_through_the_same_export(
+    pinned: Path, home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The untuned file is compared point by point with the evidence of the published one."""
+    published = marks.evidence_path(tune.START)
+    chances = tune.in_batches(entail.torch_model(home), entail.encoder(home))
+    look = partial(tune.likeliest, chances=chances, keep=1)
+    marks.collect(published, {"made": "up"}, answers(), SCHEMES, lambda: look, 60)
+    assert run("export", "--answers", 12) == 0
+    points = sum(len(scheme.points()) for scheme in SCHEMES.values())
+    assert f"points: {points}, median difference" in capsys.readouterr().out
+    head = json.loads(marks.evidence_path(tune.EXPORTED).read_text().split("\n", 1)[0])
+    assert head["comparison_only"] is True
+    apart = marks.differences(tune.START, tune.EXPORTED, tune.spread(answers(), 12))
+    assert len(apart) == points
+
+
+def test_one_real_fit(pinned: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every real part together: learn, export, look with the 8-bit file, and check the result.
+
+    It also follows each word that the model is given while it learns.
+    """
+    monkeypatch.setattr(data, "load", lambda side: planted())
+    read: list[str] = []
+    real_encoder, real_tuning = entail.encoder, tune.tune_fold
+    learning = False
+
+    def encoder(folder: Path) -> Any:
+        encode = real_encoder(folder)
+
+        def spy(window: str, statement: str) -> list[int]:
+            if learning:
+                read.append(window)
+            return encode(window, statement)
+
+        return spy
+
+    def tuning(*args: Any, **more: Any) -> Any:
+        nonlocal learning
+        learning = True
+        model = real_tuning(*args, **more, epochs=1)
+        learning = False
+        return model
+
+    monkeypatch.setattr(entail, "encoder", encoder)
+    monkeypatch.setattr(tune, "tune_fold", tuning)
+    assert run("prepare") == 0
+    assert fit(4, 2) == 0
+    assert fit(4, 2, "--check") == 0
+    words = {word for window in read for word in window.split()}
+    assert words & set(FRUIT.values()) == set(FRUIT.values()) - {FRUIT[4]}
+    own = [one for one in planted() if one.question_id in data.folds()[4]]
+    allowed = {
+        text
+        for one in planted()
+        if one not in own
+        for text in score.window_texts(one.text, windows(one.text))
+    }
+    assert set(read) <= allowed
+    done = tune.finished(4, 2)
+    assert {one.answer_id for one in done.found} == {one.id for one in own}
+    same = [
+        abs(a.p - b.p) <= 0.2
+        for small, full in zip(
+            sorted(done.found, key=lambda one: one.answer_id),
+            sorted(done.full, key=lambda one: one.answer_id),
+            strict=True,
+        )
+        for a, b in zip(small.found, full.found, strict=True)
     ]
-    with pytest.raises(ValueError, match="different points"):
-        tune.average_seeds(seeds)
+    assert sum(same) > 0.8 * len(same)

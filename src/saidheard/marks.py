@@ -196,21 +196,27 @@ def same_points(name: str) -> tuple[int, int]:
 
     Both use the cut-offs that were set with the 8-bit file.
     """
-    answers, schemes = data.load("dev"), dev_schemes()
-    small = window_marks(list(read(evidence_path(name))), answers, schemes)
-    marked = {entry["answer_id"]: entry for entry in small["answers"]}
+    points = differences(name, f"{name}-full", sample(data.load("dev")))
+    return sum(same for _, same in points), len(points)
+
+
+def differences(name: str, other: str, some: Sequence[data.Answer]) -> list[tuple[float, bool]]:
+    """For every point of these answers: how far apart the values of two scorers are, and whether
+    both say yes or both say no. Both use the cut-offs that were set with the first one.
+    """
+    whole = window_marks(list(read(evidence_path(name))), data.load("dev"), dev_schemes())
+    marked = {entry["answer_id"]: entry["points"] for entry in whole["answers"]}
     fold_of = {question: fold for fold, names in data.folds().items() for question in names}
-    full = list(read(evidence_path(f"{name}-full")))
-    if {one.answer_id for one in full} != {answer.id for answer in sample(answers)}:
-        raise MarksError("the evidence of the full weights doesn't cover exactly the sample")
-    same = every = 0
-    for one in full:
-        cutoff = small["cutoffs"][str(fold_of[one.question_id])]
-        points = marked[one.answer_id]["points"]
-        for mark, other in zip(apply(one.found, cutoff), points, strict=True):
-            same += mark.covered == other["covered"]
-            every += 1
-    return same, every
+    found = {one.answer_id: one for one in read(evidence_path(other))}
+    if not {answer.id for answer in some} <= found.keys():
+        raise MarksError(f"the evidence of {other} doesn't cover these answers yet")
+    points = []
+    for answer in some:
+        cutoff = whole["cutoffs"][str(fold_of[answer.question_id])]
+        marks = apply(found[answer.id].found, cutoff)
+        for one, two in zip(marked[answer.id], marks, strict=True):
+            points.append((abs(one["p"] - two.p), one["covered"] == two.covered))
+    return points
 
 
 def dev_schemes() -> dict[str, Scheme]:
