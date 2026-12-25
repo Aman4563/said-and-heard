@@ -1,0 +1,590 @@
+{
+  "length": {
+    "sha256": "4b0bcce808f2883a7103cc5a48faa439473b9eadacfebd60982dd3f4aaa6c706",
+    "scorer": "length",
+    "reads": "normalised words",
+    "comparison_only": false,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": null,
+    "machine": "Linux aarch64, Neoverse-N2",
+    "libraries": {
+      "python": "3.12.3"
+    },
+    "run": "51662440922/1",
+    "evidence": null,
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "overlap": {
+    "sha256": "8100c06be9f6746c672a38ddebc7ba12b632f72ea34d9f30a156263b722b5a9d",
+    "scorer": "overlap",
+    "reads": "normalised words",
+    "comparison_only": false,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": null,
+    "machine": "Linux aarch64, Neoverse-N2",
+    "libraries": {
+      "python": "3.12.3"
+    },
+    "run": "51662440922/1",
+    "evidence": "6019aefb1003f6bab2e340b75e9c891a5fc1fc8358767895ae38234fb0f205a2",
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-xsmall": {
+    "sha256": "919c85b74a74047fa518b406c5064a76981fc672c863bbc87d19f5ada374eaac",
+    "scorer": "nli-xsmall",
+    "reads": "normalised words",
+    "comparison_only": false,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "ef41fe8474f6070373f97fbe8362461d55108f387723280fcdb64f8015133db2",
+    "machine": "Linux aarch64, Neoverse-V3",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3"
+    },
+    "run": "51662440922/1",
+    "evidence": "476dda5101c9b3b2893d15357841b4d91ab82ec01e3f67194a3d926161ed8303",
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-small": {
+    "sha256": "9fff1fad6cc65e97660a88d110fbbbcc015b8958a13d428fe6a36931fe6fbdac",
+    "scorer": "nli-small",
+    "reads": "normalised words",
+    "comparison_only": false,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "a1da6815c8da542d16381c7d84892d409b4b6604d655bb3054ecb15dd8714e6e",
+    "machine": "Linux aarch64, Neoverse-N2",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3"
+    },
+    "run": "51662440922/1",
+    "evidence": "04bddef322a6f31f9d87ea3191a86380c968b7fa1ae303f79bec063060ef0cb7",
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-xsmall-typed": {
+    "sha256": "366eff7693d6b5ad84f2c7b0fd11199b6c776491e21cbbb406c28bada1655af0",
+    "scorer": "nli-xsmall-typed",
+    "reads": "the text as typed",
+    "comparison_only": true,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "ef41fe8474f6070373f97fbe8362461d55108f387723280fcdb64f8015133db2",
+    "machine": "Linux aarch64, Neoverse-N2",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3"
+    },
+    "run": "51662440922/1",
+    "evidence": "78ab279fe6f4fbb4af2e5b39da0936d567c3e84688ee6777a316ac3fade001d4",
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-small-typed": {
+    "sha256": "3a0e0c7a2420ca46f8433f89b1f2545ea643dce9dc3c970ccfe4a37c4cea9093",
+    "scorer": "nli-small-typed",
+    "reads": "the text as typed",
+    "comparison_only": true,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "a1da6815c8da542d16381c7d84892d409b4b6604d655bb3054ecb15dd8714e6e",
+    "machine": "Linux aarch64, Neoverse-N2",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3"
+    },
+    "run": "51662440922/1",
+    "evidence": "40dd6cb0965e5b62c6a9d3dee71d27552edefa7362b597220c1d1d51aee8abbb",
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-xsmall-exported": {
+    "sha256": "4bc14f82f64095bc2456e53c00c44fcdf62df20e97d534e35282cc23bcf328bf",
+    "scorer": "nli-xsmall-exported",
+    "reads": "normalised words",
+    "comparison_only": true,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "4e4fc4977f8d29d2a164255c8f69b9d6c158deeb309bb5e70445b94666ccd9e9",
+    "machine": "Linux aarch64, Neoverse-N2",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnx": "1.24.0",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3",
+      "torch": "2.16.0+cpu",
+      "transformers": "5.27.1"
+    },
+    "run": "51662440922/1",
+    "settings": {
+      "learning_rate": 2e-05,
+      "epochs": 3,
+      "last_layers": 4,
+      "windows_per_point": 3,
+      "anchor": 0.1,
+      "opset": 12,
+      "scale_per_channel": true,
+      "only_weights_in_8_bits": false
+    },
+    "file": "fd1a718162c53a6c76838658880242eb17a7140f1691154a0bf082cf1664350e",
+    "evidence": "0e88ab950683ef63ddad43877e40b5fa0cccedc3ffa630bc6090528606fa0255",
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-xsmall-tuned-s1": {
+    "sha256": "6175ba0d39d7f3e96855a02498d09b47d99d4f947aae619f15334e05e0ef5454",
+    "scorer": "nli-xsmall-tuned-s1",
+    "reads": "normalised words",
+    "comparison_only": true,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "4e4fc4977f8d29d2a164255c8f69b9d6c158deeb309bb5e70445b94666ccd9e9",
+    "machine": "Linux aarch64, Neoverse-N2; Neoverse-V3",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnx": "1.24.0",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3",
+      "torch": "2.16.0+cpu",
+      "transformers": "5.27.1"
+    },
+    "settings": {
+      "learning_rate": 2e-05,
+      "epochs": 3,
+      "last_layers": 4,
+      "windows_per_point": 3,
+      "anchor": 0.1,
+      "opset": 12,
+      "scale_per_channel": true,
+      "only_weights_in_8_bits": false
+    },
+    "likeliest": "3b40352d37b4bb5e5db6620535c07b122d3e5d3933a9a4b99695d94646927d0d",
+    "fits": {
+      "f1-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "be589b7de31c92aca173becb94a8d22971f450dbc9e9cce7b45b354977f78ec4",
+        "evidence": "3eb9132ab2540c660a2f244e3b3182d87237e4c1cd5dae820e835dc0cfac0e54"
+      },
+      "f2-s1": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "003162a46a9fc45c9a280b79ee1cfc5686cff6514231a4a668be6384e2be7c83",
+        "evidence": "23c8aba24423da7853ad59f350bc0da7a9bdadd373cab45986edb0188558032e"
+      },
+      "f3-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "cb814d581a1e26dc8fe8241cc230ede168d4c8b346365a22170e6712331c817b",
+        "evidence": "d8c5d12fe63a2634db0581f0b079036dbf923687d851733ddf2d80b50f1d68ed"
+      },
+      "f4-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "a1939c2a00aac9abf6513070d04226f875e825221564247c754676d1b339abf9",
+        "evidence": "a442caaf85a9a8897e32bc6ea820c073b7f6903965a1df8750b60f85762e1d95"
+      },
+      "f5-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "9ada6f4f55adb1da9402c02674f454354c8a89d8cfaf1939266174d4261f2cfb",
+        "evidence": "b1839ac438b44dd0fd6b7e4e981296418f2e9222d5cfc2abbf57c7304bc51c0e"
+      },
+      "f6-s1": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "4bd141e76f3511b938f3ce201147ea2f754e0f230ef737cb65bd0c03a6b70608",
+        "evidence": "18d5187dd4f3c7690b106eb98437b20fdd84323e23e9acc1f8277c417303a064"
+      }
+    },
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-xsmall-tuned-s2": {
+    "sha256": "06a9cb32d4712860c9e591c8eb49ef2a959acc770b1d940f6befc855e394baf4",
+    "scorer": "nli-xsmall-tuned-s2",
+    "reads": "normalised words",
+    "comparison_only": true,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "4e4fc4977f8d29d2a164255c8f69b9d6c158deeb309bb5e70445b94666ccd9e9",
+    "machine": "Linux aarch64, Neoverse-N2",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnx": "1.24.0",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3",
+      "torch": "2.16.0+cpu",
+      "transformers": "5.27.1"
+    },
+    "settings": {
+      "learning_rate": 2e-05,
+      "epochs": 3,
+      "last_layers": 4,
+      "windows_per_point": 3,
+      "anchor": 0.1,
+      "opset": 12,
+      "scale_per_channel": true,
+      "only_weights_in_8_bits": false
+    },
+    "likeliest": "3b40352d37b4bb5e5db6620535c07b122d3e5d3933a9a4b99695d94646927d0d",
+    "fits": {
+      "f1-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "c38f689f77745eab349f8049202585253d286578fb0b9fe4836a6340d3561d24",
+        "evidence": "e2850a28cac3e899b74ea4a960db2868e70a4b52bf382324244e11b1c2e77857"
+      },
+      "f2-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "c7c358d8790c2702a59818bc88477be9b71df577a4fea81a2c2487c8e430ed81",
+        "evidence": "28efaac2032bcde846e58b48fbc967c9c599938442c5cf2584ee2a7f23dbc34c"
+      },
+      "f3-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "fad04bb2c774c7fc20bd48f2792bcb24581d0cb7937d4b49b41a9b8d9b5b24f9",
+        "evidence": "3ce70d76208d63fffd0dc9dcca977ff3f1ce830a016e7bb81bc4d66e672f2996"
+      },
+      "f4-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "fd3a74c177f8024d5f82df6071ff71e75205a89ba788522f5adc62c6c194507c",
+        "evidence": "677dbff14acd93a4cac39685a2b89d00eaf6e2a9262f2e9131938de1f26496b5"
+      },
+      "f5-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "800f5f31f97baf9034cb806a80d924469dbf6ed230bb8ad902f8c217a46c19c2",
+        "evidence": "6bf6554da97dec5f96775a2bfecc19fcd0c5bb6a6bfd0112c62b863324ca732c"
+      },
+      "f6-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "f369d4a88c275e2f83f33d3226ab9485141f6166f269426177b725f6bddbc64d",
+        "evidence": "bdfefb6d0f6288674a57d44a780b978893df4287b4aa73c1d68a6bed661d049c"
+      }
+    },
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-xsmall-tuned-s3": {
+    "sha256": "3b18426a0095d9efd84f553a6fd7eb48ad66739f5f463fffc50dc506e3921878",
+    "scorer": "nli-xsmall-tuned-s3",
+    "reads": "normalised words",
+    "comparison_only": true,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "4e4fc4977f8d29d2a164255c8f69b9d6c158deeb309bb5e70445b94666ccd9e9",
+    "machine": "Linux aarch64, Neoverse-N2; Neoverse-V3",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnx": "1.24.0",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3",
+      "torch": "2.16.0+cpu",
+      "transformers": "5.27.1"
+    },
+    "settings": {
+      "learning_rate": 2e-05,
+      "epochs": 3,
+      "last_layers": 4,
+      "windows_per_point": 3,
+      "anchor": 0.1,
+      "opset": 12,
+      "scale_per_channel": true,
+      "only_weights_in_8_bits": false
+    },
+    "likeliest": "3b40352d37b4bb5e5db6620535c07b122d3e5d3933a9a4b99695d94646927d0d",
+    "fits": {
+      "f1-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "50a824efcffe69d7e3f97a678a20634756a7b867b122dcaf48e21ff46038eb9d",
+        "evidence": "3892338cdd0ee3a7da1d43e01116d1da57716e8bdaf647ed6030c91d1f0bfb02"
+      },
+      "f2-s3": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "5226c4eaff56cdc027b6e32fc44ce499824a0f2c598bfc63fafc49f3f43eb343",
+        "evidence": "75dd41298f2a306e98f2bdfe7da5ee50c6c28e8cbd1609815d4aff91a75314d8"
+      },
+      "f3-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "16ed7cb0a959ca442af87fedba62a104f928a7c69beca06521d25253edb84686",
+        "evidence": "4490bb23a4100faef55e28e43f0a99ca4578d91e3c11ab4b8652f3bc7a70ec5b"
+      },
+      "f4-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "fb45a55be9167b1f56b0a314c8b87311d94d8f61e8480eff69b75fac6f6eeec9",
+        "evidence": "2910e6a9cfac96b8787340c5249f56cd2394e876d403cb6a379287c8a54f5044"
+      },
+      "f5-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "a10c50c005fcd473a27c56a57ecfd9ac6b0671c766121b36c067896cc27dddb9",
+        "evidence": "f703b131a28b2510b7d4642beb56f6c685437a0a588581a9f3cabfb910274509"
+      },
+      "f6-s3": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "d38b0aa2d9403c91b30b0fad26e5f7b2bf44332d6ae730a2f730bcf1327e03e5",
+        "evidence": "edd5ce6679929f85e83410adcf0672cc9723f37067a6e503022c4fc5e0577f51"
+      }
+    },
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  },
+  "nli-xsmall-tuned": {
+    "sha256": "813792156b332c9732f0a15c46160bf0a141e6047866203c6100547dfe70ae1a",
+    "scorer": "nli-xsmall-tuned",
+    "reads": "normalised words",
+    "comparison_only": false,
+    "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+    "data": {
+      "revision": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+      "files": {
+        "data/test_unseen_answers-00000-of-00001-934b6dd7b400658f.parquet": "188ca576987ac04c404ba6e7d5311e77e09a31ba3d1c6d78c6bda4abd9471b4e",
+        "data/test_unseen_questions-00000-of-00001-c4d530c0df70ed3d.parquet": "06974111f626b07854e09a2a39654c1cdc41350be6e29571d5d77c9b42a8170a",
+        "data/train-00000-of-00001-33368fd062630adb.parquet": "64521e142fb649a5ad9bfac665fcc0b622a7ad72702636a86b892268dd361980",
+        "data/validation-00000-of-00001-ac83a9f5b20af433.parquet": "36be5015155664bb674404a21937109ec20cfdea5f47fbc9df35a030f5f823a7"
+      }
+    },
+    "schemes": "5c7ceedf86b48a3f68a4104154eaf0ca8558b4c2eecd03a093cd5ad08719d62b",
+    "model": "4e4fc4977f8d29d2a164255c8f69b9d6c158deeb309bb5e70445b94666ccd9e9",
+    "machine": "Linux aarch64, Neoverse-N2; Neoverse-V3",
+    "libraries": {
+      "python": "3.12.3",
+      "numpy": "2.5.5",
+      "onnx": "1.24.0",
+      "onnxruntime": "1.32.0",
+      "tokenizers": "0.23.3",
+      "torch": "2.16.0+cpu",
+      "transformers": "5.27.1"
+    },
+    "settings": {
+      "learning_rate": 2e-05,
+      "epochs": 3,
+      "last_layers": 4,
+      "windows_per_point": 3,
+      "anchor": 0.1,
+      "opset": 12,
+      "scale_per_channel": true,
+      "only_weights_in_8_bits": false
+    },
+    "likeliest": "3b40352d37b4bb5e5db6620535c07b122d3e5d3933a9a4b99695d94646927d0d",
+    "fits": {
+      "f1-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "be589b7de31c92aca173becb94a8d22971f450dbc9e9cce7b45b354977f78ec4",
+        "evidence": "3eb9132ab2540c660a2f244e3b3182d87237e4c1cd5dae820e835dc0cfac0e54"
+      },
+      "f2-s1": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "003162a46a9fc45c9a280b79ee1cfc5686cff6514231a4a668be6384e2be7c83",
+        "evidence": "23c8aba24423da7853ad59f350bc0da7a9bdadd373cab45986edb0188558032e"
+      },
+      "f3-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "cb814d581a1e26dc8fe8241cc230ede168d4c8b346365a22170e6712331c817b",
+        "evidence": "d8c5d12fe63a2634db0581f0b079036dbf923687d851733ddf2d80b50f1d68ed"
+      },
+      "f4-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "a1939c2a00aac9abf6513070d04226f875e825221564247c754676d1b339abf9",
+        "evidence": "a442caaf85a9a8897e32bc6ea820c073b7f6903965a1df8750b60f85762e1d95"
+      },
+      "f5-s1": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "9ada6f4f55adb1da9402c02674f454354c8a89d8cfaf1939266174d4261f2cfb",
+        "evidence": "b1839ac438b44dd0fd6b7e4e981296418f2e9222d5cfc2abbf57c7304bc51c0e"
+      },
+      "f6-s1": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "4bd141e76f3511b938f3ce201147ea2f754e0f230ef737cb65bd0c03a6b70608",
+        "evidence": "18d5187dd4f3c7690b106eb98437b20fdd84323e23e9acc1f8277c417303a064"
+      },
+      "f1-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "c38f689f77745eab349f8049202585253d286578fb0b9fe4836a6340d3561d24",
+        "evidence": "e2850a28cac3e899b74ea4a960db2868e70a4b52bf382324244e11b1c2e77857"
+      },
+      "f2-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "c7c358d8790c2702a59818bc88477be9b71df577a4fea81a2c2487c8e430ed81",
+        "evidence": "28efaac2032bcde846e58b48fbc967c9c599938442c5cf2584ee2a7f23dbc34c"
+      },
+      "f3-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "fad04bb2c774c7fc20bd48f2792bcb24581d0cb7937d4b49b41a9b8d9b5b24f9",
+        "evidence": "3ce70d76208d63fffd0dc9dcca977ff3f1ce830a016e7bb81bc4d66e672f2996"
+      },
+      "f4-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "fd3a74c177f8024d5f82df6071ff71e75205a89ba788522f5adc62c6c194507c",
+        "evidence": "677dbff14acd93a4cac39685a2b89d00eaf6e2a9262f2e9131938de1f26496b5"
+      },
+      "f5-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "800f5f31f97baf9034cb806a80d924469dbf6ed230bb8ad902f8c217a46c19c2",
+        "evidence": "6bf6554da97dec5f96775a2bfecc19fcd0c5bb6a6bfd0112c62b863324ca732c"
+      },
+      "f6-s2": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "f369d4a88c275e2f83f33d3226ab9485141f6166f269426177b725f6bddbc64d",
+        "evidence": "bdfefb6d0f6288674a57d44a780b978893df4287b4aa73c1d68a6bed661d049c"
+      },
+      "f1-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "50a824efcffe69d7e3f97a678a20634756a7b867b122dcaf48e21ff46038eb9d",
+        "evidence": "3892338cdd0ee3a7da1d43e01116d1da57716e8bdaf647ed6030c91d1f0bfb02"
+      },
+      "f2-s3": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "5226c4eaff56cdc027b6e32fc44ce499824a0f2c598bfc63fafc49f3f43eb343",
+        "evidence": "75dd41298f2a306e98f2bdfe7da5ee50c6c28e8cbd1609815d4aff91a75314d8"
+      },
+      "f3-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "16ed7cb0a959ca442af87fedba62a104f928a7c69beca06521d25253edb84686",
+        "evidence": "4490bb23a4100faef55e28e43f0a99ca4578d91e3c11ab4b8652f3bc7a70ec5b"
+      },
+      "f4-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "fb45a55be9167b1f56b0a314c8b87311d94d8f61e8480eff69b75fac6f6eeec9",
+        "evidence": "2910e6a9cfac96b8787340c5249f56cd2394e876d403cb6a379287c8a54f5044"
+      },
+      "f5-s3": {
+        "machine": "Linux aarch64, Neoverse-N2",
+        "run": "51662440922/1",
+        "file": "a10c50c005fcd473a27c56a57ecfd9ac6b0671c766121b36c067896cc27dddb9",
+        "evidence": "f703b131a28b2510b7d4642beb56f6c685437a0a588581a9f3cabfb910274509"
+      },
+      "f6-s3": {
+        "machine": "Linux aarch64, Neoverse-V3",
+        "run": "51662440922/1",
+        "file": "d38b0aa2d9403c91b30b0fad26e5f7b2bf44332d6ae730a2f730bcf1327e03e5",
+        "evidence": "edd5ce6679929f85e83410adcf0672cc9723f37067a6e503022c4fc5e0577f51"
+      }
+    },
+    "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee"
+  }
+}
