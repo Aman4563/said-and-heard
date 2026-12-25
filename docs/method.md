@@ -85,7 +85,7 @@ multiplied by the lead's value.
 ## Marking an answer
 
 Two simple baselines and two small entailment models can mark an answer. How well each agrees with the
-people who graded the answers is not reported yet.
+people who graded the answers is on the page with the [results](results.md).
 
 **What a scorer reads.** Every scorer reads normalised words: lower case, no punctuation, one space
 between words. A typed answer goes in the way a perfect transcript of it would. Typed and heard answers go
@@ -169,7 +169,7 @@ These six files are not used in the [comparison](#where-it-runs).
 ### Tuning
 
 `nli-xsmall` can also be tuned on the development answers. How well the tuned model agrees with people is
-not reported yet.
+with the [results](results.md) too.
 
 **What it learns from.** Only the grades that people gave to whole answers. No AI label is used. The values
 of an answer's points are summed as in marking, but without turning them into yes or no first. The loss is
