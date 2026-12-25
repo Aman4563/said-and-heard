@@ -370,6 +370,8 @@ Neoverse-V3. Length, overlap and both untuned models gave each of the 1,155 answ
 attempt. The 8-bit file of a tuned model and its 32-bit weights made the same decision on 86.3% of 1,640 points.
 In the first attempt that was 97.3%. The marks come from the 8-bit files, as before. The
 [list of marks](../eval/marks-further.lock.json) was committed before the comparison.
+Again no more pairs had to be drawn for the readers, so the
+[list of later pairs](../eval/labels/more-pairs-further.json) is empty.
 
 #### Corrections before the tuning
 

@@ -1,0 +1,10 @@
+{
+ "seed": 20261224,
+ "marks": {
+  "nli-xsmall": "27a2e3c3cdfc175085bf355b7a348fee1e77a9e9befa380e8a04116d3938c85b",
+  "nli-small": "71305fc798152205ba6aa3d0064c8f7563eb3dae11143507dfc192a3857e7fd8",
+  "nli-small-tuned": "821f18de39cb012b00e77b6046cf4695ec8b37504c24c770df7a7987f5411784"
+ },
+ "data": "9358d6f0f87371c0a5f150502b14cb16e382195f",
+ "pairs": []
+}
