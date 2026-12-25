@@ -1,0 +1,74 @@
+All marks come from run 51702668687 on GitHub's machines, at commit 373aa3142416999252a223f4927d1aeecf4c051f.
+SHA-256 of eval/labels/labels-further.json: 7dd4c55f581d7f6932eab1a54e053aa70f94c74386aa9f3c6347b8e67e2f6f31
+This comparison was made at commit 491c3c8e8bbda264f15054e5c77fc01afc253bfa.
+1155 answers, 9 units of ranked questions, 10000 resamples.
+Tuned models by machine: 13 on Linux aarch64, Neoverse-N2, 5 on Linux aarch64, Neoverse-V3.
+Other scorers by machine: 3 on Linux aarch64, Neoverse-N2, 4 on Linux aarch64, Neoverse-V3.
+In parts 1 and 2, the 95% and the 98.3% interval stand before each figure.
+
+1. Rank agreement with people: each model minus each simple scorer
+Limit: a tuned model's cut-offs can depend indirectly on the grades of the answers that they are used for.
+nli-xsmall minus length: [-0.104374, 0.208247]  [-0.135574, 0.243098]  0.048765
+nli-xsmall minus overlap: [0.030323, 0.240301]  [0.007610, 0.258540]  0.137653
+nli-small minus length: [-0.159784, 0.111886]  [-0.187337, 0.138297]  -0.024462
+nli-small minus overlap: [-0.046330, 0.173726]  [-0.071015, 0.198022]  0.064427
+nli-small-tuned minus length: [-0.118790, 0.153254]  [-0.148861, 0.183133]  0.017272
+nli-small-tuned minus overlap: [-0.023702, 0.229554]  [-0.052543, 0.259528]  0.106160
+
+Checks for nli-small-tuned
+without a cut-off, minus length: [-0.068033, 0.209548]  [-0.098770, 0.237411]  0.070319
+without a cut-off, minus overlap without a cut-off: [-0.019529, 0.184912]  [-0.040087, 0.210120]  0.081499
+at the cut-offs of nli-small, minus length: [-0.429177, -0.131176]  [-0.457503, -0.099249]  -0.286062
+at the cut-offs of nli-small, minus overlap: [-0.352370, -0.053403]  [-0.388883, -0.021409]  -0.197173
+at its lowest cut-off, 0.41, minus length: [-0.110912, 0.241178]  [-0.142400, 0.275152]  0.064295
+at its lowest cut-off, 0.41, minus overlap: [-0.000420, 0.307535]  [-0.027217, 0.344710]  0.153183
+at its highest cut-off, 0.72, minus length: [-0.041365, 0.184907]  [-0.068046, 0.209261]  0.070281
+at its highest cut-off, 0.72, minus overlap: [0.025304, 0.296355]  [-0.001712, 0.324807]  0.159170
+
+What tuning changes
+nli-small-tuned minus nli-small: [-0.050612, 0.126087]  [-0.068916, 0.144726]  0.041733
+nli-small-tuned minus nli-small-exported: [-0.050612, 0.126087]  [-0.068916, 0.144726]  0.041733
+
+2. "Covered" marks that two AI readers from the same maker both accept
+Limit: a tuned model's cut-offs can depend indirectly on the grades of the answers that they are used for.
+nli-xsmall: [0.571429, 0.860658]  [0.529847, 0.886797]  0.729730 (108 of 148), or where the readers agree [0.578231, 0.875709]  [0.538952, 0.899287]  0.739726 (108 of 146)
+nli-small: [0.573331, 0.865674]  [0.539057, 0.888273]  0.735294 (100 of 136), or where the readers agree [0.578947, 0.881891]  [0.543477, 0.904762]  0.746269 (100 of 134)
+nli-small-tuned: [0.560284, 0.831636]  [0.526664, 0.860933]  0.701863 (113 of 161), or where the readers agree [0.568493, 0.848924]  [0.533783, 0.874252]  0.715190 (113 of 158)
+Check, at the cut-offs of nli-small: [0.494897, 0.776199]  [0.458094, 0.806127]  0.644670 (127 of 197), or where the readers agree [0.500000, 0.789898]  [0.463277, 0.817311]  0.654639 (127 of 194)
+Check, at its lowest cut-off, 0.41: [0.555539, 0.823949]  [0.519229, 0.851852]  0.696429 (117 of 168), or where the readers agree [0.562865, 0.839744]  [0.526593, 0.865773]  0.709091 (117 of 165)
+Check, at its highest cut-off, 0.72: [0.622202, 0.888904]  [0.588231, 0.910960]  0.767123 (112 of 146), or where the readers agree [0.630764, 0.903231]  [0.595420, 0.925373]  0.777778 (112 of 144)
+
+3. How far two AI readers from the same maker agree
+The same label for 197 of 200 pairs, kappa 0.967141
+
+4. All scorers, by question
+Limit: a tuned model's cut-offs can depend indirectly on the grades of the answers that they are used for.
+Q1 is perfect-clock-encoding
+Q2 is dqdb-problem
+Q3 is tcp-phases-a
+Q4 is tcp-phases-b
+Q5 is mobile-routing
+Q6 is link-service-classes
+Q7 is reverse-path
+Q8 is spanning-tree
+Q9 is bridge-table
+Q10 is frame-bursting
+scorer | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Q9 | Q10 | 95% interval and mean | weighted kappa
+length | 0.217420 | 0.397355 | 0.271210 | 0.386719 | 0.448484 | 0.378674 | 0.622490 | 0.353307 | 0.355259 | 0.178133 | [0.261745, 0.460181] 0.364454 | -
+overlap | 0.579498 | 0.044266 | 0.108825 | 0.090359 | 0.186018 | 0.606166 | 0.163153 | 0.383090 | 0.354886 | 0.063421 | [0.130922, 0.421688] 0.275566 | 0.034858
+nli-xsmall | 0.650389 | 0.349443 | 0.059926 | 0.159161 | 0.338248 | 0.545973 | 0.377545 | 0.580564 | 0.581268 | 0.185997 | [0.272988, 0.540226] 0.413219 | 0.397037
+nli-small | 0.505893 | 0.225509 | 0.390366 | 0.346765 | 0.256241 | 0.472626 | 0.306179 | 0.451277 | 0.385316 | 0.088328 | [0.220968, 0.442399] 0.339993 | 0.305503
+nli-xsmall-typed (comparison only) | 0.605721 | 0.425812 | 0.520104 | 0.246136 | 0.376220 | 0.620138 | 0.423930 | 0.578080 | 0.478510 | 0.211991 | [0.345303, 0.551922] 0.455947 | 0.446713
+nli-small-typed (comparison only) | 0.415571 | 0.220741 | 0.423030 | 0.266391 | 0.151621 | 0.392974 | 0.344853 | 0.358118 | 0.451463 | 0.171139 | [0.215276, 0.404654] 0.316799 | 0.263098
+nli-small-exported (comparison only) | 0.505893 | 0.225509 | 0.390366 | 0.346765 | 0.256241 | 0.472626 | 0.306179 | 0.451277 | 0.385316 | 0.088328 | [0.220968, 0.442399] 0.339993 | 0.305503
+nli-small-tuned-s1 (comparison only) | 0.650762 | 0.512331 | 0.250085 | 0.113345 | 0.283315 | 0.502664 | 0.567938 | 0.447872 | 0.512249 | 0.002708 | [0.242974, 0.538215] 0.406839 | 0.316443
+nli-small-tuned-s2 (comparison only) | 0.612670 | 0.136211 | 0.190101 | 0.000000 | 0.283564 | 0.497964 | 0.268979 | 0.453371 | 0.483849 | 0.021945 | [0.159271, 0.453930] 0.317067 | 0.056204
+nli-small-tuned-s3 (comparison only) | 0.556419 | 0.468387 | 0.371985 | 0.241203 | 0.279156 | 0.563592 | 0.453893 | 0.426443 | 0.517199 | 0.130619 | [0.291375, 0.512806] 0.411367 | 0.230436
+nli-small-tuned | 0.602262 | 0.458888 | 0.382371 | 0.235334 | 0.283564 | 0.442085 | 0.372502 | 0.360913 | 0.511581 | 0.094884 | [0.255620, 0.487292] 0.381726 | 0.204836
+
+5. What a model has to reach
+Only nli-small-tuned is judged here. nli-xsmall and nli-small were judged by the first comparison, and that result stands; they are shown because differences are measured against them.
+Rank agreement at least 0.10 higher than that of length and of overlap, with the 95% interval of each difference above zero.
+At least 80% of its "covered" marks accepted by both of two AI readers from the same maker, among at least 100 that they labelled. The share itself counts, not its interval. If the kappa between the readers over all labelled pairs is under 0.6, no model reaches this.
+For a tuned model, every check has to point the same way. A check does if both differences are at least 0.10, both 95% intervals lie above zero and, at other cut-offs, two AI readers from the same maker both accept at least 80% of the "covered" marks that they labelled, however many are left. If none is left, it doesn't.
+If a tuned model reaches both goals and a check doesn't point the same way, the result is undecided, and 45 more models decide. No check can rescue a main figure that is too low.
