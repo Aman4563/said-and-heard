@@ -352,7 +352,7 @@ Every run on these machines is listed here, whatever comes of it. These tests ra
 | [51644569519](https://github.com/Aman4563/said-and-heard/actions/runs/51644569519) | Ran the same 8-bit files on both processors, without any grade |
 
 The tuning itself is run [51662440922](https://github.com/Aman4563/said-and-heard/actions/runs/51662440922),
-the only one that was started from a commit on main:
+started from a commit on main:
 [2c0340a](https://github.com/Aman4563/said-and-heard/commit/2c0340adc85efc46023b700c511920f416cb0bee), on 24
 December 2026 (UTC). All 27 jobs were complete at the first attempt. They took 17.8 machine-hours, and one
 tuned model took 40 to 51 minutes and at most 2.8 GB. Of the 18 tuned models, 14 were made on a Neoverse-N2 and
@@ -361,7 +361,15 @@ here, for all 7,502 points. The [list of marks](../eval/marks.lock.json) was com
 No more pairs had to be drawn for the readers, because each of the three models marks at least 100 of the first
 200 as covered. So the [list of later pairs](../eval/labels/more-pairs.json) is empty.
 
-The further attempt, with `nli-small` tuned, has not been started. Its run will be listed here.
+The further attempt, with `nli-small` tuned, is run
+[51702668687](https://github.com/Aman4563/said-and-heard/actions/runs/51702668687), started on 25 December 2026
+(UTC) from [373aa31](https://github.com/Aman4563/said-and-heard/commit/373aa3142416999252a223f4927d1aeecf4c051f)
+on main. All 27 jobs were complete at the first attempt. They took 30.0 machine-hours, and one tuned model took
+72 to 92 minutes and at most 5.1 GB. Of the 18 tuned models, 13 were made on a Neoverse-N2 and 5 on a
+Neoverse-V3. Length, overlap and both untuned models gave each of the 1,155 answers the same mark as in the first
+attempt. The 8-bit file of a tuned model and its 32-bit weights made the same decision on 86.3% of 1,640 points.
+In the first attempt that was 97.3%. The marks come from the 8-bit files, as before. The
+[list of marks](../eval/marks-further.lock.json) was committed before the comparison.
 
 #### Corrections before the tuning
 
