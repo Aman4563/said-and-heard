@@ -6,6 +6,9 @@ None of the three models reached either of the two [goals](method.md#what-the-tu
 goals were published before a tuned model had marked an answer. The untuned models had been compared with
 people's grades by then.
 
+The [rule](method.md#what-the-tuned-model-has-to-reach) allows one further attempt: `nli-small` is tuned in the
+same way. It has not been made yet. Its result will be added here, whatever it is, and there is no third.
+
 | Model | Goal 1: rank agreement with people | Goal 2: "covered" marks that two AI readers from the same maker both accept |
 |---|---|---|
 | `nli-xsmall` | missed | missed |
@@ -52,7 +55,8 @@ tuned model are in the output below. It doesn't reach both goals, so no check ca
 All marks come from run [51662440922](https://github.com/Aman4563/said-and-heard/actions/runs/51662440922) at
 commit [2c0340a](https://github.com/Aman4563/said-and-heard/commit/2c0340adc85efc46023b700c511920f416cb0bee). Of
 its 18 tuned models, 14 were made on a Neoverse-N2 and 4 on a Neoverse-V3. The
-[list of marks](../eval/marks.lock.json) names the processor of each.
+[list of marks](../eval/marks.lock.json) names the processor of each. The [marks](../eval/marks/51662440922)
+themselves are here too: IDs, numbers and hashes, without the answers and their grades.
 
 The comparison was run once, on 25 December 2026 at 00:52 UTC. The list of marks, the pairs and the
 [labels](../eval/labels/labels.json) had all been committed by then, at
