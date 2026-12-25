@@ -1,0 +1,1008 @@
+{
+ "pairs": {
+  "eval/labels/base-pairs.json": "8073dcb6a3605b0773c68727351e320f0af2209a38e5093211160780761936d6",
+  "eval/labels/more-pairs.json": "40a71769612b4dfab5d6ea2eb4b350b86075c4ad6fd2b51453b435d0d3baf5cf"
+ },
+ "labels": [
+  {
+   "pair": 1,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 2,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 3,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 4,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 5,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 6,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 7,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 8,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 9,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 10,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 11,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 12,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 13,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 14,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 15,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 16,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 17,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 18,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 19,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 20,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 21,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 22,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 23,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 24,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 25,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 26,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 27,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 28,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 29,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 30,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 31,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 32,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 33,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 34,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 35,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 36,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 37,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 38,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 39,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 40,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 41,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 42,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 43,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 44,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 45,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 46,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 47,
+   "one": true,
+   "two": false
+  },
+  {
+   "pair": 48,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 49,
+   "one": true,
+   "two": false
+  },
+  {
+   "pair": 50,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 51,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 52,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 53,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 54,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 55,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 56,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 57,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 58,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 59,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 60,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 61,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 62,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 63,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 64,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 65,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 66,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 67,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 68,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 69,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 70,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 71,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 72,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 73,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 74,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 75,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 76,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 77,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 78,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 79,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 80,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 81,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 82,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 83,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 84,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 85,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 86,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 87,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 88,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 89,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 90,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 91,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 92,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 93,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 94,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 95,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 96,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 97,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 98,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 99,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 100,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 101,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 102,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 103,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 104,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 105,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 106,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 107,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 108,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 109,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 110,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 111,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 112,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 113,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 114,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 115,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 116,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 117,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 118,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 119,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 120,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 121,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 122,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 123,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 124,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 125,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 126,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 127,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 128,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 129,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 130,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 131,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 132,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 133,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 134,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 135,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 136,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 137,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 138,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 139,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 140,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 141,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 142,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 143,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 144,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 145,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 146,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 147,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 148,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 149,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 150,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 151,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 152,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 153,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 154,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 155,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 156,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 157,
+   "one": false,
+   "two": true
+  },
+  {
+   "pair": 158,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 159,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 160,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 161,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 162,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 163,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 164,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 165,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 166,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 167,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 168,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 169,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 170,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 171,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 172,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 173,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 174,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 175,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 176,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 177,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 178,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 179,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 180,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 181,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 182,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 183,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 184,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 185,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 186,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 187,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 188,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 189,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 190,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 191,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 192,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 193,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 194,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 195,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 196,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 197,
+   "one": false,
+   "two": false
+  },
+  {
+   "pair": 198,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 199,
+   "one": true,
+   "two": true
+  },
+  {
+   "pair": 200,
+   "one": false,
+   "two": false
+  }
+ ]
+}
