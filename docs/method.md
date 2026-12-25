@@ -345,7 +345,13 @@ Every run on these machines is listed here, whatever comes of it. These tests ra
 | [51631372800](https://github.com/Aman4563/said-and-heard/actions/runs/51631372800) | Made the same tuned model three times on each processor, with made-up grades |
 | [51644569519](https://github.com/Aman4563/said-and-heard/actions/runs/51644569519) | Ran the same 8-bit files on both processors, without any grade |
 
-The tuning itself has not been started yet.
+The tuning itself is run [51662440922](https://github.com/Aman4563/said-and-heard/actions/runs/51662440922),
+the only one that was started from a commit on main:
+[2c0340a](https://github.com/Aman4563/said-and-heard/commit/2c0340adc85efc46023b700c511920f416cb0bee), on 24
+December 2026 (UTC). All 27 jobs were complete at the first attempt. They took 17.8 machine-hours, and one
+tuned model took 40 to 51 minutes and at most 2.8 GB. Of the 18 tuned models, 14 were made on a Neoverse-N2 and
+4 on a Neoverse-V3. The untuned model gave the same values from the published 8-bit file and from the one made
+here, for all 7,502 points. The [list of marks](../eval/marks.lock.json) was committed before the comparison.
 
 #### Corrections before the tuning
 
