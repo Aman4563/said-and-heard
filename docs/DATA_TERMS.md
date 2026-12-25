@@ -33,4 +33,4 @@ Two models are downloaded to `.cache/` when they are needed. They are not in thi
 | `nli-small` | [cross-encoder/nli-deberta-v3-small](https://huggingface.co/cross-encoder/nli-deberta-v3-small) | Apache-2.0 |
 
 A model that is [tuned](method.md#tuning) here has also learned from the graded answers above, which are under
-CC BY 4.0. No tuned model is published yet.
+CC BY 4.0. No tuned model is published.

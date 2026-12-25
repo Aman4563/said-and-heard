@@ -169,9 +169,9 @@ These six files are not used in the [comparison](#where-it-runs).
 
 ### Tuning
 
-`nli-xsmall` was tuned on the development answers first. How well the tuned model agrees with people is with
-the [results](results.md) too. The code now tunes `nli-small` in the same way, for the one further attempt
-that the [rule](#what-the-tuned-model-has-to-reach) allows.
+`nli-xsmall` was tuned on the development answers first. `nli-small` followed in the same way, as the one further
+attempt that the [rule](#what-the-tuned-model-has-to-reach) allows. How well both agree with people is with the
+[results](results.md) too. They fell short of the goals, so nothing more is tuned.
 
 **What it learns from.** Only the grades that people gave to whole answers. No AI label is used. The values
 of an answer's points are summed as in marking, but without turning them into yes or no first. The loss is
@@ -229,7 +229,7 @@ hand. It refuses code that is not on main.
 #### What the tuned model has to reach
 
 This was published on 24 December 2026, before a tuned model had marked an answer. The untuned models had
-been compared with people's grades by then. On 25 December it was made more exact, still
+been compared with people's grades by then. Later that day (UTC) it was made more exact, still
 [before the tuning](#corrections-before-the-tuning). The result will be published either way.
 
 The tuned model has to reach both of these:
@@ -296,13 +296,14 @@ the checks, because the checks are only there to find out whether the limit of t
 
 **If several models pass,** the practice tool will use the one with the smaller download. An `nli-xsmall`
 (87 MB) counts as smaller than an `nli-small` (173 MB), and a tuned model as the same size as the untuned one.
-At the same size, it will use the one with the higher rank agreement with people.
+At the same size, it will use the one with the higher rank agreement with people. (None passed, so there is no
+such tool.)
 
-There is no code yet for the 45 models. It is written only if they are needed.
+There is no code for the 45 models. Neither result called for them.
 
 #### Where it runs
 
-This was fixed on 24 December 2026, before a tuned model had marked an answer. On 25 December,
+This was fixed on 24 December 2026, before a tuned model had marked an answer. Later that day (UTC),
 [before the tuning](#corrections-before-the-tuning), the limit of 60 machine-hours was changed, and the figures
 from the tests and the point about which run counts were added.
 
@@ -352,7 +353,7 @@ Every run on these machines is listed here, whatever comes of it. These tests ra
 | [51644569519](https://github.com/Aman4563/said-and-heard/actions/runs/51644569519) | Ran the same 8-bit files on both processors, without any grade |
 
 The tuning itself is run [51662440922](https://github.com/Aman4563/said-and-heard/actions/runs/51662440922),
-the only one that was started from a commit on main:
+started from a commit on main:
 [2c0340a](https://github.com/Aman4563/said-and-heard/commit/2c0340adc85efc46023b700c511920f416cb0bee), on 24
 December 2026 (UTC). All 27 jobs were complete at the first attempt. They took 17.8 machine-hours, and one
 tuned model took 40 to 51 minutes and at most 2.8 GB. Of the 18 tuned models, 14 were made on a Neoverse-N2 and
@@ -361,11 +362,22 @@ here, for all 7,502 points. The [list of marks](../eval/marks.lock.json) was com
 No more pairs had to be drawn for the readers, because each of the three models marks at least 100 of the first
 200 as covered. So the [list of later pairs](../eval/labels/more-pairs.json) is empty.
 
-The further attempt, with `nli-small` tuned, has not been started. Its run will be listed here.
+The further attempt, with `nli-small` tuned, is run
+[51702668687](https://github.com/Aman4563/said-and-heard/actions/runs/51702668687), started on 25 December 2026
+(UTC) from [373aa31](https://github.com/Aman4563/said-and-heard/commit/373aa3142416999252a223f4927d1aeecf4c051f)
+on main. All 27 jobs were complete at the first attempt. They took 30.0 machine-hours, and one tuned model took
+72 to 92 minutes and at most 5.1 GB. Of the 18 tuned models, 13 were made on a Neoverse-N2 and 5 on a
+Neoverse-V3. Length, overlap and both untuned models gave each of the 1,155 answers the same mark as in the first
+attempt. The 8-bit file of a tuned model and its 32-bit weights made the same decision on 86.3% of 1,640 points.
+In the first attempt that was 97.3%. The marks come from the 8-bit files, as before. For both runs, the figures of
+each job are in [eval/results](../eval/results). The
+[list of marks](../eval/marks-further.lock.json) was committed before the comparison.
+Again no more pairs had to be drawn for the readers, so the
+[list of later pairs](../eval/labels/more-pairs-further.json) is empty.
 
 #### Corrections before the tuning
 
-The first two were made on 24 December 2026, when no tuned model had been saved, and the others on 25 December.
+All were made on 24 December 2026 (UTC), before the tuning run started at 20:33.
 
 - **What training reads.** The training code first read the answers as they were typed, against
   the rule that every scorer reads normalised words. One run with that code had started. It ended before it
