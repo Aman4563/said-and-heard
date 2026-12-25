@@ -352,6 +352,8 @@ December 2026 (UTC). All 27 jobs were complete at the first attempt. They took 1
 tuned model took 40 to 51 minutes and at most 2.8 GB. Of the 18 tuned models, 14 were made on a Neoverse-N2 and
 4 on a Neoverse-V3. The untuned model gave the same values from the published 8-bit file and from the one made
 here, for all 7,502 points. The [list of marks](../eval/marks.lock.json) was committed before the comparison.
+No more pairs had to be drawn for the readers, because each of the three models marks at least 100 of the first
+200 as covered. So the [list of later pairs](../eval/labels/more-pairs.json) is empty.
 
 #### Corrections before the tuning
 
