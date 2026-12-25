@@ -614,6 +614,7 @@ def test_the_method_document_gives_the_settings_that_are_used() -> None:
         f"plus {tune.ANCHOR} times the mean squared distance from the untuned model's values",
         f"training sees the {words[tune.TRAIN_WINDOWS]} windows",
         f"The last {tune.LAST_LAYERS} of the model's 12 layers",
+        f"In `{tune.START}`, these are {tune.LAST_LAYERS} of 6 layers",
         f"The learning rate is {tune.LR:g}, and".replace("e-0", "e-"),
         f"each answer is seen {tune.EPOCHS} times",
         f"{words[len(tune.SEEDS)]} models that differ only in the random seed, so there are {fits}",
@@ -1008,6 +1009,10 @@ def twice(root: Path) -> Path:
     return new
 
 
+SAME = "answers with the same mark and points as before"
+WARNING = "::warning::Not all marks and points are the same as in the first attempt"
+
+
 def as_before(folder: Path, capsys: pytest.CaptureFixture[str]) -> str:
     """The step never fails: the marks have to be saved in any case."""
     assert tune.main(["as-before", str(folder)]) == 0
@@ -1018,7 +1023,7 @@ def as_before(folder: Path, capsys: pytest.CaptureFixture[str]) -> str:
 def test_equal_marks_are_counted(twice: Path, capsys: pytest.CaptureFixture[str]) -> None:
     said = as_before(twice, capsys)
     for name in ("length", "overlap", "nli-xsmall", "nli-small"):
-        assert f"{name}: 2 of 2 answers marked as in the first attempt\n" in said
+        assert f"{name}: 2 of 2 {SAME}\n" in said
     assert "::warning::" not in said
     assert "All of them are the same as in the first attempt." in said
 
@@ -1026,9 +1031,9 @@ def test_equal_marks_are_counted(twice: Path, capsys: pytest.CaptureFixture[str]
 def test_a_changed_mark_is_said_clearly(twice: Path, capsys: pytest.CaptureFixture[str]) -> None:
     scorer_file(twice, "nli-small", {"a": 0.25, "b": 0.5})
     said = as_before(twice, capsys)
-    assert "nli-small: 1 of 2 answers marked as in the first attempt\n" in said
+    assert f"nli-small: 1 of 2 {SAME}\n" in said
     assert "nli-xsmall: 2 of 2 answers" in said
-    assert "::warning::Not all marks are the same as in the first attempt: nli-small." in said
+    assert f"{WARNING}: nli-small." in said
     assert "0.5" not in said
 
 
@@ -1036,7 +1041,7 @@ def test_other_cut_offs_are_said_too(twice: Path, capsys: pytest.CaptureFixture[
     path = twice / "overlap.json"
     path.write_text(path.read_text().replace('{"1": 0.5}', '{"1": 0.6}'))
     said = as_before(twice, capsys)
-    assert "overlap: 2 of 2 answers marked as in the first attempt, other cut-offs\n" in said
+    assert f"overlap: 2 of 2 {SAME}, other cut-offs\n" in said
     assert "::warning::" in said
 
 
@@ -1049,4 +1054,4 @@ def test_a_missing_file_of_marks_is_said_clearly(
     said = as_before(twice, capsys)
     assert "length: not compared, as a file of marks is missing\n" in said
     assert "overlap: 2 of 2 answers" in said
-    assert "::warning::Not all marks are the same as in the first attempt: length." in said
+    assert f"{WARNING}: length." in said

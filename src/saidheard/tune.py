@@ -619,7 +619,9 @@ def _apart(points: Sequence[tuple[float, bool]]) -> str:
 
 
 def as_before(folder: Path) -> list[str]:
-    """Say how many answers each scorer that is not tuned marked as in the first attempt.
+    """Say for how many answers each scorer that is not tuned gave what it gave the first time.
+
+    An answer counts if its mark and every point's value, decision and window are the same.
 
     This shows counts only, no mark, no grade and no agreement with people.
     """
@@ -634,7 +636,7 @@ def as_before(folder: Path) -> list[str]:
         one, two = ({x["answer_id"]: x for x in saved["answers"]} for saved in (first, now))
         every = one.keys() | two.keys()
         same = sum(one.get(answer) == two.get(answer) for answer in every)
-        line = f"{name}: {same} of {len(every)} answers marked as in the first attempt"
+        line = f"{name}: {same} of {len(every)} answers with the same mark and points as before"
         cutoffs = first.get("cutoffs") == now.get("cutoffs")
         lines.append(line if cutoffs else f"{line}, other cut-offs")
         if same < len(every) or not cutoffs:
@@ -642,7 +644,7 @@ def as_before(folder: Path) -> list[str]:
     if others:
         # GitHub shows such a line at the top of the run.
         lines.append(
-            "::warning::Not all marks are the same as in the first attempt: "
+            "::warning::Not all marks and points are the same as in the first attempt: "
             f"{', '.join(others)}. The new marks are saved as they are."
         )
     else:
