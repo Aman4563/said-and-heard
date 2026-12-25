@@ -90,7 +90,8 @@ while the marking schemes were written, before any model marked an answer. No ot
   `perfect-clock-encoding`, 2 for `connection-choice`, 0.5 for `duplicate-why`, and 1 for the
   others.
 - **Ranked.** A question is ranked if at least 10 answers are below full marks. If almost everyone was
-  right, there is no order to compare. The others are still used to test hearing.
+  right, there is no order to compare. The others were meant for tests of hearing, which the work
+  didn't reach.
 - **Similar questions.** Questions on one topic stay on one side: the two TCP questions,
   multicast trees, IPv6 and SDN. On the development side they also share a fold. The two TCP
   questions are nearly the same, so they count as one when questions are resampled.

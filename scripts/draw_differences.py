@@ -133,7 +133,8 @@ def draw(look: Mapping[str, str], root: Path = ROOT) -> str:
         text(
             16,
             height - 12,
-            "Goal: the dot at +0.10 or more, and the whole line right of 0.",
+            "Goal 1 needs both panels: dot at +0.10 or more, whole line right of 0."
+            " Goal 2 is not drawn.",
             look["soft"],
             13,
         ),

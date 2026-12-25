@@ -53,5 +53,5 @@
 <circle cx="395.7" cy="415" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="624" y="420" fill="#191919" font-size="14" text-anchor="end">+0.11</text>
 <text x="16" y="486" fill="#5c5c5c" font-size="13">Dot: difference in rank agreement with people. Line: 95% interval.</text>
-<text x="16" y="504" fill="#5c5c5c" font-size="13">Goal: the dot at +0.10 or more, and the whole line right of 0.</text>
+<text x="16" y="504" fill="#5c5c5c" font-size="13">Goal 1 needs both panels: dot at +0.10 or more, whole line right of 0. Goal 2 is not drawn.</text>
 </svg>

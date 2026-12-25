@@ -1,0 +1,38 @@
+Run 51662440922 on GitHub's ubuntu-24.04-arm machines. GitHub deletes its logs after a while, so this is kept here.
+
+What its last job, marks, printed about the files, unchanged:
+nli-xsmall: 1584 of 1640 points the same
+nli-small: 1331 of 1640 points the same
+untuned, published file and own export, 40 answers: 257 points, median difference 0.0000, 100.0% at most 0.05 apart, 100.0% with the same decision
+untuned, published file and own export, all answers: 7502 points, median difference 0.0000, 100.0% at most 0.05 apart, 100.0% with the same decision
+tuned, 8 bits and 32 bits, the sample: 1640 points, median difference 0.0096, 83.4% at most 0.05 apart, 97.3% with the same decision
+
+Its jobs, from GitHub's records and the jobs' own logs: name, minutes, most memory in GB, processor
+export | 31 | 2.41 | Neoverse-N2
+fold 1, seed 1 | 42 | 2.66 | Neoverse-N2
+fold 1, seed 2 | 43 | 2.65 | Neoverse-N2
+fold 1, seed 3 | 44 | 2.66 | Neoverse-N2
+fold 2, seed 1 | 41 | 2.65 | Neoverse-V3
+fold 2, seed 2 | 45 | 2.70 | Neoverse-N2
+fold 2, seed 3 | 40 | 2.68 | Neoverse-V3
+fold 3, seed 1 | 45 | 2.64 | Neoverse-N2
+fold 3, seed 2 | 46 | 2.80 | Neoverse-N2
+fold 3, seed 3 | 44 | 2.68 | Neoverse-N2
+fold 4, seed 1 | 51 | 2.78 | Neoverse-N2
+fold 4, seed 2 | 49 | 2.63 | Neoverse-N2
+fold 4, seed 3 | 50 | 2.65 | Neoverse-N2
+fold 5, seed 1 | 48 | 2.66 | Neoverse-N2
+fold 5, seed 2 | 48 | 2.68 | Neoverse-N2
+fold 5, seed 3 | 48 | 2.67 | Neoverse-N2
+fold 6, seed 1 | 40 | 2.67 | Neoverse-V3
+fold 6, seed 2 | 45 | 2.66 | Neoverse-N2
+fold 6, seed 3 | 41 | 2.78 | Neoverse-V3
+marks | 3 | 0.25 | Neoverse-N2
+nli-small | 29 | 0.63 | Neoverse-N2
+nli-small-full | 41 | 1.06 | Neoverse-N2
+nli-small-typed | 30 | 0.65 | Neoverse-N2
+nli-xsmall | 23 | 0.58 | Neoverse-V3
+nli-xsmall-full | 32 | 0.89 | Neoverse-N2
+nli-xsmall-typed | 30 | 0.58 | Neoverse-N2
+prepare | 38 | 1.41 | Neoverse-N2
+Together 17.8 machine-hours

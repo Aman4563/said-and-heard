@@ -1,7 +1,7 @@
 [project]
 name = "said-and-heard"
 version = "0.1.0"
-description = "Mark spoken networking answers point by point, and measure what mishearing changes."
+description = "Test whether small models can mark short exam answers point by point."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

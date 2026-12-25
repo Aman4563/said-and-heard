@@ -229,7 +229,7 @@ hand. It refuses code that is not on main.
 #### What the tuned model has to reach
 
 This was published on 24 December 2026, before a tuned model had marked an answer. The untuned models had
-been compared with people's grades by then. On 25 December it was made more exact, still
+been compared with people's grades by then. Later that day (UTC) it was made more exact, still
 [before the tuning](#corrections-before-the-tuning). The result will be published either way.
 
 The tuned model has to reach both of these:
@@ -296,13 +296,14 @@ the checks, because the checks are only there to find out whether the limit of t
 
 **If several models pass,** the practice tool will use the one with the smaller download. An `nli-xsmall`
 (87 MB) counts as smaller than an `nli-small` (173 MB), and a tuned model as the same size as the untuned one.
-At the same size, it will use the one with the higher rank agreement with people.
+At the same size, it will use the one with the higher rank agreement with people. (None passed, so there is no
+such tool.)
 
 There is no code for the 45 models. Neither result called for them.
 
 #### Where it runs
 
-This was fixed on 24 December 2026, before a tuned model had marked an answer. On 25 December,
+This was fixed on 24 December 2026, before a tuned model had marked an answer. Later that day (UTC),
 [before the tuning](#corrections-before-the-tuning), the limit of 60 machine-hours was changed, and the figures
 from the tests and the point about which run counts were added.
 
@@ -368,14 +369,15 @@ on main. All 27 jobs were complete at the first attempt. They took 30.0 machine-
 72 to 92 minutes and at most 5.1 GB. Of the 18 tuned models, 13 were made on a Neoverse-N2 and 5 on a
 Neoverse-V3. Length, overlap and both untuned models gave each of the 1,155 answers the same mark as in the first
 attempt. The 8-bit file of a tuned model and its 32-bit weights made the same decision on 86.3% of 1,640 points.
-In the first attempt that was 97.3%. The marks come from the 8-bit files, as before. The
+In the first attempt that was 97.3%. The marks come from the 8-bit files, as before. For both runs, the figures of
+each job are in [eval/results](../eval/results). The
 [list of marks](../eval/marks-further.lock.json) was committed before the comparison.
 Again no more pairs had to be drawn for the readers, so the
 [list of later pairs](../eval/labels/more-pairs-further.json) is empty.
 
 #### Corrections before the tuning
 
-The first two were made on 24 December 2026, when no tuned model had been saved, and the others on 25 December.
+All were made on 24 December 2026 (UTC), before the tuning run started at 20:33.
 
 - **What training reads.** The training code first read the answers as they were typed, against
   the rule that every scorer reads normalised words. One run with that code had started. It ended before it

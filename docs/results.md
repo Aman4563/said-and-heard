@@ -8,7 +8,7 @@ people's grades by then.
 
 **The work stops here.** The first comparison judged three models. As all three fell short, the
 [rule](method.md#what-the-tuned-model-has-to-reach) allowed one further attempt, with `nli-small` tuned in the
-same way. It fell short too, and there is no third.
+same way, and no third. It fell short too. With no model reaching the goals, there is nothing to build on.
 
 | Model | Goal 1: rank agreement with people | Goal 2: "covered" marks that two AI readers from the same maker both accept |
 |---|---|---|
@@ -45,18 +45,27 @@ The two AI readers from the same maker gave the same label for 197 of the 200 pa
 rule asks for at least 0.6. Because they share a maker, this doesn't show that their labels are right.
 
 The 98.3% intervals were chosen when three models were to be tried. Here they are given for the fourth as well.
-The 95% ones decide. The checks for the two tuned models are in the outputs below. Neither model reaches both
-goals, so no check can rescue it.
+The 95% ones decide. The checks for the two tuned models are in the outputs below. Neither tuned model reaches
+either goal, so the checks can't change the result.
 
 ### Limits
 
-- **The test is small.** These are 1,155 typed answers to the 12 development questions. Rank agreement is
-  averaged over the 10 that are ranked, and the two TCP questions count as one. The intervals against length
-  reach 0.14 to 0.16 to each side. So a model that really is 0.10 better could have missed the first goal by
-  chance, and these results don't show that no model of this size can reach it.
-- **The marks come from 8-bit files,** because a browser would load those. For `nli-small-tuned`, the 8-bit file
-  and the 32-bit weights made the same decision on 86.3% of 1,640 points, for `nli-xsmall-tuned` on 97.3%. How
-  well the 32-bit weights would have marked was not measured.
+- **The test is small.** These are 1,155 typed answers to the 12 development questions. Rank agreement is averaged
+  over the 10 ranked questions, the two TCP ones counted as one (9 units). The intervals against length reach 0.14
+  to 0.16 to each side. So to put its interval above zero, a model had to come out about 0.14 ahead of length or
+  more, not 0.10. A model that really is 0.10 better could easily have missed. Every 95% interval for the second
+  goal includes 80% too. These results don't show that no model of this size can reach the goals.
+- **Tuning was not shown to help.** Tuned minus untuned is 0.040 (−0.043 to 0.127) for `nli-xsmall` and 0.042
+  (−0.051 to 0.126) for `nli-small`.
+- **Capitals and punctuation are missing.** Every scorer read the answers in lower case and without punctuation, as
+  a machine that listens would write them. On the text as typed, run only for comparison, `nli-xsmall` reached
+  0.456 and `nli-small` 0.317.
+- **The tuned models depend on their own cut-offs.** At those of the untuned model, they fall below length, by 0.243
+  and 0.286.
+- **The marks come from 8-bit files,** because a browser would load those. None was run in a browser. On the same
+  1,640 points, the 8-bit file and the full weights made the same decision this often: `nli-xsmall` 96.6%,
+  `nli-small` 81.2%, `nli-xsmall-tuned` 97.3%, `nli-small-tuned` 86.3%. How well the full weights would have marked
+  was not measured.
 - A tuned model's cut-offs can depend indirectly on the grades of the answers that they are used for. The
   [method](method.md#tuning) says why.
 - The locked questions stay shut. No model has marked their answers.
@@ -71,21 +80,30 @@ goals, so no check can rescue it.
 | Its 18 tuned models | 14 made on a Neoverse-N2, 4 on a Neoverse-V3 | 13 made on a Neoverse-N2, 5 on a Neoverse-V3 |
 | Marks: IDs, numbers and hashes, without the answers and their grades | [marks](../eval/marks/51662440922), [list](../eval/marks.lock.json) | [marks](../eval/marks/51702668687), [list](../eval/marks-further.lock.json) |
 | Labels of the readers | [labels](../eval/labels/labels.json) | [the same 200](../eval/labels/labels-further.json) |
-| Marks, pairs and labels committed at | [6cf30f6](https://github.com/Aman4563/said-and-heard/commit/6cf30f69a96e8d2463d192e8b91a538ade0d0145) | [491c3c8](https://github.com/Aman4563/said-and-heard/commit/491c3c8e8bbda264f15054e5c77fc01afc253bfa) |
+| Pairs, labels and the list of the marks' hashes committed at | [6cf30f6](https://github.com/Aman4563/said-and-heard/commit/6cf30f69a96e8d2463d192e8b91a538ade0d0145) | [491c3c8](https://github.com/Aman4563/said-and-heard/commit/491c3c8e8bbda264f15054e5c77fc01afc253bfa) |
 | Compared once, after that, on 25 December 2026 (UTC) | at 00:52 | at 07:24 |
+| Time, memory and processor of each job | [machines](../eval/results/run-51662440922-machines.txt) | [machines](../eval/results/run-51702668687-machines.txt) |
 | What it printed, unchanged | [output](../eval/results/run-51662440922.txt) | [output](../eval/results/run-51702668687.txt) |
 
+The marks themselves were published after each comparison. Their hashes match the list that was made before it.
 Length, overlap and both untuned models gave every answer the same mark in both runs. This page rounds the six
-decimals of the outputs, and a test holds it to them.
+decimals of the outputs, and a test holds the tables to them.
 
 ### To repeat them
 
-The code here repeats the further attempt. For the first comparison, use commit
-[cb62b84](https://github.com/Aman4563/said-and-heard/commit/cb62b84bffaef8d52219d0503d79df122aa7a4fc) and the
-marks in `eval/marks/51662440922`.
+The code here repeats the further attempt's comparison. Only the line that names the commit is different.
 
 ```sh
 uv sync
 uv run saidheard data
 uv run python -m saidheard.results eval/marks/51702668687
+```
+
+For the first one, use the code of its time:
+
+```sh
+git checkout cb62b84
+uv sync
+uv run saidheard data
+uv run python -m saidheard.results eval/marks/51662440922
 ```

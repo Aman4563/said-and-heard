@@ -1,0 +1,43 @@
+Run 51702668687 on GitHub's ubuntu-24.04-arm machines. GitHub deletes its logs after a while, so this is kept here.
+
+What its last job, marks, printed about the files, unchanged:
+nli-xsmall: 1584 of 1640 points the same
+nli-small: 1331 of 1640 points the same
+untuned, published file and own export, 40 answers: 257 points, median difference 0.0000, 100.0% at most 0.05 apart, 100.0% with the same decision
+untuned, published file and own export, all answers: 7502 points, median difference 0.0000, 100.0% at most 0.05 apart, 100.0% with the same decision
+tuned, 8 bits and 32 bits, the sample: 1640 points, median difference 0.0363, 58.0% at most 0.05 apart, 86.3% with the same decision
+length: 1155 of 1155 answers with the same mark and points as before
+overlap: 1155 of 1155 answers with the same mark and points as before
+nli-xsmall: 1155 of 1155 answers with the same mark and points as before
+nli-small: 1155 of 1155 answers with the same mark and points as before
+All of them are the same as in the first attempt.
+
+Its jobs, from GitHub's records and the jobs' own logs: name, minutes, most memory in GB, processor
+export | 29 | 4.06 | Neoverse-N2
+fold 1, seed 1 | 86 | 4.62 | Neoverse-N2
+fold 1, seed 2 | 86 | 4.84 | Neoverse-N2
+fold 1, seed 3 | 87 | 4.66 | Neoverse-N2
+fold 2, seed 1 | 90 | 4.63 | Neoverse-N2
+fold 2, seed 2 | 92 | 4.65 | Neoverse-N2
+fold 2, seed 3 | 90 | 4.65 | Neoverse-N2
+fold 3, seed 1 | 80 | 4.66 | Neoverse-V3
+fold 3, seed 2 | 85 | 4.72 | Neoverse-N2
+fold 3, seed 3 | 84 | 4.62 | Neoverse-N2
+fold 4, seed 1 | 72 | 4.75 | Neoverse-V3
+fold 4, seed 2 | 74 | 4.48 | Neoverse-N2
+fold 4, seed 3 | 76 | 4.75 | Neoverse-N2
+fold 5, seed 1 | 91 | 5.14 | Neoverse-N2
+fold 5, seed 2 | 90 | 4.66 | Neoverse-N2
+fold 5, seed 3 | 84 | 4.65 | Neoverse-V3
+fold 6, seed 1 | 83 | 4.66 | Neoverse-V3
+fold 6, seed 2 | 87 | 4.64 | Neoverse-N2
+fold 6, seed 3 | 82 | 4.65 | Neoverse-V3
+marks | 2 | 0.25 | Neoverse-V3
+nli-small | 25 | 0.64 | Neoverse-V3
+nli-small-full | 39 | 1.07 | Neoverse-N2
+nli-small-typed | 27 | 0.64 | Neoverse-V3
+nli-xsmall | 32 | 0.56 | Neoverse-N2
+nli-xsmall-full | 32 | 0.89 | Neoverse-N2
+nli-xsmall-typed | 34 | 0.57 | Neoverse-N2
+prepare | 61 | 1.89 | Neoverse-N2
+Together 30.0 machine-hours
