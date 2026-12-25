@@ -4,7 +4,7 @@ When a machine marks a spoken answer, how much of the mark comes from what you s
 
 It is being built to mark short spoken answers point by point, show the words behind each mark, and measure how many marks change only because the machine misheard.
 
-**In development.** Scorers for typed answers are here, but there are no results yet, and nothing listens to speech yet.
+**In development.** Scorers for typed answers are here, and nothing listens to speech yet. None of the three models that were compared reached the [goals](docs/results.md).
 
 ## What is here today
 
