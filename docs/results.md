@@ -62,3 +62,6 @@ The comparison was run once, on 25 December 2026 at 00:52 UTC. The list of marks
 [labels](../eval/labels/labels.json) had all been committed by then, at
 [6cf30f6](https://github.com/Aman4563/said-and-heard/commit/6cf30f69a96e8d2463d192e8b91a538ade0d0145). Its
 [output](../eval/results/run-51662440922.txt) is here as it was printed, with six decimals. This page rounds them.
+
+The code has since moved on to the further attempt. To repeat the first comparison, use commit
+[cb62b84](https://github.com/Aman4563/said-and-heard/commit/cb62b84bffaef8d52219d0503d79df122aa7a4fc).

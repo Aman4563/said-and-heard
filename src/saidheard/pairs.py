@@ -28,8 +28,8 @@ MODELS = (*marks.SCORERS[2:], tune.TUNED)
 ENOUGH = 100
 """How many of these marks have to be labelled for each model."""
 MORE_SEED = 20261224
-MORE_PATH = "eval/labels/more-pairs.json"
-LABELS = "eval/labels/labels.json"
+MORE_PATH = "eval/labels/more-pairs-further.json"
+LABELS = "eval/labels/labels-further.json"
 
 Key = tuple[str, str, str]
 """A question, one of its points and one of its answers."""

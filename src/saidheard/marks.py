@@ -36,7 +36,7 @@ from saidheard.score import (
     total,
 )
 
-SEAL = "eval/marks.lock.json"
+SEAL = "eval/marks-further.lock.json"
 TYPED = "-typed"
 """Ends the name of a comparison in which a model reads the answer as it was typed."""
 SCORERS = ("length", "overlap", "nli-xsmall", "nli-small")

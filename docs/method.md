@@ -160,6 +160,7 @@ uv run python -m saidheard.marks compare nli-xsmall
 
 **What is recorded.** `save` writes the SHA-256 of every file of marks to `eval/marks.lock.json`, with the
 commit, data, schemes, model file, machine and library versions behind it, and the SHA-256 of the evidence.
+(The first comparison's list has that name. The [further attempt](#runs) writes `eval/marks-further.lock.json`.)
 [marks-mac.lock.json](../eval/marks-mac.lock.json) is an older list, of six files that were made on a Mac. The
 two percentages above come from there as well. The code has changed since, so it refuses their evidence. At
 the commit that the list names, 7bebe0c, the saved evidence still gives all six files byte for byte. On 24
@@ -168,8 +169,9 @@ These six files are not used in the [comparison](#where-it-runs).
 
 ### Tuning
 
-`nli-xsmall` can also be tuned on the development answers. How well the tuned model agrees with people is
-with the [results](results.md) too.
+`nli-xsmall` was tuned on the development answers first. How well the tuned model agrees with people is with
+the [results](results.md) too. The code now tunes `nli-small` in the same way, for the one further attempt
+that the [rule](#what-the-tuned-model-has-to-reach) allows.
 
 **What it learns from.** Only the grades that people gave to whole answers. No AI label is used. The values
 of an answer's points are summed as in marking, but without turning them into yes or no first. The loss is
@@ -180,8 +182,8 @@ the untuned model's values. The second part keeps the meaning of "covered".
 ever come from two. For each point, training sees the three windows that the untuned model finds likeliest.
 Marking looks at all windows.
 
-**What changes.** The last 4 of the model's 12 layers, and the pooler and the classifier on top. Adam takes a
-step after each answer. The learning rate is 2e-5, and each answer is seen 3 times.
+**What changes.** The last 4 of the model's 12 layers, and the pooler and the classifier on top. In `nli-small`,
+these are 4 of 6 layers. Adam takes a step after each answer. The learning rate is 2e-5, and each answer is seen 3 times.
 
 **No model marks what it has learned from.** A model learns from five folds and marks the sixth. Each fold has
 three models that differ only in the random seed, so there are 18. The seed sets the order of the answers and
@@ -203,10 +205,10 @@ not, what tuning changes is measured against the untuned model in the file made 
 those marks had learned from this fold's grades, so its grades can reach its cut-off indirectly. The untuned
 scorers don't have this problem.
 
-To repeat it, after the steps above and on a commit without changes:
+To run it, after the steps above and on a commit without changes:
 
 ```sh
-uv run python -m saidheard.marks fetch nli-xsmall --full
+uv run python -m saidheard.marks fetch nli-small --full
 uv run python -m saidheard.tune prepare
 uv run python -m saidheard.tune export
 uv run python -m saidheard.tune fit --fold 1 --seed 1
@@ -216,7 +218,11 @@ uv run python -m saidheard.tune save .cache/marks
 
 `fit` is needed for each of the 6 folds with each of the seeds 1, 2 and 3. `save` writes the marks of every
 scorer, tuned or not, and refuses to run without all 18 fits. `compare` shows how close the files of a model
-are to each other. [tuning.yml](../.github/workflows/tuning.yml) does all of this on GitHub's machines, with
+are to each other. `as-before .cache/marks` counts for how many answers length, overlap and the two untuned models
+gave the same marks as in the first attempt. These commands tune `nli-small`. The first attempt, with
+`nli-xsmall`, is repeated with the code and the commands of commit
+[2c0340a](https://github.com/Aman4563/said-and-heard/commit/2c0340adc85efc46023b700c511920f416cb0bee).
+[tuning.yml](../.github/workflows/tuning.yml) does all of this on GitHub's machines, with
 one job for each fit, when a commit from main is pushed to the branch `runs/tuning`, or when it is started by
 hand. It refuses code that is not on main.
 
@@ -292,7 +298,7 @@ the checks, because the checks are only there to find out whether the limit of t
 (87 MB) counts as smaller than an `nli-small` (173 MB), and a tuned model as the same size as the untuned one.
 At the same size, it will use the one with the higher rank agreement with people.
 
-There is no code yet for the 45 models or for the further attempt. It is written only if they are needed.
+There is no code yet for the 45 models. It is written only if they are needed.
 
 #### Where it runs
 
@@ -354,6 +360,8 @@ tuned model took 40 to 51 minutes and at most 2.8 GB. Of the 18 tuned models, 14
 here, for all 7,502 points. The [list of marks](../eval/marks.lock.json) was committed before the comparison.
 No more pairs had to be drawn for the readers, because each of the three models marks at least 100 of the first
 200 as covered. So the [list of later pairs](../eval/labels/more-pairs.json) is empty.
+
+The further attempt, with `nli-small` tuned, has not been started. Its run will be listed here.
 
 #### Corrections before the tuning
 

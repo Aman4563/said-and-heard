@@ -36,11 +36,11 @@ from saidheard.windows import Window, windows
 if TYPE_CHECKING:
     import torch
 
-START = "nli-xsmall"
+START = "nli-small"
 """The model that is tuned."""
-TUNED = "nli-xsmall-tuned"
-LIKELIEST = "nli-xsmall-likeliest"
-EXPORTED = "nli-xsmall-exported"
+TUNED = f"{START}-tuned"
+LIKELIEST = f"{START}-likeliest"
+EXPORTED = f"{START}-exported"
 """The untuned model in an 8-bit file that was made here, like the files of the tuned ones."""
 
 LR = 2e-5
@@ -66,6 +66,8 @@ FOUND, FOUND_FULL = "evidence.jsonl", "full.jsonl"
 """In a fit's folder: what its 8-bit file found in its fold, and its 32 bits in a sample of it."""
 EXPORT_SAMPLE = 40
 """How many answers were set beforehand to compare the published file with one made here."""
+FIRST_MARKS = "eval/marks/51662440922"
+"""The marks of the first attempt. The scorers that are not tuned have to give the same again."""
 
 DECIDES = (*marks.DECIDES, "src/saidheard/tune.py")
 """What the evidence from these steps depends on."""
@@ -613,6 +615,43 @@ def _apart(points: Sequence[tuple[float, bool]]) -> str:
     )
 
 
+# The first attempt's marks
+
+
+def as_before(folder: Path) -> list[str]:
+    """Say for how many answers each scorer that is not tuned gave what it gave the first time.
+
+    An answer counts if its mark and every point's value, decision and window are the same.
+
+    This shows counts only, no mark, no grade and no agreement with people.
+    """
+    lines, others = [], []
+    for name in marks.SCORERS:
+        paths = [data.ROOT / FIRST_MARKS / f"{name}.json", folder / f"{name}.json"]
+        if not all(path.exists() for path in paths):
+            lines.append(f"{name}: not compared, as a file of marks is missing")
+            others.append(name)
+            continue
+        first, now = (json.loads(path.read_text(encoding="utf-8")) for path in paths)
+        one, two = ({x["answer_id"]: x for x in saved["answers"]} for saved in (first, now))
+        every = one.keys() | two.keys()
+        same = sum(one.get(answer) == two.get(answer) for answer in every)
+        line = f"{name}: {same} of {len(every)} answers with the same mark and points as before"
+        cutoffs = first.get("cutoffs") == now.get("cutoffs")
+        lines.append(line if cutoffs else f"{line}, other cut-offs")
+        if same < len(every) or not cutoffs:
+            others.append(name)
+    if others:
+        # GitHub shows such a line at the top of the run.
+        lines.append(
+            "::warning::Not all marks and points are the same as in the first attempt: "
+            f"{', '.join(others)}. The new marks are saved as they are."
+        )
+    else:
+        lines.append("All of them are the same as in the first attempt.")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m saidheard.tune", description=__doc__)
     steps = parser.add_subparsers(dest="step", required=True)
@@ -622,6 +661,8 @@ def main(argv: list[str] | None = None) -> int:
     one.add_argument("--seed", type=int, required=True, choices=SEEDS)
     steps.add_parser("export", help="run the untuned model from an 8-bit file that is made here")
     steps.add_parser("save", help="write the marks").add_argument("folder", type=Path)
+    again = steps.add_parser("as-before", help="compare saved marks with the first attempt's")
+    again.add_argument("folder", type=Path)
     steps.add_parser("compare", help="how close the files of a model are to each other")
     args = parser.parse_args(argv)
     begun = time.monotonic()
@@ -635,6 +676,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.step == "save":
             for name, entry in save(args.folder).items():
                 print(f"{name}  {entry['sha256']}")
+        elif args.step == "as-before":
+            print("\n".join(as_before(args.folder)))
         else:
             print("\n".join(compare()))
     except (data.DataError, entail.ModelError, marks.MarksError) as error:

@@ -283,11 +283,11 @@ def test_a_difference_uses_the_same_resamples_for_both(saved: Path) -> None:
 def test_the_checks_use_the_marks_they_name(saved: Path) -> None:
     cutoffs = {str(fold): 0.1 + fold / 10 for fold in range(1, 7)}
     made = compare(saved, times=20, change={tune.TUNED: {"cutoffs": cutoffs}})
-    model, start = made.scorers[tune.TUNED], made.scorers["nli-xsmall"]
+    model, start = made.scorers[tune.TUNED], made.scorers[tune.START]
     checks = {check.label.split(",")[0]: check for check in made.checks[tune.TUNED]}
     assert list(checks) == [
         "without a cut-off",
-        "at the cut-offs of nli-xsmall",
+        f"at the cut-offs of {tune.START}",
         "at its lowest cut-off",
         "at its highest cut-off",
     ]
@@ -304,7 +304,7 @@ def test_the_checks_use_the_marks_they_name(saved: Path) -> None:
 
     wanted = {
         "without a cut-off": lambda one: soft(tune.TUNED, one),
-        "at the cut-offs of nli-xsmall": lambda one: at(
+        f"at the cut-offs of {tune.START}": lambda one: at(
             start.cutoffs[made.fold_of[one.question_id]], one
         ),
         "at its lowest cut-off": lambda one: at(low, one),
@@ -377,9 +377,9 @@ def test_every_pair_needs_a_label(saved: Path, root: Path, refused: Callable[[st
     path.write_text(json.dumps({**whole, "labels": whole["labels"][:-1]}))
     refused("the labels are not for exactly the pairs that were drawn")
     path.unlink()
-    refused("labels.json is not there yet")
+    refused(f"{pairs.LABELS} is not there yet")
     (root / pairs.MORE_PATH).unlink()
-    refused("more-pairs.json is not there yet")
+    refused(f"{pairs.MORE_PATH} is not there yet")
 
 
 def test_a_model_whose_pairs_have_no_label_is_refused(saved: Path) -> None:
@@ -418,7 +418,7 @@ def test_every_scorer_has_to_be_there(
     path.write_text(json.dumps(seal))
     refused(f"no marks yet for nli-small-typed, {tune.TUNED}-s3")
     path.unlink()
-    refused("marks.lock.json is not there")
+    refused(f"{marks.SEAL} is not there")
 
 
 OTHER_RUN, OTHER_COMMIT = "51600000002/1", "d" * 40
@@ -434,6 +434,15 @@ MIXED: dict[str, tuple[str, dict[str, Any], str]] = {
     "a tuned model from another run": (
         tune.TUNED,
         {"fits": {**FITS, "f4-s2": {**FITS["f4-s2"], "run": OTHER_RUN}}},
+        "one run and one commit",
+    ),
+    "a scorer of the first attempt": (
+        "nli-xsmall",
+        {
+            "run": "51662440922/1",
+            "commit": "2c0340adc85efc46023b700c511920f416cb0bee",
+            "marked_by": "2c0340adc85efc46023b700c511920f416cb0bee",
+        },
         "one run and one commit",
     ),
     "a scorer that names no run": ("nli-small", {"run": None}, "one run and one commit"),
@@ -597,6 +606,26 @@ def test_the_number_of_words_has_to_be_that_of_the_answers(
     refused("length: a mark doesn't follow from its answer")
 
 
+def test_only_the_newly_tuned_model_is_judged(saved: Path) -> None:
+    """The untuned models are shown, as the differences are measured against them."""
+    text = results.report(compare(saved, times=20))
+    goal = text.split("5. What a model has to reach\n")[1].splitlines()
+    assert goal[0] == (
+        "Only nli-small-tuned is judged here. nli-xsmall and nli-small were judged by the first "
+        "comparison, and that result stands; they are shown because differences are measured "
+        "against them."
+    )
+    assert "nli-xsmall minus length:" in text
+
+
+def test_the_further_attempt_has_files_of_its_own() -> None:
+    """Only the first 200 pairs are shared. What the first attempt rests on is not written over."""
+    first = {"eval/marks.lock.json", "eval/labels/more-pairs.json", "eval/labels/labels.json"}
+    assert not first & set(results.USED)
+    assert pairs.PATH == "eval/labels/base-pairs.json"
+    assert set(results.USED) == {marks.SEAL, pairs.PATH, pairs.MORE_PATH, pairs.LABELS}
+
+
 # Every figure again, worked out in another way
 
 SPREAD = {tune.TUNED: {"cutoffs": {str(fold): fold / 10 for fold in range(1, 7)}}}
@@ -646,7 +675,7 @@ def test_every_difference_shows_its_own_figure_and_intervals(
     ):
         for simple in ("length", overlap):
             wanted[f"{check.label}, minus {simple}"] = (check.model, simple)
-    for start in ("nli-xsmall", tune.EXPORTED):
+    for start in (tune.START, tune.EXPORTED):
         wanted[f"{tune.TUNED} minus {start}"] = (tune.TUNED, start)
 
     shown = dict(line.split(": ") for line in section(made, 1) if ": [" in line)
@@ -664,7 +693,7 @@ def test_every_share_counts_the_marks_at_its_own_cut_offs(saved: Path, root: Pat
     made = compare(saved, change=SPREAD)
     wanted = {name: (name, made.scorers[name].cutoffs) for name in pairs.MODELS}
     for text, own in (
-        ("at the cut-offs of nli-xsmall", made.scorers["nli-xsmall"].cutoffs),
+        (f"at the cut-offs of {tune.START}", made.scorers[tune.START].cutoffs),
         ("at its lowest cut-off, 0.10", dict.fromkeys("123456", 0.1)),
         ("at its highest cut-off, 0.60", dict.fromkeys("123456", 0.6)),
     ):
@@ -742,7 +771,7 @@ def test_the_table_shows_every_scorers_own_figures(saved: Path) -> None:
 
 ORDER = """
 All marks come from run # on GitHub's machines, at commit HASH.
-SHA-256 of eval/labels/labels.json: HASH
+SHA-256 of eval/labels/labels-further.json: HASH
 This comparison was made at commit HASH.
 # answers, # units of ranked questions, # resamples.
 Tuned models by machine: # on Linux aarch64, one, # on Linux aarch64, two.
@@ -755,29 +784,29 @@ nli-xsmall minus length: [#, #]  [#, #]  #
 nli-xsmall minus overlap: [#, #]  [#, #]  #
 nli-small minus length: [#, #]  [#, #]  #
 nli-small minus overlap: [#, #]  [#, #]  #
-nli-xsmall-tuned minus length: [#, #]  [#, #]  #
-nli-xsmall-tuned minus overlap: [#, #]  [#, #]  #
+nli-small-tuned minus length: [#, #]  [#, #]  #
+nli-small-tuned minus overlap: [#, #]  [#, #]  #
 
-Checks for nli-xsmall-tuned
+Checks for nli-small-tuned
 without a cut-off, minus length: [#, #]  [#, #]  #
 without a cut-off, minus overlap without a cut-off: [#, #]  [#, #]  #
-at the cut-offs of nli-xsmall, minus length: [#, #]  [#, #]  #
-at the cut-offs of nli-xsmall, minus overlap: [#, #]  [#, #]  #
+at the cut-offs of nli-small, minus length: [#, #]  [#, #]  #
+at the cut-offs of nli-small, minus overlap: [#, #]  [#, #]  #
 at its lowest cut-off, #, minus length: [#, #]  [#, #]  #
 at its lowest cut-off, #, minus overlap: [#, #]  [#, #]  #
 at its highest cut-off, #, minus length: [#, #]  [#, #]  #
 at its highest cut-off, #, minus overlap: [#, #]  [#, #]  #
 
 What tuning changes
-nli-xsmall-tuned minus nli-xsmall: [#, #]  [#, #]  #
-nli-xsmall-tuned minus nli-xsmall-exported: [#, #]  [#, #]  #
+nli-small-tuned minus nli-small: [#, #]  [#, #]  #
+nli-small-tuned minus nli-small-exported: [#, #]  [#, #]  #
 
 #. "Covered" marks that two AI readers from the same maker both accept
 LIMIT
 nli-xsmall: SHARE
 nli-small: SHARE
-nli-xsmall-tuned: SHARE
-Check, at the cut-offs of nli-xsmall: SHARE
+nli-small-tuned: SHARE
+Check, at the cut-offs of nli-small: SHARE
 Check, at its lowest cut-off, #: SHARE
 Check, at its highest cut-off, #: SHARE
 
