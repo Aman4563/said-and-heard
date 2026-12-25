@@ -8,7 +8,7 @@ people's grades by then.
 
 **The work stops here.** The first comparison judged three models. As all three fell short, the
 [rule](method.md#what-the-tuned-model-has-to-reach) allowed one further attempt, with `nli-small` tuned in the
-same way, and no third. It fell short too. With no model reaching the goals, there is nothing to build on.
+same way, and no third. It fell short too. With no model reaching the goals, there is no model to build the coach on.
 
 | Model | Goal 1: rank agreement with people | Goal 2: "covered" marks that two AI readers from the same maker both accept |
 |---|---|---|
@@ -57,8 +57,8 @@ either goal, so the checks can't change the result.
   goal includes 80% too. These results don't show that no model of this size can reach the goals.
 - **Tuning was not shown to help.** Tuned minus untuned is 0.040 (−0.043 to 0.127) for `nli-xsmall` and 0.042
   (−0.051 to 0.126) for `nli-small`.
-- **Capitals and punctuation are missing.** Every scorer read the answers in lower case and without punctuation, as
-  a machine that listens would write them. On the text as typed, run only for comparison, `nli-xsmall` reached
+- **Capitals and punctuation are missing.** Every scorer read the answers in lower case and without punctuation,
+  keeping only what a listener could hear. On the text as typed, run only for comparison, `nli-xsmall` reached
   0.456 and `nli-small` 0.317.
 - **The tuned models depend on their own cut-offs.** At those of the untuned model, they fall below length, by 0.243
   and 0.286.
