@@ -382,7 +382,7 @@ def report(comparison: Comparison) -> str:
     lines += ["", f'2. "Covered" marks that {READERS} both accept', LIMIT, *_accepted(comparison)]
     lines += ["", f"3. How far {READERS} agree", *_readers(comparison)]
     lines += ["", "4. All scorers, by question", LIMIT, *_table(comparison)]
-    lines += ["", "5. What a model has to reach", *_goal()]
+    lines += ["", "5. What a model has to reach", _judged(), *_goal()]
     return "\n".join(lines) + "\n"
 
 
@@ -447,6 +447,15 @@ def _table(comparison: Comparison) -> list[str]:
         label = f"{name} (comparison only)" if scorer.made["comparison_only"] else name
         lines.append(" | ".join([label, *each, mean, kappa]))
     return lines
+
+
+def _judged() -> str:
+    """Which models the goals are asked of. The others were asked in the first comparison."""
+    others = " and ".join(marks.SCORERS[2:])
+    return (
+        f"Only {' and '.join(TUNED)} is judged here. {others} were judged by the first comparison, "
+        "and that result stands; they are shown because differences are measured against them."
+    )
 
 
 def _goal() -> list[str]:

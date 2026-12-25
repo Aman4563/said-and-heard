@@ -18,7 +18,7 @@ LEAVES = (
     r"\.cache/evidence/(nli-[a-z-]+|overlap|\$\{\{ matrix\.file \}\})\.jsonl",
     r"\.cache/tuned/f\$\{\{ matrix\.fold \}\}-s\$\{\{ matrix\.seed \}\}/(evidence|full)\.jsonl",
     r"\.cache/marks/\*\.json",
-    r"eval/marks\.lock\.json",
+    re.escape(marks.SEAL),
 )
 """Every file that a job may upload. All hold IDs, numbers and hashes only."""
 NEEDED = "steps.ready.outputs.needed == 'yes'"
@@ -104,6 +104,25 @@ def test_every_fold_and_seed_and_every_scorer_has_a_job() -> None:
     for name in entail.models():
         wanted[marks.label(name, entail.FULL)] = (f"{name} --full", f"{name} --full")
     assert untuned == wanted
+
+
+def test_the_tuning_jobs_are_for_the_model_that_is_tuned() -> None:
+    fetched = {
+        name: JOBS[name]["steps"][1]["with"].get("models") for name in ("prepare", "export", "fit")
+    }
+    assert set(fetched.values()) == {f"{tune.START} --full"}
+    text = str({name: JOBS[name] for name in ("prepare", "export", "fit", "marks")})
+    assert set(re.findall(r"nli-[a-z]+(?=-likeliest|-exported|-tuned)", text)) == {tune.START}
+    # The marks job compares the files of every untuned model, and asks for the first attempt's
+    # marks to come out again. Both are about the untuned models, so both name more than one.
+    runs = [step["run"] for step in JOBS["marks"]["steps"] if "run" in step]
+    compared = [run.split()[-1] for run in runs if "saidheard.marks compare" in run]
+    assert compared == list(entail.models())
+    saved, again = (
+        runs.index(f"uv run python -m saidheard.tune {step} .cache/marks")
+        for step in ("save", "as-before")
+    )
+    assert saved < again
 
 
 def test_only_numbers_leave_a_machine_and_only_when_a_job_is_done() -> None:

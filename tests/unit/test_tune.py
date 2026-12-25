@@ -125,6 +125,13 @@ def examples(some: Sequence[data.Answer], chances: tune.Chances = look_up) -> li
     return tune.training_examples(some, SCHEMES, prepared)
 
 
+def test_nli_small_is_tuned_and_every_name_follows_from_it() -> None:
+    assert tune.START == "nli-small"
+    assert f"{tune.START}-tuned" == tune.TUNED
+    assert f"{tune.START}-likeliest" == tune.LIKELIEST
+    assert f"{tune.START}-exported" == tune.EXPORTED
+
+
 # The loss
 
 
@@ -791,7 +798,7 @@ def test_learning_needs_the_likeliest_windows_of_every_answer(
     quick: Parts, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert fit(1, 1) == 1
-    assert "nli-xsmall-likeliest: no evidence yet" in capsys.readouterr().err
+    assert f"{tune.LIKELIEST}: no evidence yet" in capsys.readouterr().err
     run("prepare")
     path = marks.evidence_path(tune.LIKELIEST)
     whole = path.read_text()
@@ -979,3 +986,67 @@ def test_one_real_fit(pinned: Path, home: Path, monkeypatch: pytest.MonkeyPatch)
         assert {one.answer_id: list(one.found) for one in saved} == again
     untuned = tune.export_int8(entail.torch_model(home), home, pinned / ".cache/untuned")
     assert entail.digest(untuned) != done.head["file"]
+
+
+# Marks that have to come out as in the first attempt
+
+
+def scorer_file(folder: Path, name: str, marks_of: dict[str, float]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    entries = [{"answer_id": one, "mark": mark} for one, mark in marks_of.items()]
+    body = {"commit": folder.name, "cutoffs": {"1": 0.5}, "answers": entries}
+    (folder / f"{name}.json").write_text(json.dumps(body))
+
+
+@pytest.fixture
+def twice(root: Path) -> Path:
+    """The same marks in both attempts, made from another commit. Returns the new folder."""
+    new = root / ".cache/marks"
+    for folder in (root / tune.FIRST_MARKS, new):
+        for name in marks.SCORERS:
+            scorer_file(folder, name, {"a": 0.25, "b": 0.75})
+    return new
+
+
+def as_before(folder: Path, capsys: pytest.CaptureFixture[str]) -> str:
+    """The step never fails: the marks have to be saved in any case."""
+    assert tune.main(["as-before", str(folder)]) == 0
+    # The last line says how long the step took and how much memory, as for every step.
+    return capsys.readouterr().out.rsplit("as-before: ", 1)[0]
+
+
+def test_equal_marks_are_counted(twice: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    said = as_before(twice, capsys)
+    for name in ("length", "overlap", "nli-xsmall", "nli-small"):
+        assert f"{name}: 2 of 2 answers marked as in the first attempt\n" in said
+    assert "::warning::" not in said
+    assert "All of them are the same as in the first attempt." in said
+
+
+def test_a_changed_mark_is_said_clearly(twice: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    scorer_file(twice, "nli-small", {"a": 0.25, "b": 0.5})
+    said = as_before(twice, capsys)
+    assert "nli-small: 1 of 2 answers marked as in the first attempt\n" in said
+    assert "nli-xsmall: 2 of 2 answers" in said
+    assert "::warning::Not all marks are the same as in the first attempt: nli-small." in said
+    assert "0.5" not in said
+
+
+def test_other_cut_offs_are_said_too(twice: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = twice / "overlap.json"
+    path.write_text(path.read_text().replace('{"1": 0.5}', '{"1": 0.6}'))
+    said = as_before(twice, capsys)
+    assert "overlap: 2 of 2 answers marked as in the first attempt, other cut-offs\n" in said
+    assert "::warning::" in said
+
+
+@pytest.mark.parametrize("attempt", ["first", "further"])
+def test_a_missing_file_of_marks_is_said_clearly(
+    twice: Path, root: Path, capsys: pytest.CaptureFixture[str], attempt: str
+) -> None:
+    folder = root / tune.FIRST_MARKS if attempt == "first" else twice
+    (folder / "length.json").unlink()
+    said = as_before(twice, capsys)
+    assert "length: not compared, as a file of marks is missing\n" in said
+    assert "overlap: 2 of 2 answers" in said
+    assert "::warning::Not all marks are the same as in the first attempt: length." in said
