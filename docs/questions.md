@@ -4,8 +4,9 @@ The questions and graded answers come from the Short Answer Feedback (SAF) set o
 networks. It has 31 questions and 2,981 answers, graded by people. See the
 [data terms](DATA_TERMS.md) for the source and its licence.
 
-24 questions are used. 12 are for development and 12 are locked: their answers stay unread by any
-model until the plan for the final test is committed. The names below are ours. The file
+24 questions are used. 12 are for development and 12 are locked: no model was to mark their answers before
+the plan for a final test was committed. The work [stopped](results.md) before that, so none has. The names below
+are ours. The file
 [questions.lock](../src/saidheard/questions.lock) ties each name to the SHA-256 of the question's
 full text, so a changed question stops the program.
 

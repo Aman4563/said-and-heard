@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 516" width="640" height="516" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img">
+<title>No model beat the answer's length by enough</title>
+<rect width="640" height="516" fill="#ffffff"/>
+<text x="16" y="26" fill="#191919" font-size="18" font-weight="600">No model beat the answer's length by enough</text>
+<text x="16" y="66" fill="#191919" font-size="15" font-weight="600">More than the answer's length</text>
+<line x1="160.0" y1="78" x2="160.0" y2="222" stroke="#dcdcdc"/>
+<text x="160.0" y="240" fill="#5c5c5c" font-size="13" text-anchor="middle">−0.20</text>
+<line x1="314.0" y1="78" x2="314.0" y2="222" stroke="#5c5c5c"/>
+<text x="314.0" y="240" fill="#5c5c5c" font-size="13" text-anchor="middle">0</text>
+<line x1="468.0" y1="78" x2="468.0" y2="222" stroke="#dcdcdc"/>
+<text x="468.0" y="240" fill="#5c5c5c" font-size="13" text-anchor="middle">+0.20</text>
+<line x1="391.0" y1="78" x2="391.0" y2="222" stroke="#191919" stroke-dasharray="4 4"/>
+<text x="391.0" y="72" fill="#191919" font-size="13" text-anchor="middle">goal +0.10</text>
+<text x="16" y="104" fill="#191919" font-size="14">nli-xsmall</text>
+<line x1="233.6" y1="99" x2="474.4" y2="99" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="351.5" cy="99" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="104" fill="#191919" font-size="14" text-anchor="end">+0.05</text>
+<text x="16" y="138" fill="#191919" font-size="14">nli-small</text>
+<line x1="191.0" y1="133" x2="400.2" y2="133" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="295.2" cy="133" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="138" fill="#191919" font-size="14" text-anchor="end">−0.02</text>
+<text x="16" y="172" fill="#191919" font-size="14">nli-xsmall-tuned</text>
+<line x1="272.4" y1="167" x2="493.1" y2="167" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="382.7" cy="167" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="172" fill="#191919" font-size="14" text-anchor="end">+0.09</text>
+<text x="16" y="206" fill="#191919" font-size="14">nli-small-tuned</text>
+<line x1="222.5" y1="201" x2="432.0" y2="201" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="327.3" cy="201" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="206" fill="#191919" font-size="14" text-anchor="end">+0.02</text>
+<text x="16" y="280" fill="#191919" font-size="15" font-weight="600">More than shared words</text>
+<line x1="160.0" y1="292" x2="160.0" y2="436" stroke="#dcdcdc"/>
+<text x="160.0" y="454" fill="#5c5c5c" font-size="13" text-anchor="middle">−0.20</text>
+<line x1="314.0" y1="292" x2="314.0" y2="436" stroke="#5c5c5c"/>
+<text x="314.0" y="454" fill="#5c5c5c" font-size="13" text-anchor="middle">0</text>
+<line x1="468.0" y1="292" x2="468.0" y2="436" stroke="#dcdcdc"/>
+<text x="468.0" y="454" fill="#5c5c5c" font-size="13" text-anchor="middle">+0.20</text>
+<line x1="391.0" y1="292" x2="391.0" y2="436" stroke="#191919" stroke-dasharray="4 4"/>
+<text x="391.0" y="286" fill="#191919" font-size="13" text-anchor="middle">goal +0.10</text>
+<text x="16" y="318" fill="#191919" font-size="14">nli-xsmall</text>
+<line x1="337.3" y1="313" x2="499.0" y2="313" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="420.0" cy="313" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="318" fill="#191919" font-size="14" text-anchor="end">+0.14</text>
+<text x="16" y="352" fill="#191919" font-size="14">nli-small</text>
+<line x1="278.3" y1="347" x2="447.8" y2="347" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="363.6" cy="347" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="352" fill="#191919" font-size="14" text-anchor="end">+0.06</text>
+<text x="16" y="386" fill="#191919" font-size="14">nli-xsmall-tuned</text>
+<line x1="359.1" y1="381" x2="540.2" y2="381" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="451.1" cy="381" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="386" fill="#191919" font-size="14" text-anchor="end">+0.18</text>
+<text x="16" y="420" fill="#191919" font-size="14">nli-small-tuned</text>
+<line x1="295.7" y1="415" x2="490.8" y2="415" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="395.7" cy="415" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="624" y="420" fill="#191919" font-size="14" text-anchor="end">+0.11</text>
+<text x="16" y="486" fill="#5c5c5c" font-size="13">Dot: difference in rank agreement with people. Line: 95% interval.</text>
+<text x="16" y="504" fill="#5c5c5c" font-size="13">Goal: the dot at +0.10 or more, and the whole line right of 0.</text>
+</svg>

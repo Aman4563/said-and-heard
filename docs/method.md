@@ -169,9 +169,9 @@ These six files are not used in the [comparison](#where-it-runs).
 
 ### Tuning
 
-`nli-xsmall` was tuned on the development answers first. How well the tuned model agrees with people is with
-the [results](results.md) too. The code now tunes `nli-small` in the same way, for the one further attempt
-that the [rule](#what-the-tuned-model-has-to-reach) allows.
+`nli-xsmall` was tuned on the development answers first. `nli-small` followed in the same way, as the one further
+attempt that the [rule](#what-the-tuned-model-has-to-reach) allows. How well both agree with people is with the
+[results](results.md) too. They fell short of the goals, so nothing more is tuned.
 
 **What it learns from.** Only the grades that people gave to whole answers. No AI label is used. The values
 of an answer's points are summed as in marking, but without turning them into yes or no first. The loss is
@@ -298,7 +298,7 @@ the checks, because the checks are only there to find out whether the limit of t
 (87 MB) counts as smaller than an `nli-small` (173 MB), and a tuned model as the same size as the untuned one.
 At the same size, it will use the one with the higher rank agreement with people.
 
-There is no code yet for the 45 models. It is written only if they are needed.
+There is no code for the 45 models. Neither result called for them.
 
 #### Where it runs
 
